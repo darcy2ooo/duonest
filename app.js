@@ -55,7 +55,10 @@ function sfx(k) {
   else if (k === 'pop') tone(a, 520, t, 0.11, 'sine', 0.06 * V, 1400);
   else if (k === 'done') { tone(a, 1047, t, 0.09, 'sine', 0.05 * V); tone(a, 1568, t + 0.07, 0.16, 'sine', 0.045 * V); }
   else if (k === 'charge') tone(a, 330, t, 0.7, 'sine', 0.025 * V, 990);
-  else if (k === 'stamp') { tone(a, 240, t, 0.12, 'sine', 0.16 * V, 120); noise(a, t, 0.05, 0.05 * V, 700); [1319, 1760, 2093].forEach((f, i) => tone(a, f, t + 0.1 + i * 0.06, 0.12, 'sine', 0.035 * V)); }
+  else if (k === 'stamp') { /* a soft thud on paper, the knock of the wooden handle, then a small sparkle */
+    tone(a, 170, t, 0.18, 'sine', 0.26 * V, 58); tone(a, 430, t, 0.05, 'triangle', 0.07 * V, 190); noise(a, t, 0.07, 0.14 * V, 520);
+    noise(a, t + 0.3, 0.035, 0.035 * V, 2400); [1568, 2093].forEach((f, i) => tone(a, f, t + 0.36 + i * 0.07, 0.14, 'sine', 0.03 * V)); }
+  else if (k === 'whoosh') noise(a, t, 0.22, 0.03 * V, 1400);
   else if (k === 'reward') { [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.08, 0.18, 'sine', 0.04 * V)); }
   else if (k === 'send') tone(a, 700, t, 0.14, 'sine', 0.04 * V, 1600);
   else if (k === 'del') tone(a, 600, t, 0.12, 'sine', 0.035 * V, 300);
@@ -212,21 +215,23 @@ function learnEvery(s, dates) {
 
 /* ---------- rows ---------- */
 const choreCol = () => CAT.chore;
+const lact = (kind, id, snooze) => '<div class="lact">' + (snooze ? '<button data-act="snooze" data-id="' + id + '" style="--u:var(--sky)">' + svg('clock') + '<span>明天</span></button>' : '') + '<button data-act="row-edit" data-k="' + kind + '" data-id="' + id + '" style="--u:var(--mut)">' + svg('tune') + '<span>編輯</span></button><button data-act="row-del" data-id="' + id + '" style="--u:var(--coral)">' + svg('trash') + '<span>刪除</span></button></div>';
+const swipeWrap = (row, kind, id, label, ic, col, snooze) => '<div class="swipe"><div class="under" style="--u:' + col + '">' + (label ? svg(ic) + label : '') + '</div>' + lact(kind, id, snooze) + row + '</div>';
 function choreRow(c) {
   const [k, col] = look(c.t, 'house', choreCol(c)), due = left(c.next);
   const claim = c.owner == null && due <= 1;
   const right = '<div class="end">' + (claim ? '<button class="btn sm soft" data-act="claim" data-id="' + c.id + '">我來</button>' : '<button class="chk" data-act="done" data-id="' + c.id + '" aria-label="完成 ' + esc(c.t) + '"></button>') + '</div>';
   const ow = c.owner === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : c.owner ? avHtml(c.owner, 'xs') + (c.rot ? svg('swap') : '') : '<span class="nob" title="待認領">' + svg('users') + '</span>';
-  const row = '<div class="row" data-open="chore:' + c.id + '"' + (claim ? '' : ' data-swipe="' + c.id + '"') + '>' + chip(k, col) + '<div class="t"><b>' + esc(c.t) + (c.big ? '<i class="tag">大掃除</i>' : '') + '</b><span class="meta2">' + ow + '<em class="' + (due < 0 ? 'late' : due === 0 ? 'now' : '') + '">' + dueTxt(due) + '</em><i>' + esc(freqTxt(c.f)) + '</i></span></div>' + right + '</div>';
-  return claim ? row : '<div class="swipe"><div class="under">' + svg('check') + '完成</div>' + row + '</div>';
+  const row = '<div class="row" data-open="chore:' + c.id + '" data-lp="chore:' + c.id + '" data-swipe="' + c.id + '" data-kind="' + (claim ? 'claim' : 'chore') + '">' + chip(k, col) + '<div class="t"><b>' + esc(c.t) + (c.big ? '<i class="tag">大掃除</i>' : '') + '</b><span class="meta2">' + ow + '<em class="' + (due < 0 ? 'late' : due === 0 ? 'now' : '') + '">' + dueTxt(due) + '</em><i>' + esc(freqTxt(c.f)) + '</i></span></div>' + right + '</div>';
+  return claim ? swipeWrap(row, 'chore', c.id, '我來', 'users', 'var(--or)', true) : swipeWrap(row, 'chore', c.id, '完成', 'check', 'var(--ok)', true);
 }
 function supplyRow(s) {
   const [k, col] = look(s.t, 'box', CAT.supply), l = supLeft(s), pct = Math.max(4, Math.min(100, Math.round(l / s.every * 100)));
-  return '<div class="row" data-open="supply:' + s.id + '">' + chip(k, col) + '<div class="t"><b>' + esc(s.t) + '</b><span class="meta2"><em class="' + (l <= 0 ? 'late' : l <= 3 ? 'now' : '') + '">' + (l <= 0 ? '該換了' : '剩 ' + l + ' 天') + '</em><i>每 ' + s.every + ' 天</i>' + (s.learned ? svg('spark') : '') + '</span><div class="meter" style="--c:' + (l <= 3 ? 'var(--coral)' : 'var(--teal)') + '"><i style="width:' + pct + '%"></i></div></div><div class="end"><button class="btn sm soft" data-act="restock" data-id="' + s.id + '">已補貨</button></div></div>';
+  return swipeWrap('<div class="row" data-open="supply:' + s.id + '" data-lp="supply:' + s.id + '" data-swipe="' + s.id + '" data-kind="supply">' + chip(k, col) + '<div class="t"><b>' + esc(s.t) + '</b><span class="meta2"><em class="' + (l <= 0 ? 'late' : l <= 3 ? 'now' : '') + '">' + (l <= 0 ? '該換了' : '剩 ' + l + ' 天') + '</em><i>每 ' + s.every + ' 天</i>' + (s.learned ? svg('spark') : '') + '</span><div class="meter" style="--c:' + (l <= 3 ? 'var(--coral)' : 'var(--teal)') + '"><i style="width:' + pct + '%"></i></div></div><div class="end"><button class="btn sm soft" data-act="restock" data-id="' + s.id + '">已補貨</button></div></div>', 'supply', s.id, '已補貨', 'check', 'var(--teal)');
 }
 function billRow(b) {
   const [k, col] = look(b.t, 'card', CAT.bill), l = left(billDate(b)), paid = b.paidMonth === ym(T0()) && l > 0;
-  return '<div class="row" data-open="bill:' + b.id + '">' + chip(k, col) + '<div class="t"><b>' + esc(b.t) + '</b><span class="meta2">' + (b.payer === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : avHtml(b.payer, 'xs')) + '<em class="' + (paid ? '' : l <= 3 ? 'now' : '') + '">' + (paid ? '下次 ' + md(billDate(b)) : dueTxt(l)) + '</em><i>$' + Number(b.amt).toLocaleString() + '</i></span></div><div class="end">' + (paid ? '<span class="pill" style="--c:var(--ok)">已繳</span>' : '<button class="btn sm soft" data-act="paid" data-id="' + b.id + '">已繳</button>') + '</div></div>';
+  return swipeWrap('<div class="row" data-open="bill:' + b.id + '" data-lp="bill:' + b.id + '" data-swipe="' + b.id + '" data-kind="bill"' + (paid ? ' data-nor="1"' : '') + '>' + chip(k, col) + '<div class="t"><b>' + esc(b.t) + '</b><span class="meta2">' + (b.payer === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : avHtml(b.payer, 'xs')) + '<em class="' + (paid ? '' : l <= 3 ? 'now' : '') + '">' + (paid ? '下次 ' + md(billDate(b)) : dueTxt(l)) + '</em><i>$' + Number(b.amt).toLocaleString() + '</i></span></div><div class="end">' + (paid ? '<span class="pill" style="--c:var(--ok)">已繳</span>' : '<button class="btn sm soft" data-act="paid" data-id="' + b.id + '">已繳</button>') + '</div></div>', 'bill', b.id, paid ? '' : '已繳', 'check', 'var(--peri)');
 }
 function reqBox(r) {
   const card = one(r.card); if (!card) return '';
@@ -242,7 +247,7 @@ const leftIc = n => { const l = noteLeft(n); return (l === Infinity ? svg('pin')
 const tilt = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 7) - 3) * 0.7; };
 function sticky(n, big) {
   const c = NOTECOL[n.color || 0], on = noteOn(n);
-  return '<div class="sticky' + (n.color === 5 ? ' wh' : n.color === 6 ? ' bk' : '') + (on ? '' : ' off') + (big ? ' big' : '') + '" style="--c:' + c + ';--r:' + (big ? 0 : tilt(n.id)) + 'deg"' + (big ? '' : ' data-act="view-note" data-id="' + n.id + '"') + '><span class="glow"></span><div class="top"><span>' + fmtAt(n) + '</span><span class="state">' + leftIc(n) + '</span></div><p>' + esc(n.text) + '</p><div class="meta"><span class="by">' + avHtml(n.from, 'xs') + '<span>' + esc(n.from === ME ? '我' : NAME[n.from]) + '</span></span>' + (n.heart ? '<span class="hearted">' + svg('heart') + '</span>' : '') + '</div></div>';
+  return '<div class="sticky' + (n.color === 5 ? ' wh' : n.color === 6 ? ' bk' : '') + (on ? '' : ' off') + (big ? ' big' : '') + '" style="--c:' + c + ';--r:' + (big ? 0 : tilt(n.id)) + 'deg"' + (big ? '' : ' data-act="view-note" data-id="' + n.id + '" data-lp="note:' + n.id + '"') + '><span class="glow"></span><div class="top"><span>' + fmtAt(n) + '</span><span class="state">' + leftIc(n) + '</span></div><p>' + esc(n.text) + '</p><div class="meta"><span class="by">' + avHtml(n.from, 'xs') + '<span>' + esc(n.from === ME ? '我' : NAME[n.from]) + '</span></span>' + (n.heart ? '<span class="hearted">' + svg('heart') + '</span>' : '') + '</div></div>';
 }
 let noteBox = 'in', noteTtlSel = 1;
 function notePv() { const v = $('npv'); if (!v) return; v.innerHTML = sticky({ id: 'pv', text: ($('nt') && $('nt').value.trim()) || '寫點什麼…', color: noteColor, from: ME, at: nowIso(), ttl: noteTtlSel }, true); }
@@ -297,7 +302,7 @@ const PAGES = {
     } else {
       h += '<div class="list">' + (all('bill').sort((a, b) => left(billDate(a)) - left(billDate(b))).map(billRow).join('') || '<div class="empty">' + empty('card', CAT.bill) + '還沒有固定支出</div>') + '</div><div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="bill">' + svg('plus') + '新增固定支出</button></div><p class="hint">只做繳費提醒，記帳留到下一版</p>';
     }
-    return h;
+    return h + '<p class="hint gest"><span>' + svg('chev') + '右滑完成</span><span>' + svg('chev').replace('<svg', '<svg style="transform:scaleX(-1)"') + '左滑更多</span><span>' + svg('clock') + '長按選單</span></p>';
   },
   cards() {
     const label = o => (o === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>我們一起' : avHtml(o, 'xs') + (o === ME ? '我的' : esc(NAME[o]) + ' 的'));
@@ -318,7 +323,7 @@ const PAGES = {
       const tierAt = new Set(tiers.map(t => t.n));
       let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + '" data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : '<div class="slot' + (on ? ' on' : '') + (gift ? ' gift' : '') + '">' + (gift ? svg('gift') : on ? esc(ini(s.by)) : i) + '</div>'); }
       const pend = reqs.some(r => r.type === 'redeem' && r.card === c.id);
-      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + (c.rounds ? '<span class="pill" style="--c:' + c.c + '">第 ' + (c.rounds + 1) + ' 輪</span>' : '') + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + nextLine(c, n) + (c.rule ? '<p class="rule">' + svg('note') + esc(c.rule) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend; return '<div class="tier' + (t.got ? ' got' : '') + '"><span class="n">' + t.n + ' 枚</span><span class="r">' + esc(t.r) + '</span><span class="act3">' + (can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : t.got ? '<span class="pill" style="--c:var(--ok)">已換</span>' : pend && n >= t.n ? '<span class="pill">等核准</span>' : '') + '</span></div>'; }).join('') + '</div></div>';
+      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + (c.rounds ? '<span class="pill" style="--c:' + c.c + '">第 ' + (c.rounds + 1) + ' 輪</span>' : '') + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + nextLine(c, n) + (c.rule ? '<p class="rule">' + svg('note') + esc(c.rule) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend; return '<div class="tier' + (t.got ? ' got' : '') + '"><span class="n">' + t.n + ' 枚</span><span class="r">' + esc(t.r) + '</span><span class="act3">' + (can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : t.got ? '<span class="pill" style="--c:var(--ok)">已換</span>' : pend && n >= t.n ? '<span class="pill">等核准</span>' : '') + '</span></div>'; }).join('') + '</div></div>';
     }).join('');
     return h;
   },
@@ -365,6 +370,7 @@ function render() {
   fitMode();
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
+  checkEnjoy();
   if (!LS.get('swiped', 0)) { const r = main.querySelector('.swipe .row'); if (r) setTimeout(() => r.classList.add('nudge'), 600); }
 }
 const URLS = new Map();
@@ -420,30 +426,66 @@ function holdToStamp(b) {
   const tick = now => { const p = Math.min(1, (now - t0) / DUR); b.style.setProperty('--p', p); if (p >= 1) { finish(); return; } raf = requestAnimationFrame(tick); };
   const start = e => { if (done) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} haptic(); sfx('charge'); b.classList.add('hold'); t0 = performance.now(); raf = requestAnimationFrame(tick); };
   const stop = () => { if (done) return; cancelAnimationFrame(raf); b.classList.remove('hold'); b.style.setProperty('--p', 0); };
-  const finish = () => { done = true; b.classList.remove('hold'); b.classList.add('down'); haptic(); sfx('stamp'); setTimeout(() => giveStamp(b.dataset.card, b.dataset.req), 260); };
+  const finish = () => { done = true; b.classList.remove('hold'); b.classList.add('down'); haptic(); setTimeout(() => giveStamp(b.dataset.card, b.dataset.req), 160); };
   b.addEventListener('pointerdown', start); b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !done) { e.preventDefault(); finish(); } });
 }
 async function giveStamp(cid, rid) {
   const c = one(cid); if (!c) return; const why = ($('sw-why') && $('sw-why').value.trim()) || c.rule || '謝謝你';
-  c.stamps = [...(c.stamps || []), { by: ME, why, day: T0() }]; const idx = c.stamps.length;
-  close(); await put('card', c); if (rid) del(rid);
+  const sid = uuid(); c.stamps = [...(c.stamps || []), { id: sid, by: ME, why, day: T0() }]; const idx = c.stamps.length;
+  close(); await ritual(ini(ME), c.c, idx); await put('card', c); if (rid) del(rid);
   const to = c.owner === 'us' ? null : c.owner;
-  log('star', (to && to !== ME ? '幫 ' + NAME[to] + ' 蓋章：' : '蓋章：') + why, 'stamp');
+  const hid = log('star', (to && to !== ME ? '幫 ' + NAME[to] + ' 蓋章：' : '蓋章：') + why, 'stamp');
+  const undo = () => { const c2 = one(cid); if (c2) { c2.stamps = (c2.stamps || []).filter(x => x.id !== sid); put('card', c2); } del(hid); if (rid) undel(rid); };
   if (to !== ME) ping(NAME[ME] + ' 幫你蓋了一枚章', why);
   tab = 'cards'; render();
   requestAnimationFrame(() => {
     const card = document.querySelector('[data-card="' + cid + '"]'); if (!card) return;
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const sl = card.querySelectorAll('.grid .slot')[idx - 1];
-    if (sl) setTimeout(() => { sl.classList.add('land'); haptic(); const tier = (c.tiers || []).find(t => t.n === idx); sfx(tier ? 'reward' : 'pop'); toast(tier ? '集到 ' + idx + ' 枚，可以換「' + tier.r + '」了' : '蓋好了，第 ' + idx + ' 枚'); }, 380);
+    if (sl) setTimeout(() => { sl.classList.add('land'); haptic(); const tier = (c.tiers || []).find(t => t.n === idx); sfx(tier ? 'reward' : 'pop'); toast(tier ? '集到 ' + idx + ' 枚，可以換「' + tier.r + '」了' : '蓋好了，第 ' + idx + ' 枚', undo); }, 380);
   });
+}
+/* the stamping ritual: the stamp comes down, presses, lifts, and leaves a seal with today's date */
+function ritual(letter, color, n) {
+  const f = $('fx'), d = new Date();
+  f.innerHTML = '<div class="rt" style="--c:' + color + '"><div class="seal"><b>' + esc(letter) + '</b><small>' + (d.getMonth() + 1) + '.' + d.getDate() + '</small></div><div class="rip"></div><div class="rip r2"></div><div class="stamper"></div></div><div class="cap">第 ' + n + ' 枚</div>';
+  f.classList.remove('on', 'party', 'rit'); void f.offsetWidth; f.classList.add('on', 'rit'); sfx('whoosh');
+  setTimeout(() => { sfx('stamp'); haptic(); setTimeout(haptic, 90); document.body.classList.add('thud'); setTimeout(() => document.body.classList.remove('thud'), 260); }, 400);
+  return new Promise(r => { clearTimeout(stampFx.h); stampFx.h = setTimeout(() => { f.classList.remove('on', 'rit'); r(); }, 1750); });
 }
 function stampFx(letter, color, caption) {
   const f = $('fx'); f.innerHTML = '<div class="big" style="--c:' + color + '">' + esc(letter) + '</div><div class="cap">' + esc(caption || '') + '</div>';
-  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); haptic(); sfx('stamp'); setTimeout(haptic, 380);
+  f.classList.remove('on', 'party', 'rit'); void f.offsetWidth; f.classList.add('on'); haptic(); sfx('stamp'); setTimeout(haptic, 380);
   clearTimeout(stampFx.h); stampFx.h = setTimeout(() => f.classList.remove('on'), 1250);
+}
+function celebrate(text, color) {
+  const f = $('fx'), cols = ['var(--or)', 'var(--amber)', 'var(--pink)', 'var(--peri)', 'var(--teal)', 'var(--lime)', 'var(--lilac)'];
+  let h = '<div class="big gift" style="--c:' + color + '">' + svg('gift') + '</div><div class="cap">' + esc(text) + '</div>';
+  for (let i = 0; i < 48; i++) { const a = Math.random() * Math.PI * 2, d = 110 + Math.random() * 230; h += '<i class="cf" style="--x:' + Math.round(Math.cos(a) * d) + 'px;--y:' + Math.round(Math.sin(a) * d - 90) + 'px;--r:' + Math.round(Math.random() * 720 - 360) + 'deg;--d:' + (Math.random() * 0.22).toFixed(2) + 's;background:' + cols[i % cols.length] + ';' + (i % 3 === 0 ? 'border-radius:50%;' : i % 3 === 1 ? 'width:6px;height:14px;' : '') + '"></i>'; }
+  f.innerHTML = h; f.classList.remove('on', 'party', 'rit'); void f.offsetWidth; f.classList.add('on', 'party'); haptic(); sfx('reward'); setTimeout(haptic, 220); setTimeout(haptic, 460);
+  clearTimeout(stampFx.h); stampFx.h = setTimeout(() => f.classList.remove('on', 'party'), 2600);
+}
+/* gifts the partner approved for me: celebrate each one once, wherever it first shows up */
+function checkEnjoy() {
+  const mine = all('enjoy').filter(e => e.who === ME || e.who === 'us'), seen = LS.get('enjoySeen', null);
+  if (seen === null) { LS.set('enjoySeen', mine.map(e => e.id)); return; }
+  const fresh = mine.filter(e => !seen.includes(e.id)); if (!fresh.length) return;
+  LS.set('enjoySeen', [...seen, ...fresh.map(e => e.id)].slice(-200));
+  if (document.visibilityState === 'visible') celebrate('可以享用：' + fresh[0].r, 'var(--amber)');
+}
+function menu(title, sub, items) {
+  sheet('<h3>' + esc(title) + '</h3>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '<div class="menu">' + items.filter(Boolean).map(([act, ic, label, id, extra, danger]) => '<button data-act="' + act + '" data-id="' + id + '"' + (extra || '') + (danger ? ' class="danger"' : '') + '>' + svg(ic) + '<span>' + esc(label) + '</span></button>').join('') + '</div>');
+}
+function longPress(kind, id) {
+  const it = one(id); if (!it) return;
+  const ed = k => ['row-edit', 'tune', '編輯', id, ' data-k="' + k + '"'], rm = ['row-del', 'trash', '刪除', id, '', 1];
+  if (kind === 'chore') menu(it.t, freqTxt(it.f) + ' · ' + dueTxt(left(it.next)), [it.owner == null ? ['m-claim', 'users', '我來做', id] : ['m-done', 'check', '完成', id], ['snooze', 'clock', '明天再做', id], it.owner === 'd' || it.owner === 'b' ? ['handover', 'swap', '交給 ' + NAME[other(it.owner)], id] : null, ed('chore'), rm]);
+  else if (kind === 'supply') menu(it.t, '每 ' + it.every + ' 天', [['m-restock', 'check', '已補貨', id], ed('supply'), rm]);
+  else if (kind === 'bill') menu(it.t, '每月 ' + it.day + ' 號 · $' + Number(it.amt).toLocaleString(), [['m-paid', 'check', '已繳', id], ed('bill'), rm]);
+  else if (kind === 'note') menu('便利貼', it.text, [it.to === ME ? ['m-heart', 'heart', it.heart ? '收回愛心' : '回一個愛心', id] : null, it.from === ME ? ['repost', 'pin', noteOn(it) ? '再貼久一點' : '再貼一次', id] : null, ['view-note', 'note', '打開', id], ['del-note', 'trash', '撕掉', id, '', 1]]);
+  else if (kind === 'card') { const st = it.stamps || [], last = st[st.length - 1]; menu(it.t, st.length + ' 枚章', [['slot', 'star', it.owner === ME && !it.self ? '請對方蓋一枚' : '蓋一枚章', id], ['open-card', 'clock', '蓋章紀錄', id], last && last.by === ME ? ['unstamp', 'swap', '撤銷最後一枚', id, ' data-i="' + (st.length - 1) + '"'] : null, ['edit-card', 'tune', '編輯卡片', id]]); }
 }
 
 /* ---------- editors ---------- */
@@ -494,7 +536,7 @@ function openItem(kind, id) {
 function openCard(id) {
   const c = one(id); if (!c) return;
   const st = [...(c.stamps || [])].reverse();
-  sheet('<h3>' + esc(c.t) + '</h3><p class="sub" style="margin-top:-8px">' + st.length + ' 枚章，每一枚的來由</p><div class="group" style="margin-top:12px">' + (st.map(s => '<div class="hist">' + chip('star', c.c) + '<p><b>' + esc(NAME[s.by]) + '</b> 蓋章：' + esc(s.why) + '</p><time>' + ago(s.day) + '</time></div>').join('') || '<div class="empty" style="background:none">還沒有章</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="edit-card" data-id="' + c.id + '">修改卡片和獎品</button></div>');
+  sheet('<h3>' + esc(c.t) + '</h3><p class="sub" style="margin-top:-8px">' + st.length + ' 枚章，每一枚的來由</p><div class="group" style="margin-top:12px">' + (st.map((s, j) => '<div class="hist">' + chip('star', c.c) + '<p><b>' + esc(NAME[s.by]) + '</b> 蓋章：' + esc(s.why) + '</p><time>' + ago(s.day) + '</time>' + (s.by === ME ? '<button class="btn sm ghost" data-act="unstamp" data-id="' + c.id + '" data-i="' + (st.length - 1 - j) + '">撤銷</button>' : '') + '</div>').join('') || '<div class="empty" style="background:none">還沒有章</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="edit-card" data-id="' + c.id + '">修改卡片和獎品</button></div>');
 }
 let TIERS = [];
 function nextLine(c, n) {
@@ -681,6 +723,17 @@ async function completeChore(id) {
 }
 const A = {
   close() { close(); },
+  'row-edit'(e) { closeRow(); openItem(e.dataset.k, e.dataset.id); },
+  'row-del'(e) { closeRow(); A.del(e); },
+  'm-done'(e) { close(); completeChore(e.dataset.id); },
+  'm-claim'(e) { close(); A.claim(e); },
+  'm-restock'(e) { close(); A.restock(e); },
+  'm-paid'(e) { close(); A.paid(e); },
+  'm-heart'(e) { close(); const n = one(e.dataset.id); if (!n) return; n.heart = !n.heart; put('note', n); if (n.heart) { haptic(); ping(NAME[ME] + ' 回了你一個愛心', n.text); toast('回了一個愛心'); } },
+  snooze(e) { close(); closeRow(); const c = one(e.dataset.id); if (!c) return; const s0 = snap(c.id), t0 = T0(); c.next = addD(c.next > t0 ? c.next : t0, 1); put('chore', c); toast(c.t + ' 延到 ' + md(c.next), () => unsnap(s0)); haptic(); },
+  handover(e) { close(); const c = one(e.dataset.id); if (!c) return; const s0 = snap(c.id); c.owner = other(c.owner); put('chore', c); if (c.owner !== ME) ping(NAME[ME] + ' 把一件家事交給你', c.t); toast('交給 ' + NAME[c.owner] + ' 了', () => unsnap(s0)); haptic(); },
+  'open-card'(e) { openCard(e.dataset.id); },
+  unstamp(e) { const c = one(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = [...(c.stamps || [])]; if (!st[i] || st[i].by !== ME) return; const [rm] = st.splice(i, 1); c.stamps = st; put('card', c); close(); const hid = log('star', '撤銷一枚章：' + rm.why, 'stamp'); toast('已撤銷這枚章', () => { const c2 = one(c.id); if (!c2) return; const s2 = [...(c2.stamps || [])]; s2.splice(Math.min(i, s2.length), 0, rm); c2.stamps = s2; put('card', c2); del(hid); }); haptic(); },
   stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; i.value = Math.min(mx, Math.max(mn, (+i.value || 0) + +e.dataset.d)); haptic(); },
   sheet() { sheet('<h3>新增</h3><div class="acts c3">' + [['new-note', 'note', CAT.note, '便利貼', ''], ['thanks', 'heart', CAT.stamp, '感謝章', ''], ['new-item', 'house', CAT.chore, '家務', ''], ['photo', 'photo', CAT.us, '合照', ''], ['new-mk', 'talk', CAT.talk, '和好紀錄', ''], ['edit-card', 'star', CAT.stamp, '集點卡', '']].map(a => '<button class="act" data-act="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
@@ -696,7 +749,7 @@ const A = {
   async approve(e) {
     const r = one(e.dataset.id), c = one(r.card); if (!c) { del(r.id); return; }
     if (r.type === 'stamp') { stampSheet(c, 'give', r); return; }
-    else { const t = c.tiers[r.tier]; t.got = true; if (c.loop !== false && c.tiers.every(x => x.got)) { c.stamps = []; c.tiers.forEach(x => x.got = false); c.rounds = (c.rounds || 0) + 1; } await put('card', c); await put('enjoy', { r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t }); log('gift', '核准兌換：' + t.r, 'redeem'); sfx('reward'); toast('已核准：' + t.r); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
+    else { const t = c.tiers[r.tier]; t.got = true; if (c.loop !== false && c.tiers.every(x => x.got)) { c.stamps = []; c.tiers.forEach(x => x.got = false); c.rounds = (c.rounds || 0) + 1; } await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
     del(r.id);
   },
   cardf(e) { cardF = cardF === e.dataset.k ? 'all' : e.dataset.k; render(); },
@@ -770,7 +823,13 @@ const A = {
   'del-note'(e) { const id = e.dataset.id; del(id); close(); toast('撕掉了', () => undel(id)); },
   'send-note'() { const t = $('nt').value.trim(); if (!t) { bad('nt', '點一句或寫一句'); return; } put('note', { from: ME, to: other(ME), text: t, color: noteColor, ttl: noteTtlSel, heart: false, day: T0(), at: nowIso() }); log('note', '貼了便利貼', 'note'); ping(NAME[ME] + ' 留了便利貼給你', t); close(); haptic(); toast('貼好了，會出現在 ' + NAME[other(ME)] + ' 的首頁'); },
   thanks() { sheet('<h3>謝謝 ' + esc(NAME[other(ME)]) + '</h3><div class="chips wrap">' + THX.map(q => '<button data-act="tq" data-k="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><label for="tt">想謝謝什麼</label><input type="text" id="tt" maxlength="40" placeholder="例如：謝謝你幫我吹頭髮"><div class="btns"><button class="btn" style="flex:1" data-act="send-thx">蓋一枚感謝章</button></div><p class="hint">感謝章不用對方確認，直接蓋在對方的感謝卡上</p>'); },
-  async 'send-thx'() { const t = $('tt').value.trim() || '謝謝你', c = cardOf(other(ME), '感謝卡'); close(); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: t, day: T0() }]; await put('card', c); stampFx(ini(ME), c.c, '謝謝你'); } put('note', { from: ME, to: other(ME), text: t, color: 1, heart: false, day: T0(), at: nowIso() }); log('heart', '送 ' + NAME[other(ME)] + ' 一枚感謝章', 'stamp'); ping(NAME[ME] + ' 送你一枚感謝章', t); },
+  async 'send-thx'() {
+    const t = $('tt').value.trim() || '謝謝你', c = cardOf(other(ME), '感謝卡'), sid = uuid(), nid = uuid(); close();
+    if (c) { c.stamps = [...(c.stamps || []), { id: sid, by: ME, why: t, day: T0() }]; await put('card', c); stampFx(ini(ME), c.c, '謝謝你'); }
+    put('note', { id: nid, from: ME, to: other(ME), text: t, color: 1, heart: false, day: T0(), at: nowIso() });
+    const hid = log('heart', '送 ' + NAME[other(ME)] + ' 一枚感謝章', 'stamp'); ping(NAME[ME] + ' 送你一枚感謝章', t);
+    setTimeout(() => toast('感謝章蓋好了', () => { if (c) { const c2 = one(c.id); if (c2) { c2.stamps = (c2.stamps || []).filter(x => x.id !== sid); put('card', c2); } } del(nid); del(hid); }), 1300);
+  },
   photo() { $('file').click(); },
   'av-pre'(e) { haptic(); setAvatar({ preset: +e.dataset.i }); },
   'av-none'() { setAvatar({}); },
@@ -849,23 +908,44 @@ async function shrink(file, max) {
 }
 
 /* ---------- events ---------- */
-let swp = null, justSwiped = 0;
-main.addEventListener('pointerdown', e => { const r = e.target.closest('.row[data-swipe]'); if (!r || e.target.closest('button')) return; swp = { r, x: e.clientX, y: e.clientY, dx: 0, on: false }; });
+let swp = null, justSwiped = 0, openRow = null, lp = null, lpFired = false;
+const lactW = r => { const l = r.parentElement.querySelector('.lact'); return l ? l.offsetWidth : 0; };
+function closeRow(r) { r = r || openRow; if (!r) return; r.style.setProperty('--dx', '0px'); r.classList.remove('open', 'arm'); const w = r.parentElement; setTimeout(() => { if (!r.classList.contains('open') && !r.classList.contains('dragging')) w.classList.remove('act', 'l'); }, 240); if (openRow === r) openRow = null; }
+function lpCancel() { if (lp) { clearTimeout(lp.t); lp = null; } }
+/* rows: swipe right = main action, swipe left = reveal more actions, long press = menu.
+   Touches that start at the screen edge are left alone so the system back gesture keeps working. */
+main.addEventListener('pointerdown', e => {
+  const r = e.target.closest('.row[data-swipe]'); if (openRow && openRow !== r) closeRow();
+  if (!r || e.target.closest('button') || e.clientX < 22 || e.clientX > innerWidth - 22) return;
+  swp = { r, x: e.clientX, y: e.clientY, dx: 0, on: false, base: r.classList.contains('open') ? -lactW(r) : 0 };
+});
 main.addEventListener('pointermove', e => {
-  if (!swp) return; const dx = e.clientX - swp.x, dy = e.clientY - swp.y;
-  if (!swp.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swp = null; return; } if (dx > 12) { swp.on = true; try { swp.r.setPointerCapture(e.pointerId); } catch (_) {} swp.r.classList.add('dragging'); } }
-  if (swp && swp.on) { swp.dx = Math.max(0, dx); swp.r.style.setProperty('--dx', swp.dx + 'px'); const arm = swp.dx > swp.r.offsetWidth * 0.35; if (arm !== swp.r.classList.contains('arm')) { swp.r.classList.toggle('arm', arm); if (arm) haptic(); } }
+  if (!swp) return; const dx = e.clientX - swp.x, dy = e.clientY - swp.y, r = swp.r;
+  if (!swp.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { swp = null; return; } if (Math.abs(dx) > 12) { swp.on = true; lpCancel(); try { r.setPointerCapture(e.pointerId); } catch (_) {} r.classList.add('dragging'); r.parentElement.classList.add('act'); } }
+  if (swp && swp.on) { const W = lactW(r); let v = swp.base + dx; v = Math.min(r.dataset.nor ? 0 : r.offsetWidth, v); if (v < -W) v = -W + (v + W) * 0.3; swp.dx = v; r.parentElement.classList.toggle('l', v < 0); r.style.setProperty('--dx', v + 'px'); const arm = v > r.offsetWidth * 0.35; if (arm !== r.classList.contains('arm')) { r.classList.toggle('arm', arm); if (arm) haptic(); } }
 });
 function swipeEnd() {
-  if (!swp) return; const { r, dx, on } = swp; swp = null; if (!on) return; justSwiped = Date.now(); r.classList.remove('dragging');
-  if (dx > r.offsetWidth * 0.35) { LS.set('swiped', 1); r.parentElement.classList.add('go'); r.style.setProperty('--dx', r.offsetWidth + 'px'); r.parentElement.style.maxHeight = r.parentElement.offsetHeight + 'px'; setTimeout(() => r.parentElement.classList.add('gone'), 120); setTimeout(() => completeChore(r.dataset.swipe), 380); }
-  else { r.style.setProperty('--dx', '0px'); r.classList.remove('arm'); }
+  if (!swp) return; const { r, dx, on } = swp; swp = null; if (!on) return; justSwiped = Date.now(); r.classList.remove('dragging'); const W = lactW(r), w = r.parentElement, id = r.dataset.swipe, k = r.dataset.kind;
+  if (dx > r.offsetWidth * 0.35) {
+    LS.set('swiped', 1);
+    if (k === 'chore') { w.classList.add('go'); r.style.setProperty('--dx', r.offsetWidth + 'px'); w.style.maxHeight = w.offsetHeight + 'px'; setTimeout(() => w.classList.add('gone'), 120); setTimeout(() => completeChore(id), 380); }
+    else { closeRow(r); sfx('done'); setTimeout(() => A[k === 'claim' ? 'claim' : k === 'supply' ? 'restock' : 'paid']({ dataset: { id } }), 180); }
+  } else if (dx < -W * 0.4) { r.style.setProperty('--dx', -W + 'px'); r.classList.remove('arm'); r.classList.add('open'); openRow = r; haptic(); }
+  else closeRow(r);
 }
 main.addEventListener('pointerup', swipeEnd); main.addEventListener('pointercancel', swipeEnd);
-const SND = { close: 'tap', stp: 'tap', done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
+/* long press (or right click) on a row, note or stamp card opens its menu */
+function lpOpen(el) { lpFired = true; if (swp && swp.on) return; swp = null; closeRow(); haptic(); sfx('open'); const [k, id] = el.dataset.lp.split(':'); longPress(k, id); }
+document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); const el = e.target.closest('[data-lp]'); if (!el || e.target.closest('button')) return; lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; lpOpen(el); }, 480) }; }, true);
+document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lp.x) > 9 || Math.abs(e.clientY - lp.y) > 9)) lpCancel(); }, true);
+['pointerup', 'pointercancel', 'scroll'].forEach(ev => addEventListener(ev, lpCancel, true));
+document.addEventListener('contextmenu', e => { const el = e.target.closest('[data-lp]'); if (!el) return; e.preventDefault(); lpCancel(); if (!lpFired) lpOpen(el); });
+const SND = { snooze: 'done', handover: 'send', unstamp: 'del', 'row-del': 'del', 'm-done': '', 'm-heart': 'pop', close: 'tap', stp: 'tap', done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
 document.addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) sfx('toggle'); });
 document.addEventListener('click', e => {
+  if (lpFired) { lpFired = false; return; }
   if (Date.now() - justSwiped < 350) return;
+  if (openRow && !e.target.closest('.lact')) { const same = e.target.closest('.row') === openRow; closeRow(); if (same) return; }
   const t = e.target.closest('[data-tab],[data-act],[data-go],[data-open]'); if (!t) return;
   sfx(t.dataset.act ? (SND[t.dataset.act] || 'tap') : t.dataset.open ? 'open' : 'tab');
   if (t.dataset.act) { const f = A[t.dataset.act]; if (f) f(t); return; }
@@ -873,7 +953,7 @@ document.addEventListener('click', e => {
   if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else { tab = 'cards'; render(); } return; } tab = 'home'; homeSeg = g; render(); return; }
   if (t.dataset.open) { const [k, id] = t.dataset.open.split(':'); if (k === 'card') openCard(id); else openItem(k, id); }
 });
-$('bg').addEventListener('click', close);
+$('bg').addEventListener('click', () => { if (lpFired) { lpFired = false; return; } close(); });
 $('who').addEventListener('click', openSettings);
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;

@@ -684,3 +684,49 @@ h2 .btn.sm.ghost{background:var(--ink);color:var(--bg);box-shadow:0 6px 14px -8p
 .sticky.bk .by .av{box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}
 .colors button[style*="#ffffff"]{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
 .colors button.on[style*="#ffffff"]{box-shadow:0 0 0 2px var(--ink)}
+
+/* v22: gestures – swipe left for more, long-press menus; stamping ritual; redeem confetti */
+[data-lp]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.swipe .under{background:var(--u,var(--ok));opacity:1;visibility:hidden}
+.swipe .lact{position:absolute;top:0;right:0;bottom:0;display:flex;gap:6px;padding-left:8px;visibility:hidden}
+.swipe.act .under,.swipe.act .lact,.swipe:has(.nudge) .under{visibility:visible}
+.swipe.act .row,.swipe .row.open{background:var(--card)}
+.swipe.l .under{visibility:hidden}
+.swipe:not(.l) .lact{visibility:hidden}
+.swipe .lact button{width:58px;border:0;border-radius:18px;background:var(--u);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;font-size:11px;font-weight:700;padding:0}
+.swipe .lact button svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.swipe .lact button:active{filter:brightness(.92)}
+.hint.gest{display:flex;justify-content:center;gap:16px;margin-top:20px}
+.hint.gest span{display:inline-flex;align-items:center;gap:4px}
+.hint.gest svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.menu{display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--edge);border-radius:20px;overflow:hidden;margin-top:12px}
+.menu button{display:flex;align-items:center;gap:14px;min-height:54px;padding:0 18px;border:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:none;font:inherit;font-size:16px;color:var(--ink);text-align:left}
+.menu button:last-child{border-bottom:0}
+.menu button:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.menu button svg{width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.menu button.danger svg{stroke:var(--coral)}
+.sh-body>p.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist .btn.sm{min-height:30px;padding:0 10px;font-size:12px;flex:none}
+/* confetti */
+.fx.party{animation-duration:2.6s}
+.fx.party .big,.fx.party .cap{animation-duration:2.6s}
+.fx .big.gift svg{width:66px;height:66px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cf{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:2px;opacity:0;animation:cf 2s cubic-bezier(.12,.75,.3,1) var(--d,0s) forwards}
+@keyframes cf{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}65%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y) + 190px)) rotate(var(--r))}}
+/* stamping ritual */
+.fx.rit{animation:fxbg 1.75s ease forwards;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.fx.rit .cap{animation:ritcap 1.75s ease forwards;top:calc(50% + 112px)}
+.rt{position:relative;width:176px;height:176px}
+.seal{position:absolute;inset:0;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:4px;color:var(--c);border:5px solid var(--c);box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 6px var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card));opacity:0;animation:sealIn 1.75s forwards}
+.seal b{font-size:66px;font-weight:900;line-height:1}
+.seal small{font-size:13px;font-weight:700;letter-spacing:.14em}
+.rip{position:absolute;inset:0;border-radius:50%;border:3px solid var(--c);opacity:0;animation:rip 1.75s ease-out forwards}
+.rip.r2{animation-delay:.1s}
+.stamper{position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 78%,#000));box-shadow:0 30px 50px -10px rgba(20,20,40,.35);animation:stamper 1.75s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes stamper{0%{transform:scale(2.3) translateY(-30px);opacity:0}8%{opacity:1}23%{transform:scale(1);opacity:1;box-shadow:0 2px 4px rgba(20,20,40,.3)}27%{transform:scale(.95)}40%{transform:scale(.96);opacity:1}58%{transform:scale(1.9) translateY(-20px);opacity:0}100%{transform:scale(1.9);opacity:0}}
+@keyframes sealIn{0%,22%{opacity:0;transform:rotate(-10deg) scale(1.05)}23%{opacity:1}40%{transform:rotate(-10deg) scale(1)}48%{transform:rotate(-10deg) scale(1.06)}56%,86%{opacity:1;transform:rotate(-10deg) scale(1)}100%{opacity:0;transform:rotate(-10deg) scale(.5) translateY(60px)}}
+@keyframes rip{0%,23%{opacity:0;transform:scale(1)}24%{opacity:.55}55%,100%{opacity:0;transform:scale(1.75)}}
+@keyframes ritcap{0%,45%{opacity:0;transform:translateY(8px)}55%,86%{opacity:1;transform:none}100%{opacity:0}}
+body.thud main{animation:thud .26s ease-out}
+@keyframes thud{0%{transform:translateY(0)}25%{transform:translateY(5px)}60%{transform:translateY(-2px)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.cf{display:none}body.thud main{animation:none}.stamper,.rip{display:none}.seal{animation:none;opacity:1}}
