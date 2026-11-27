@@ -84,7 +84,7 @@ const P = {
   chev: '<path d="M9 6l6 6-6 6"/>', share: '<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>'
 };
 const svg = k => '<svg viewBox="0 0 24 24">' + (P[k] || P.house) + '</svg>';
-const KW = [['垃圾', 'trash', 'var(--teal)'], ['回收', 'trash', 'var(--teal)'], ['碗', 'dish', 'var(--sky)'], ['貓砂', 'cat', 'var(--amber)'], ['貓', 'cat', 'var(--amber)'], ['衣', 'laundry', 'var(--peri)'], ['拖地', 'mop', 'var(--teal)'], ['吸地', 'mop', 'var(--teal)'], ['床', 'bed', 'var(--lilac)'], ['冷氣', 'air', 'var(--sky)'], ['冰箱', 'fridge', 'var(--lime)'], ['浴', 'bath', 'var(--sky)'], ['廁所', 'bath', 'var(--sky)'], ['窗', 'window', 'var(--sky)'], ['修', 'tool', 'var(--coral)'], ['濾', 'drop', 'var(--sky)'], ['衛生紙', 'roll', 'var(--pink)'], ['罐', 'can', 'var(--coral)'], ['房租', 'house', 'var(--or)'], ['網路', 'wifi', 'var(--peri)'], ['電', 'bolt', 'var(--amber)'], ['水費', 'drop', 'var(--sky)'], ['Netflix', 'tv', 'var(--coral)'], ['Spotify', 'tv', 'var(--lime)'], ['精', 'drop', 'var(--lime)']];
+const KW = [['瓶', 'drop', ''], ['煙', 'can', ''], ['菸', 'can', ''], ['垃圾', 'trash', 'var(--teal)'], ['回收', 'trash', 'var(--teal)'], ['碗', 'dish', 'var(--sky)'], ['貓砂', 'cat', 'var(--amber)'], ['貓', 'cat', 'var(--amber)'], ['衣', 'laundry', 'var(--peri)'], ['拖地', 'mop', 'var(--teal)'], ['吸地', 'mop', 'var(--teal)'], ['床', 'bed', 'var(--lilac)'], ['冷氣', 'air', 'var(--sky)'], ['冰箱', 'fridge', 'var(--lime)'], ['浴', 'bath', 'var(--sky)'], ['廁所', 'bath', 'var(--sky)'], ['窗', 'window', 'var(--sky)'], ['修', 'tool', 'var(--coral)'], ['濾', 'drop', 'var(--sky)'], ['衛生紙', 'roll', 'var(--pink)'], ['罐', 'can', 'var(--coral)'], ['房租', 'house', 'var(--or)'], ['網路', 'wifi', 'var(--peri)'], ['電', 'bolt', 'var(--amber)'], ['水費', 'drop', 'var(--sky)'], ['Netflix', 'tv', 'var(--coral)'], ['Spotify', 'tv', 'var(--lime)'], ['精', 'drop', 'var(--lime)']];
 /* color logic: every icon is colored by WHAT it is (category); people get their own two colors */
 const CAT = { chore: 'var(--or)', supply: 'var(--teal)', bill: 'var(--peri)', stamp: 'var(--amber)', note: 'var(--pink)', us: 'var(--lilac)', talk: 'var(--sky)' };
 const PCOL = { d: 'var(--pd)', b: 'var(--pb)' };
@@ -449,7 +449,8 @@ const supplyForm = s => '<label for="in">名稱</label><input type="text" id="in
 const billForm = b => '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (b ? esc(b.t) : '') + '" placeholder="例如：管理費"><label for="ia">金額</label><div class="inline"><span>$</span><input type="number" id="ia" min="0" inputmode="numeric" value="' + (b ? b.amt : 1000) + '" style="width:140px"></div><label for="id2">每月幾號繳</label><div class="inline"><input type="number" id="id2" min="1" max="31" inputmode="numeric" value="' + (b ? b.day : 10) + '"><span>號</span></div>' + ownerSel(b ? b.payer : ME, false, '誰付');
 function openItem(kind, id) {
   const it = id ? one(id) : null;
-  const form = kind === 'chore' ? choreForm(it) : kind === 'supply' ? supplyForm(it) : billForm(it);
+  const have = new Set(all('chore').map(c => c.t)), presets = kind === 'chore' && !it ? TPL_C.filter(t => !have.has(t[0])) : [];
+  const form = (presets.length ? '<label>常見家事</label><div class="chips wrap">' + presets.map(t => '<button data-act="tpl" data-k="' + esc(t[0]) + '">' + esc(t[0]) + '</button>').join('') + '</div>' : '') + (kind === 'chore' ? choreForm(it) : kind === 'supply' ? supplyForm(it) : billForm(it));
   const hist = it ? all('hist').filter(h => h.ref === it.id).sort(byNewest).slice(0, 4) : [];
   sheet('<h3>' + (it ? '修改' : '新增') + { chore: '家事', supply: '補貨項目', bill: '固定支出' }[kind] + '</h3>' + form +
     (it && kind === 'chore' ? '<p class="meta">由 ' + esc(NAME[it.by] || '') + ' 新增 · 下次 ' + md(it.next) + '</p>' : '') +
@@ -504,9 +505,9 @@ function openSettingsNow() {
 }
 
 /* ---------- onboarding ---------- */
-const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false], ['洗碗', { type: 'daily' }, 'd', false], ['鏟貓砂', { type: 'daily' }, 'd', false], ['洗衣服', { type: 'interval', n: 3 }, 'b', false], ['晾衣服', { type: 'interval', n: 3 }, 'd', false], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false], ['換床單', { type: 'interval', n: 14 }, 'd', false], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true], ['整理冰箱', { type: 'interval', n: 30 }, null, true], ['擦窗戶', { type: 'interval', n: 60 }, null, true]];
+const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false], ['洗碗', { type: 'daily' }, 'd', false], ['鏟貓砂', { type: 'daily' }, 'd', false], ['洗衣服', { type: 'interval', n: 3 }, 'b', false], ['晾衣服', { type: 'interval', n: 3 }, 'd', false], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false], ['換床單', { type: 'interval', n: 14 }, 'd', false], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true], ['整理冰箱', { type: 'interval', n: 30 }, null, true], ['擦窗戶', { type: 'interval', n: 60 }, null, true], ['吸地板', { type: 'interval', n: 2 }, null, false], ['洗瓶子', { type: 'daily' }, null, false], ['換煙杯', { type: 'interval', n: 2 }, null, false]];
 const TPL_S = [['貓砂', '貓咪', 14], ['飲水機濾芯', '貓咪', 30], ['貓罐頭', '貓咪', 10], ['衛生紙', '日用品', 21], ['洗碗精', '日用品', 45], ['濾水壺濾心', '日用品', 60], ['洗衣精', '日用品', 40]];
-const OB = { step: 0, path: 'create', c: TPL_C.map((t, i) => ({ on: i < 10, own: t[2] })), s: TPL_S.map((t, i) => ({ on: i < 6 })), err: '', busy: false, home: '' };
+const OB = { step: 0, path: 'create', c: TPL_C.map(t => ({ on: t[0] !== '擦窗戶', own: t[2] })), s: TPL_S.map((t, i) => ({ on: i < 6 })), err: '', busy: false, home: '' };
 const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家事、週末的大掃除、貓咪和日用品補貨、每月的固定支出，都放在同一個地方，時間到了會提醒。'], ['star', 'var(--pink)', '幫忙會被看見', '做了對方負責的家事，往右一滑就完成，App 會自動請對方幫你蓋章。集滿就能換你們自己訂的獎品。'], ['heart', 'var(--peri)', '說不出口的，貼一張', '便利貼、感謝章、和好紀錄和合照，讓平常的小心意有地方放。']];
 // steps: 0-2 intro, 3 choose, create: 4 names, 5 chores, 6 supplies, 7 code ; join: 10 code entry
 function ob() {
@@ -668,6 +669,7 @@ const A = {
   async 'acct-pw-save'() { const pw = $('b2').value; if (pw.length < 6) { toast('密碼至少 6 個字'); return; } const { error } = await sb.auth.updateUser({ password: pw }); if (error) { toast('沒有成功：' + error.message); return; } LS.set('pendingPw', 0); close(); toast('密碼已更新'); },
   async 'acct-out'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.querySelector('span').textContent = '再按一次登出'; return; } await sb.auth.signOut(); LS.set('home', null); LS.set('ents', []); location.reload(); },
   who(e) { const g = e.closest('[data-who]'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); const k = g.dataset.who; if (k.startsWith('ob')) OB.c[+k.slice(2)].own = e.dataset.k || null; haptic(); },
+  tpl(e) { const t = TPL_C.find(x => x[0] === e.dataset.k); if (!t) return; $('in').value = t[0]; F = JSON.parse(JSON.stringify(t[1])); $('freq').innerHTML = freqUI(); document.querySelectorAll('[data-who="iw"] button').forEach(b => b.classList.toggle('on', b.dataset.k === (t[2] || ''))); $('ibig').checked = !!t[3]; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
   slot(e) { const c = one(e.dataset.id); if (!c) return; stampSheet(c, c.owner === ME && !c.self ? 'ask' : 'give'); },
   'ask-stamp'(e) { const c = one(e.dataset.id), why = $('sw-why').value.trim(); if (!why) { toast('寫一下為什麼值得一枚章'); return; } put('req', { type: 'stamp', from: ME, to: other(ME), card: c.id, text: why }); ping(NAME[ME] + ' 想要一枚章', why); close(); haptic(); toast('已送出，等 ' + NAME[other(ME)] + ' 幫你蓋'); },
   sq(e) { $('sw-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
