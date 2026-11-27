@@ -222,7 +222,7 @@ function choreRow(c) {
   const claim = c.owner == null && due <= 1;
   const right = '<div class="end">' + (claim ? '<button class="btn sm soft" data-act="claim" data-id="' + c.id + '">我來</button>' : '<button class="chk" data-act="done" data-id="' + c.id + '" aria-label="完成 ' + esc(c.t) + '"></button>') + '</div>';
   const ow = c.owner === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : c.owner ? avHtml(c.owner, 'xs') + (c.rot ? svg('swap') : '') : '<span class="nob" title="待認領">' + svg('users') + '</span>';
-  const row = '<div class="row" data-open="chore:' + c.id + '" data-lp="chore:' + c.id + '" data-swipe="' + c.id + '" data-kind="' + (claim ? 'claim' : 'chore') + '">' + chip(k, col) + '<div class="t"><b>' + esc(c.t) + (c.big ? '<i class="tag">大掃除</i>' : '') + '</b><span class="meta2">' + ow + '<em class="' + (due < 0 ? 'late' : due === 0 ? 'now' : '') + '">' + dueTxt(due) + '</em><i>' + esc(freqTxt(c.f)) + '</i>' + (c.owner == null || c.owner === other(ME) || c.claimed ? '<i class="stn">' + svg('star') + chSt(c) + '</i>' : '') + '</span></div>' + right + '</div>';
+  const row = '<div class="row" data-open="chore:' + c.id + '" data-lp="chore:' + c.id + '" data-swipe="' + c.id + '" data-kind="' + (claim ? 'claim' : 'chore') + '">' + chip(k, col) + '<div class="t"><b>' + esc(c.t) + (c.big ? '<i class="tag">大掃除</i>' : '') + '</b><span class="meta2">' + ow + '<em class="' + (due < 0 ? 'late' : due === 0 ? 'now' : '') + '">' + dueTxt(due) + '</em><i>' + esc(freqTxt(c.f)) + '</i>' + ((c.owner == null || c.owner === other(ME) || c.claimed) && chRw(c) !== 'no' ? '<i class="stn' + (chRw(c) === 'pt' ? ' pt' : '') + '">' + svg('star') + (chRw(c) === 'pt' ? '1/' + easyN() : chSt(c)) + '</i>' : '') + '</span></div>' + right + '</div>';
   return claim ? swipeWrap(row, 'chore', c.id, '我來', 'users', 'var(--or)', true) : swipeWrap(row, 'chore', c.id, '完成', 'check', 'var(--ok)', true);
 }
 function supplyRow(s) {
@@ -294,6 +294,7 @@ const PAGES = {
   home() {
     let h = '<div class="seg">' + [['chore', '家事', 'house'], ['supply', '補貨', 'box'], ['bill', '帳單', 'card']].map(([k, v, i]) => '<button class="' + (homeSeg === k ? 'on' : '') + '" data-act="seg" data-k="' + k + '">' + svg(i) + v + '</button>').join('') + '</div>';
     if (homeSeg === 'chore') {
+      if (all('chore').some(c => chRw(c) === 'pt')) { const k = (myTally() && +myTally().n) || 0, N = easyN(); h += '<div class="tally"><span>' + svg('star') + '累積換章</span><span class="pips">' + Array.from({ length: N }, (_, i) => '<i class="' + (i < k ? 'on' : '') + '"></i>').join('') + '</span><b>' + k + '/' + N + '</b></div>'; }
       h += listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + packBtn('chore');
     } else if (homeSeg === 'supply') {
       h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">按幾次「已補貨」之後，會依你們實際的速度自動調整天數</p>';
@@ -525,13 +526,23 @@ function longPress(kind, id) {
 
 /* ---------- editors ---------- */
 let F = { type: 'daily' };
+/* day-of-month grid and month calendar; both keep a hidden input so the forms read them like before */
+const dayGrid = (id, v) => '<input type="hidden" id="' + id + '" value="' + v + '"><div class="dgrid" data-for="' + id + '">' + Array.from({ length: 31 }, (_, i) => '<button type="button" class="' + (i + 1 === +v ? 'on' : '') + '" data-act="dpick" data-k="' + (i + 1) + '">' + (i + 1) + '</button>').join('') + '</div><p class="hint dnote" id="' + id + '-n">' + dayNote(v) + '</p>';
+const dayNote = v => '每月 ' + v + ' 號' + (+v > 28 ? '，沒有這一天的月份會改在月底' : '');
+function calGrid(id, iso, ym0) {
+  const sel = parse(iso), base = ym0 ? parse(ym0 + '-01') : new Date(sel.getFullYear(), sel.getMonth(), 1), y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = T0();
+  const ymS = y + '-' + String(m + 1).padStart(2, '0'), nav = d => { const x = new Date(y, m + d, 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); };
+  let g = ''; for (let i = 0; i < first; i++) g += '<span></span>';
+  for (let d = 1; d <= days; d++) { const v = ymS + '-' + String(d).padStart(2, '0'); g += '<button type="button" class="' + (v === iso ? 'on' : '') + (v === today ? ' td' : '') + '"' + (v < today ? ' disabled' : '') + ' data-act="cal-pick" data-k="' + v + '">' + d + '</button>'; }
+  return '<div class="calbox" id="' + id + '-box" data-for="' + id + '"><input type="hidden" id="' + id + '" value="' + iso + '"><div class="calhd"><button type="button" data-act="cal-nav" data-k="' + nav(-1) + '" aria-label="上個月"' + (ymS <= today.slice(0, 7) ? ' disabled' : '') + '>' + svg('chev') + '</button><b>' + y + ' 年 ' + (m + 1) + ' 月</b><button type="button" data-act="cal-nav" data-k="' + nav(1) + '" aria-label="下個月">' + svg('chev') + '</button></div><div class="calwd">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<i>' + WD[d] + '</i>').join('') + '</div><div class="calgrid">' + g + '</div><p class="hint dnote">' + (sel.getMonth() + 1) + ' 月 ' + sel.getDate() + ' 日 星期' + WD[sel.getDay()] + '</p></div>';
+}
 function freqUI() {
   const types = [['daily', '每天'], ['weekly', '每週'], ['interval', '每隔'], ['monthly', '每月'], ['once', '一次']];
   let h = '<div class="seg" id="ftype">' + types.map(([k, v]) => '<button class="' + (F.type === k ? 'on' : '') + '" data-act="ftype" data-k="' + k + '">' + v + '</button>').join('') + '</div>';
   if (F.type === 'weekly') h += '<div class="wd">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<button class="' + ((F.days || []).includes(d) ? 'on' : '') + '" data-act="wday" data-k="' + d + '">' + WD[d] + '</button>').join('') + '</div>';
   if (F.type === 'interval') h += '<div class="inline"><span>每</span>' + num('fn', F.n || 3, 1) + '<span>天一次</span></div>';
-  if (F.type === 'monthly') h += '<div class="inline"><span>每月</span>' + num('fday', F.day || 1, 1, 31) + '<span>號</span></div>';
-  if (F.type === 'once') h += '<input type="date" id="fdate" value="' + (F.date || addD(T0(), 1)) + '" style="width:100%;min-height:46px;border:1px solid var(--line);border-radius:14px;padding:8px 14px;background:var(--card);font-size:16px">';
+  if (F.type === 'monthly') h += dayGrid('fday', F.day || 1);
+  if (F.type === 'once') h += calGrid('fdate', F.date && F.date >= T0() ? F.date : addD(T0(), 1));
   return h;
 }
 function readFreq() {
@@ -553,10 +564,10 @@ const ownerSelOld = (v, none, lab) => '<label for="iw">' + lab + '</label><selec
 const sw = (id, label, small, on) => '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>' + label + '<small>' + small + '</small></span><input type="checkbox" class="sw" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
 function choreForm(c) {
   F = c ? JSON.parse(JSON.stringify(c.f)) : { type: 'daily' };
-  return '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：倒資源回收"><label>多久一次</label><div id="freq">' + freqUI() + '</div>' + ownerSel(c ? c.owner : ME, true, '誰負責') + '<label>難度</label><div class="seg" id="ilv" data-v="' + ((c && c.lv) || 1) + '">' + LV.map(l => '<button type="button" class="' + (((c && c.lv) || 1) === l[0] ? 'on' : '') + '" data-act="lv" data-k="' + l[0] + '">' + l[1] + '</button>').join('') + '</div><label for="ist">認領或幫忙做完，可以拿幾枚章</label><div class="inline">' + num('ist', c ? chSt(c) : 1, 1, 5) + '<span>枚</span></div><div class="group" style="margin-top:16px">' + sw('irot', '兩個人輪流', '做完一次就換對方', c && c.rot) + sw('ibig', '大掃除', '週末一起看、一起認領', c && c.big) + '</div>';
+  return '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：倒資源回收"><label>多久一次</label><div id="freq">' + freqUI() + '</div>' + ownerSel(c ? c.owner : ME, true, '誰負責') + '<label>難度</label><div class="seg" id="ilv" data-v="' + ((c && c.lv) || 1) + '">' + LV.map(l => '<button type="button" class="' + (((c && c.lv) || 1) === l[0] ? 'on' : '') + '" data-act="lv" data-k="' + l[0] + '">' + l[1] + '</button>').join('') + '</div><label>認領或幫對方做完的獎勵</label><div class="seg" id="irw" data-v="' + (c ? chRw(c) : 'pt') + '">' + [['st', '每次蓋章'], ['pt', '累積換章'], ['no', '不蓋章']].map(o => '<button type="button" class="' + ((c ? chRw(c) : 'pt') === o[0] ? 'on' : '') + '" data-act="rw" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><div id="rw-st"' + ((c ? chRw(c) : 'pt') === 'st' ? '' : ' hidden') + '><div class="inline"><span>每次</span>' + num('ist', c ? chSt(c) : 1, 1, 5) + '<span>枚</span></div></div><div id="rw-pt"' + ((c ? chRw(c) : 'pt') === 'pt' ? '' : ' hidden') + '><div class="inline"><span>做</span>' + num('ien', easyN(), 2, 10) + '<span>件換 1 枚</span></div><p class="hint dnote">所有「累積換章」的家事一起算，也共用這個數字。</p></div><div id="rw-no"' + ((c ? chRw(c) : 'pt') === 'no' ? '' : ' hidden') + '><p class="hint dnote">做完只記錄，不會請對方蓋章。</p></div><div class="group" style="margin-top:16px">' + sw('irot', '兩個人輪流', '做完一次就換對方', c && c.rot) + sw('ibig', '大掃除', '週末一起看、一起認領', c && c.big) + '</div>';
 }
 const supplyForm = s => '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (s ? esc(s.t) : '') + '" placeholder="例如：貓砂"><label for="ig">分類</label><select id="ig">' + SGRP.map(g => '<option' + ((s ? s.g === g[0] : g[0] === '日用品') ? ' selected' : '') + '>' + g[0] + '</option>').join('') + '</select><label for="ie">大約多久換一次</label><div class="inline">' + num('ie', s ? s.every : 14, 1) + '<span>天</span></div><label for="il">現在還剩</label><div class="inline">' + num('il', s ? Math.max(0, supLeft(s)) : 14, 0) + '<span>天左右</span></div><div class="group" style="margin-top:16px">' + sw('iauto', '自動調整天數', '依你們實際補貨的間隔慢慢學', !s || s.auto !== false) + '</div>';
-const billForm = b => '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (b ? esc(b.t) : '') + '" placeholder="例如：管理費"><label for="ia">金額</label><div class="inline"><span>$</span><input type="number" id="ia" min="0" inputmode="numeric" value="' + (b ? b.amt : 1000) + '" style="width:140px"></div><label for="id2">每月幾號繳</label><div class="inline">' + num('id2', b ? b.day : 10, 1, 31) + '<span>號</span></div>' + ownerSel(b ? b.payer : ME, false, '誰付');
+const billForm = b => '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (b ? esc(b.t) : '') + '" placeholder="例如：管理費"><label for="ia">金額</label><div class="inline"><span>$</span><input type="number" id="ia" min="0" inputmode="numeric" value="' + (b ? b.amt : 1000) + '" style="width:140px"></div><label>每月幾號繳</label>' + dayGrid('id2', b ? b.day : 10) + ownerSel(b ? b.payer : ME, false, '誰付');
 function openItem(kind, id) {
   const it = id ? one(id) : null;
   const have = new Set(all('chore').map(c => c.t)), presets = kind === 'chore' && !it ? TPL_C.filter(t => !have.has(t[0])) : [];
@@ -622,6 +633,9 @@ const TPL_S = [['貓砂', '貓咪', 14], ['飲水機濾芯', '貓咪', 30], ['�
   ['洗碗精', '清潔', 45], ['菜瓜布', '清潔', 30], ['洗衣精', '清潔', 40], ['洗衣球', '清潔', 40], ['浴室清潔劑', '清潔', 60], ['通水管劑', '清潔', 90],
   ['丙酮', '菸具', 60], ['Paper', '菸具', 14], ['菸草', '菸具', 14], ['紙濾嘴', '菸具', 21]];
 const LV = [[1, '輕鬆'], [2, '普通'], [3, '費力']];
+const easyN = () => Math.max(2, Math.min(10, +settings().easyN || 3));
+const myTally = () => all('tally').find(t => t.who === ME);
+const chRw = c => c.rw === 'pt' || c.rw === 'no' ? c.rw : 'st';
 const chSt = c => Math.max(1, Math.min(5, +c.st || +c.lv || 1));
 const OB = { step: 0, path: 'create', c: TPL_C.map(t => ({ on: t[0] !== '擦窗戶', own: t[2] })), s: TPL_S.map(t => ({ on: true })), err: '', busy: false, home: '', cc: [], sc: [] };
 const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家事、週末的大掃除、貓咪和日用品補貨、每月的固定支出，都放在同一個地方，時間到了會提醒。'], ['star', 'var(--pink)', '幫忙會被看見', '做了對方負責的家事，往右一滑就完成，App 會自動請對方幫你蓋章。集滿就能換你們自己訂的獎品。'], ['heart', 'var(--peri)', '說不出口的，貼一張', '便利貼、感謝章、和好紀錄和合照，讓平常的小心意有地方放。']];
@@ -757,7 +771,13 @@ async function completeChore(id) {
   const cl = c.claimed === ME && o === ME, help = o && o !== ME && o !== 'us', n = chSt(c);
   if (nx === null) await del(c.id); else { const c2 = Object.assign({}, c, { next: nx, owner: cl ? null : c.rot && o && o !== 'us' ? other(o) : o, last: T0() }); delete c2.claimed; await put('chore', c2); }
   const undo = () => { unsnap(s0); made.forEach(x => del(x)); };
-  if (help || cl) {
+  const rw = chRw(c);
+  if ((help || cl) && rw === 'pt') {
+    const N = easyN(), t = myTally(), t0 = t ? snap(t.id) : null, k = ((t && +t.n) || 0) + 1, card = cardOf(ME, '家事幫手卡'), to = other(ME), full = k >= N;
+    const tid = await put('tally', Object.assign({}, t || { who: ME }, { n: full ? k - N : k })); const undo2 = () => { undo(); if (t0) unsnap(t0); else del(tid); };
+    if (full && card) { made.push(await put('req', { type: 'stamp', from: ME, to, card: card.id, n: 1, text: '做滿 ' + N + ' 件輕鬆家事' })); ping(NAME[ME] + ' 做滿 ' + N + ' 件輕鬆家事', '打開 DuoNest 幫他蓋 1 枚章'); }
+    toast(full ? '完成！累積滿 ' + N + ' 件，已請 ' + NAME[to] + ' 幫你蓋 1 枚章' : '完成！累積 ' + k + '/' + N + '，再 ' + (N - k) + ' 件換 1 枚章', undo2);
+  } else if ((help || cl) && rw === 'st') {
     const card = cardOf(ME, '家事幫手卡'), to = other(ME);
     if (card) { made.push(await put('req', { type: 'stamp', from: ME, to, card: card.id, n, text: (help ? '幫你' : '認領做了') + c.t })); ping(NAME[ME] + (help ? ' 幫你做了' : ' 認領做了') + c.t, '打開 DuoNest 幫他蓋 ' + n + ' 枚章'); }
     toast('完成！已請 ' + NAME[to] + ' 幫你蓋 ' + n + ' 枚章', undo);
@@ -786,7 +806,7 @@ const A = {
   stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; i.value = Math.min(mx, Math.max(mn, (+i.value || 0) + +e.dataset.d)); haptic(); },
   sheet() { sheet('<h3>新增</h3><div class="acts c3">' + [['new-note', 'note', CAT.note, '便利貼', ''], ['thanks', 'heart', CAT.stamp, '感謝章', ''], ['new-item', 'house', CAT.chore, '家務', ''], ['new-mk', 'talk', CAT.talk, '和好紀錄', ''], ['edit-card', 'star', CAT.stamp, '集點卡', '']].map(a => '<button class="act" data-act="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
-  claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, claimed: ME, next: T0() })); toast('認領了：' + c.t + '，做完可以拿 ' + chSt(c) + ' 枚章', () => unsnap(s0)); haptic(); },
+  claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, claimed: ME, next: T0() })); toast('認領了：' + c.t + (chRw(c) === 'st' ? '，做完可以拿 ' + chSt(c) + ' 枚章' : chRw(c) === 'pt' ? '，做完累積 1 件' : ''), () => unsnap(s0)); haptic(); },
   restock(e) {
     const s = one(e.dataset.id), s0 = snap(e.dataset.id), t0 = T0(), dates = [...(s.dates || []), t0].slice(-6);
     let every = s.every, msg = s.t + ' 已補貨，約 ' + every + ' 天後提醒';
@@ -825,12 +845,12 @@ const A = {
   async 'pk-save'(e) {
     const k = e.dataset.k, pick = new Set([...document.querySelectorAll('.sheet .tg.on')].map(b => b.dataset.k)), have = new Set(all(k).map(x => x.t)), t0 = T0(); let n = 0; e.disabled = true;
     for (const t of (k === 'chore' ? TPL_C : TPL_S)) { if (!pick.has(t[0]) || have.has(t[0])) continue; n++;
-      if (k === 'chore') await put('chore', { t: t[0], f: JSON.parse(JSON.stringify(t[1])), owner: null, rot: false, big: t[3], lv: t[4] || 1, st: t[4] || 1, next: t[1].type === 'daily' ? t0 : nextDate(t[1], t0, false), by: ME });
+      if (k === 'chore') await put('chore', { t: t[0], f: JSON.parse(JSON.stringify(t[1])), owner: null, rot: false, big: t[3], lv: t[4] || 1, st: t[4] || 1, rw: (t[4] || 1) === 1 ? 'pt' : 'st', next: t[1].type === 'daily' ? t0 : nextDate(t[1], t0, false), by: ME });
       else await put('supply', { t: t[0], g: t[1], every: t[2], lastAt: t0, dates: [], auto: true }); }
     close(); render(); toast('加入了 ' + n + ' 項');
   },
   lv(e) { const v = +e.dataset.k, g = $('ilv'); if (!g) return; g.dataset.v = v; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.k === v)); $('ist').value = v; },
-  tpl(e) { const t = TPL_C.find(x => x[0] === e.dataset.k); if (!t) return; $('in').value = t[0]; F = JSON.parse(JSON.stringify(t[1])); $('freq').innerHTML = freqUI(); document.querySelectorAll('[data-who="iw"] button').forEach(b => b.classList.toggle('on', b.dataset.k === (t[2] || ''))); $('ibig').checked = !!t[3]; A.lv({ dataset: { k: t[4] || 1 } }); document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
+  tpl(e) { const t = TPL_C.find(x => x[0] === e.dataset.k); if (!t) return; $('in').value = t[0]; F = JSON.parse(JSON.stringify(t[1])); $('freq').innerHTML = freqUI(); document.querySelectorAll('[data-who="iw"] button').forEach(b => b.classList.toggle('on', b.dataset.k === (t[2] || ''))); $('ibig').checked = !!t[3]; A.lv({ dataset: { k: t[4] || 1 } }); A.rw({ dataset: { k: (t[4] || 1) === 1 ? 'pt' : 'st' } }); document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
   'ob-tg'(e) { const k = e.dataset.k, i = +e.dataset.i, L = k === 'c' ? OB.c : k === 's' ? OB.s : k === 'cc' ? OB.cc : OB.sc; L[i].on = !L[i].on; e.classList.toggle('on', L[i].on); haptic(); },
   'ob-add'(e) { const v = $('obadd').value.trim(); if (!v) { $('obadd').focus(); return; } const L = e.dataset.k === 'c' ? OB.cc : OB.sc; if (!L.some(x => x.t === v)) L.push({ t: v, on: true }); sfx('pop'); ob(); setTimeout(() => $('obadd') && $('obadd').focus(), 50); },
   slot(e) { const c = one(e.dataset.id); if (!c) return; stampSheet(c, c.owner === ME && !c.self ? 'ask' : 'give'); },
@@ -846,6 +866,10 @@ const A = {
   'vw-set'(e) { VIEW[e.dataset.k][e.dataset.w] = e.dataset.v; LS.set('view', VIEW); close(); render(); },
   fold(e) { FOLD[e.dataset.k] = !FOLD[e.dataset.k]; render(); },
   'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
+  dpick(e) { const g = e.parentElement, id = g.dataset.for; $(id).value = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); $(id + '-n').textContent = dayNote(e.dataset.k); haptic(); },
+  'cal-pick'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, e.dataset.k); haptic(); },
+  'cal-nav'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, $(id).value, e.dataset.k); },
+  rw(e) { const g = $('irw'), v = e.dataset.k; g.dataset.v = v; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === v)); $('rw-st').hidden = v !== 'st'; $('rw-pt').hidden = v !== 'pt'; $('rw-no').hidden = v !== 'no'; },
   ftype(e) { if (e.dataset.k === 'weekly' && !F.days) F.days = [new Date().getDay()]; F.type = e.dataset.k; $('freq').innerHTML = freqUI(); },
   wday(e) { const d = +e.dataset.k; F.days = F.days || []; F.days = F.days.includes(d) ? F.days.filter(x => x !== d) : [...F.days, d]; e.classList.toggle('on'); },
   save(e) {
@@ -853,7 +877,7 @@ const A = {
     if (k === 'chore') {
       const f = readFreq(), old = id ? one(id) : null, c = old || { by: ME };
       const changed = !old || JSON.stringify(old.f) !== JSON.stringify(f);
-      Object.assign(c, { t, f, owner: whoVal('iw'), rot: $('irot').checked, big: $('ibig').checked, lv: +$('ilv').dataset.v || 1, st: Math.max(1, Math.min(5, +$('ist').value || 1)) }); if (c.owner !== ME) delete c.claimed;
+      Object.assign(c, { t, f, owner: whoVal('iw'), rot: $('irot').checked, big: $('ibig').checked, lv: +$('ilv').dataset.v || 1, st: Math.max(1, Math.min(5, +$('ist').value || 1)), rw: $('irw').dataset.v }); if (c.rw === 'pt') { const en = Math.max(2, Math.min(10, +$('ien').value || 3)); if (en !== easyN()) { const st = settings(); st.easyN = en; put('settings', st); } } if (c.owner !== ME) delete c.claimed;
       if (changed) c.next = nextDate(f, T0(), true);
       put('chore', c); if (!old) { log(look(t, 'house', '')[0], '新增家事：' + t, 'add'); ping(NAME[ME] + ' 新增了家事', t + ' · ' + freqTxt(f)); }
     } else if (k === 'supply') {

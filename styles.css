@@ -46,7 +46,7 @@ h2 small{font-weight:400;color:var(--mut);font-size:var(--t-meta)}
 .ic svg{width:22px;height:22px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .row .t{flex:1}
 .row .t b{display:block;font-weight:500;line-height:1.3}
-.row .t span{font-size:var(--t-meta);color:var(--mut);display:block;margin-top:2px}
+.row .t>span{font-size:var(--t-meta);color:var(--mut);display:block;margin-top:2px}
 .chk{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;display:grid;place-items:center;padding:0}
 .chk:hover{border-color:var(--or)}
 .chk.done{background:var(--ok);border-color:var(--ok)}
@@ -65,7 +65,7 @@ h2 small{font-weight:400;color:var(--mut);font-size:var(--t-meta)}
 .req{background:var(--card);border-radius:20px;padding:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .req .t{flex:1 1 160px}
 .req .t b{font-weight:500}
-.req .t span{display:block;font-size:var(--t-meta);color:var(--mut)}
+.req .t>span{display:block;font-size:var(--t-meta);color:var(--mut)}
 .seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px;margin-bottom:16px}
 .seg button{flex:1;border:0;background:none;border-radius:12px;min-height:40px;font-size:var(--t-body);color:var(--mut);display:flex;align-items:center;justify-content:center;gap:6px}
 .seg button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9}
@@ -138,7 +138,7 @@ textarea{min-height:84px;resize:vertical}
 .hint{font-size:var(--t-cap);color:var(--mut);text-align:center;margin:24px 0 0}
 
 /* tidy pass: one-line text, fixed right column, aligned tiles */
-.row .t b,.row .t span,.req .t b,.req .t span,.tier .r,.tile .mini,.tile .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t b,.row .t>span,.req .t b,.req .t>span,.tier .r,.tile .mini,.tile .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .end{width:72px;flex:none;display:flex;justify-content:flex-end}
 .row .end .btn{width:72px;padding:0}
 .chk{margin-right:20px}
@@ -827,7 +827,7 @@ h2 .btn.sm{min-height:var(--b-s)}
 .list{gap:10px}
 .row{padding:14px 16px;gap:14px;min-height:72px;border-radius:var(--r-m)}
 .row .t b,.req .t b{font-size:var(--t-body);font-weight:500;line-height:1.35}
-.row .t span,.req .t span{font-size:var(--t-meta);line-height:1.35;margin-top:3px}
+.row .t>span,.req .t>span{font-size:var(--t-meta);line-height:1.35;margin-top:3px}
 .panel,.sc,.mk,.req{border-radius:var(--r-m)}
 .tile{padding:16px;border-radius:var(--r-m)}
 .tile .big,.sc .cnt{font-size:var(--t-num);font-weight:700;letter-spacing:-.01em}
@@ -910,3 +910,51 @@ nav{z-index:7}
 main.enter-r,main.enter-l{animation:none}
 nav button{transition:color .12s}
 nav button.on{transition:none}
+
+/* v31: alignment – every icon is a block centred by flex/grid, never by line-height; meta rows share one centre line */
+svg{display:block;flex:none}
+.ic,.nob,.eic,.sh-x,.x,.chk,.slot,.hbtn,.cal{display:grid;place-items:center;line-height:1}
+.nob{display:inline-grid;width:20px;height:20px;margin:0;padding:0}
+.nob svg{width:12px!important;height:12px!important}
+.meta2{line-height:1.2;min-height:20px}
+.meta2>*{margin-top:0;line-height:inherit}
+.meta2 .duo,.meta2 .av{margin-top:0}
+.meta2 i.stn{line-height:1;gap:3px}
+.meta2 i.stn svg{width:13px;height:13px}
+.row .t b .tag{margin-left:0;vertical-align:0}
+.gh small,.h2 small,.pill,.hint-ic,.tag{line-height:1.5}
+.hint-ic svg,.pill svg{flex:none}
+.hint.gest span{display:inline-flex;align-items:center;gap:4px}
+.sticky .top span,.sticky .state,.sticky .by{display:inline-flex;align-items:center;gap:4px}
+.meta2 i.stn svg{width:14px;height:14px;transform:translateY(.5px)}
+.meta2 i.stn{font-variant-numeric:lining-nums tabular-nums}
+
+/* v32: date pickers in the app's own style; easy-chore tally */
+.dgrid,.calgrid,.calwd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dgrid{padding:12px;border-radius:var(--r-m);background:var(--glass);border:1px solid var(--edge);box-shadow:var(--gsh)}
+.dgrid button,.calgrid button{aspect-ratio:1;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;font:inherit;font-size:var(--t-meta);font-variant-numeric:tabular-nums;color:var(--ink);line-height:1}
+.dgrid button:active,.calgrid button:active{background:color-mix(in srgb,var(--or) 14%,transparent)}
+.dgrid button.on,.calgrid button.on{background:var(--or);color:#fff;font-weight:700;box-shadow:0 6px 14px -6px color-mix(in srgb,var(--or) 70%,transparent)}
+.calgrid button.td:not(.on){box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--or) 55%,transparent);color:var(--or);font-weight:700}
+.calgrid button:disabled{color:color-mix(in srgb,var(--mut) 45%,transparent)}
+.calbox{padding:12px;border-radius:var(--r-m);background:var(--glass);border:1px solid var(--edge);box-shadow:var(--gsh)}
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calhd b{font-size:var(--t-body);font-weight:700}
+.calhd button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 6%,transparent);padding:0;color:var(--ink)}
+.calhd button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.calhd button:first-child svg{transform:scaleX(-1)}
+.calhd button:disabled{opacity:.3}
+.calwd{margin-bottom:4px}
+.calwd i{font-style:normal;text-align:center;font-size:var(--t-label);color:var(--mut);line-height:20px}
+.hint.dnote{text-align:left;margin:8px 2px 0}
+#freq .dgrid,#freq .calbox{margin-top:12px}
+[hidden]{display:none!important}
+#rw-st,#rw-pt,#rw-no{margin-top:12px}
+.tally{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 14px;margin:0 0 16px;border-radius:var(--r-p);background:color-mix(in srgb,var(--amber) 14%,var(--glass));border:1px solid var(--edge);font-size:var(--t-meta);color:var(--ink)}
+.tally>span:first-child{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.tally svg{width:14px;height:14px;fill:var(--amber);stroke:none}
+.tally .pips{display:flex;gap:5px;flex:1}
+.tally .pips i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--amber) 28%,transparent)}
+.tally .pips i.on{background:var(--amber)}
+.tally b{font-weight:700;font-variant-numeric:tabular-nums}
+.meta2 i.stn.pt svg{fill:none;stroke:var(--amber);stroke-width:2.2}
