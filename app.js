@@ -230,11 +230,11 @@ function choreRow(c) {
 }
 function supplyRow(s) {
   const [k, col] = look(s.t, 'box', CAT.supply), l = supLeft(s), pct = Math.max(4, Math.min(100, Math.round(l / s.every * 100)));
-  return swipeWrap('<div class="row" data-open="supply:' + s.id + '" data-lp="supply:' + s.id + '" data-swipe="' + s.id + '" data-kind="supply">' + chip(k, col) + '<div class="t"><b>' + esc(s.t) + '</b><span class="meta2"><em class="' + (l <= 0 ? 'late' : l <= 3 ? 'now' : '') + '">' + (l <= 0 ? '該換了' : '剩 ' + l + ' 天') + '</em><i>每 ' + s.every + ' 天</i>' + (s.learned ? svg('spark') : '') + memoTag(s) + '</span><div class="meter" style="--c:' + (l <= 3 ? 'var(--coral)' : 'var(--teal)') + '"><i style="width:' + pct + '%"></i></div></div><div class="end"><button class="btn sm soft" data-act="restock" data-id="' + s.id + '">已補貨</button></div></div>', 'supply', s.id, '已補貨', 'check', 'var(--teal)');
+  return swipeWrap('<div class="row" data-open="supply:' + s.id + '" data-lp="supply:' + s.id + '" data-swipe="' + s.id + '" data-kind="supply">' + chip(k, col) + '<div class="t"><b>' + esc(s.t) + '</b><span class="meta2"><em class="' + (l <= 0 ? 'late' : l <= 3 ? 'now' : '') + '">' + (l <= 0 ? '該換了' : '剩 ' + l + ' 天') + '</em><i>每 ' + s.every + ' 天</i>' + (s.learned ? svg('spark') : '') + memoTag(s) + '</span><div class="meter" style="--c:' + (l <= 3 ? 'var(--coral)' : 'var(--teal)') + '"><i style="width:' + pct + '%"></i></div></div><div class="end"><button class="btn sm soft" data-act="restock" data-id="' + s.id + '">補好了</button></div></div>', 'supply', s.id, '已補貨', 'check', 'var(--teal)');
 }
 function billRow(b) {
   const [k, col] = look(b.t, 'card', CAT.bill), l = left(billDate(b)), paid = b.paidMonth === ym(T0()) && l > 0;
-  return swipeWrap('<div class="row" data-open="bill:' + b.id + '" data-lp="bill:' + b.id + '" data-swipe="' + b.id + '" data-kind="bill"' + (paid ? ' data-nor="1"' : '') + '>' + chip(k, col) + '<div class="t"><b>' + esc(b.t) + '</b><span class="meta2">' + (b.payer === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : avHtml(b.payer, 'xs')) + '<em class="' + (paid ? '' : l <= 3 ? 'now' : '') + '">' + (paid ? '下次 ' + md(billDate(b)) : dueTxt(l)) + '</em><i>$' + Number(b.amt).toLocaleString() + '</i>' + memoTag(b) + '</span></div><div class="end">' + (paid ? '<span class="pill" style="--c:var(--ok)">已繳</span>' : '<button class="btn sm soft" data-act="paid" data-id="' + b.id + '">已繳</button>') + '</div></div>', 'bill', b.id, paid ? '' : '已繳', 'check', 'var(--peri)');
+  return swipeWrap('<div class="row" data-open="bill:' + b.id + '" data-lp="bill:' + b.id + '" data-swipe="' + b.id + '" data-kind="bill"' + (paid ? ' data-nor="1"' : '') + '>' + chip(k, col) + '<div class="t"><b>' + esc(b.t) + '</b><span class="meta2">' + (b.payer === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : avHtml(b.payer, 'xs')) + '<em class="' + (paid ? '' : l <= 3 ? 'now' : '') + '">' + (paid ? '下次 ' + md(billDate(b)) : dueTxt(l)) + '</em><i>$' + Number(b.amt).toLocaleString() + '</i>' + memoTag(b) + '</span></div><div class="end">' + (paid ? '<span class="pill" style="--c:var(--ok)">已繳</span>' : '<button class="btn sm soft" data-act="paid" data-id="' + b.id + '">繳好了</button>') + '</div></div>', 'bill', b.id, paid ? '' : '已繳', 'check', 'var(--peri)');
 }
 function reqBox(r) {
   const card = one(r.card); if (!card) return '';
@@ -284,7 +284,6 @@ const PAGES = {
     h += '<h2 class="first"><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-act="notes">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2><div class="stickies row1">' + (live.map(n => sticky(n)).join('') || '<button class="sticky addn" data-act="new-note">' + svg('plus') + '<span>貼第一張給 ' + esc(NAME[other(ME)]) + '</span></button>') + '</div>';
     h += '<div class="bento"><button class="tile wide" data-go="chore"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></button></div>';
     let tiles = '<h2><span class="hd">' + chip('spark', 'var(--mut)') + '其他提醒</span></h2><div class="bento">';
-    tiles += '<button class="tile' + (reqs.length ? '' : ' zero') + '" data-go="confirm">' + chip('bell', 'var(--coral)') + '<span class="lab">等你確認</span><span class="val"><span class="big">' + reqs.length + '</span><small>件</small></span><span class="mini">' + (reqs.length ? '印章、兌換' : '都處理好了') + '</span></button>';
     tiles += '<button class="tile' + (low.length ? '' : ' zero') + '" data-go="supply">' + chip('box', CAT.supply) + '<span class="lab">快用完了</span><span class="val"><span class="big">' + low.length + '</span><small>樣</small></span><span class="mini">' + esc(low.map(s => s.t).join('、') || '都還夠') + '</span></button>';
     tiles += '<button class="tile" data-go="bill">' + chip('card', CAT.bill) + '<span class="lab">下一筆繳費</span>' + (bills[0] ? '<span class="val"><span class="big">' + Math.max(0, bills[0]._l) + '</span><small>天後</small></span><span class="mini">' + esc(bills[0].t) + ' $' + Number(bills[0].amt).toLocaleString() + '</span>' : '<span class="val"><span class="big">–</span></span><span class="mini">還沒有固定支出</span>') + '</button>';
     tiles += '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + stamps + '</span><small>枚</small></span><span class="mini">' + myCards.length + ' 張卡</span></button></div>';
@@ -292,7 +291,7 @@ const PAGES = {
     h += '<h2><span class="hd">' + avHtml(ME, 'sm') + '我的家事</span></h2><div class="list">' + (mineC.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
     if (usC.length) h += '<h2><span class="hd"><span class="duo">' + avHtml(ME, 'sm') + avHtml(other(ME), 'sm') + '</span>一起的家事</span></h2><div class="list">' + usC.map(choreRow).join('') + '</div>';
     if (freeC.length) h += '<h2><span class="hd">' + chip('users', CAT.chore) + '還沒人認領</span></h2><div class="list">' + freeC.map(choreRow).join('') + '</div>';
-    h += '<h2><span class="hd">' + avHtml(other(ME), 'sm') + esc(NAME[other(ME)]) + ' 的家事</span><span class="hint-ic" style="--c:' + CAT.stamp + '">' + svg('star') + '幫忙 +1 章</span></h2><div class="list">' + (hisC.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '沒有要做的</div>') + '</div>';
+    h += '<h2><span class="hd">' + avHtml(other(ME), 'sm') + esc(NAME[other(ME)]) + ' 的家事</span><span class="hint-ic" style="--c:' + CAT.stamp + '">' + svg('star') + '幫忙可集章</span></h2><div class="list">' + (hisC.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '沒有要做的</div>') + '</div>';
     h += tiles;
     h += '<div class="btns" style="margin-top:24px"><button class="btn soft thx" style="flex:1" data-act="thanks">' + svg('heart') + '送 ' + esc(NAME[other(ME)]) + ' 一枚感謝章</button></div>' + (ONLINE ? '' : '<p class="hint">示範模式</p>') + '';
     return h;
@@ -303,7 +302,7 @@ const PAGES = {
       if (all('chore').some(c => chRw(c) === 'pt')) { const k = (myTally() && +myTally().n) || 0, N = easyN(); h += '<div class="tally"><span>' + svg('star') + '累積換章</span><span class="pips">' + Array.from({ length: N }, (_, i) => '<i class="' + (i < k ? 'on' : '') + '"></i>').join('') + '</span><b>' + k + '/' + N + '</b></div>'; }
       h += listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + packBtn('chore');
     } else if (homeSeg === 'supply') {
-      h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">按幾次「已補貨」之後，會依你們實際的速度自動調整天數</p>';
+      h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">按幾次「補好了」之後，會依你們實際的速度自動調整天數</p>';
     } else {
       h += listView('bill', billRow, '<div class="empty">' + empty('card', CAT.bill) + '還沒有固定支出</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="bill">' + svg('plus') + '新增固定支出</button></div><p class="hint">只做繳費提醒，記帳留到下一版</p>';
     }
@@ -363,16 +362,16 @@ const PAGES = {
 function greet() { const h = new Date().getHours(); return h < 5 ? '夜深了' : h < 11 ? '早安' : h < 14 ? '午安' : h < 18 ? '下午好' : '晚上好'; }
 let MKP = null;
 /* every list on the chores page: one "group by" and one "sort by", remembered on this phone */
-const VIEW = Object.assign({ chore: { g: 'owner', s: 'due' }, supply: { g: 'cat', s: 'left' }, bill: { g: 'none', s: 'due' } }, LS.get('view', null) || {}), FOLD = {};
-const VOPT = {
-  chore: { g: [['none', '不分類'], ['owner', '負責人'], ['lv', '難度'], ['freq', '多久一次'], ['due', '什麼時候要做']], s: [['due', '快到期的先'], ['name', '名稱'], ['lv', '難的先'], ['st', '印章多的先']] },
-  supply: { g: [['none', '不分類'], ['cat', '分類'], ['left', '還剩多久']], s: [['left', '快用完的先'], ['name', '名稱'], ['every', '週期短的先']] },
-  bill: { g: [['none', '不分類'], ['payer', '誰付'], ['state', '這個月繳了沒']], s: [['due', '快到期的先'], ['amt', '金額高的先'], ['name', '名稱']] }
+const VIEWS = {
+  chore: [['due', '最近要做', 'due', 'due'], ['owner', '誰負責', 'owner', 'due'], ['big', '大掃除', 'due', 'due', c => c.big], ['lv', '難度', 'lv', 'due'], ['freq', '多久一次', 'freq', 'due']],
+  supply: [['left', '快用完的', 'left', 'left'], ['cat', '種類', 'cat', 'left']],
+  bill: [['due', '快到期的', 'state', 'due'], ['payer', '誰付', 'payer', 'due'], ['amt', '金額高的', 'none', 'amt']]
 };
-const vLabel = (k, w) => (VOPT[k][w].find(o => o[0] === VIEW[k][w]) || VOPT[k][w][0])[1];
+const VIEW = Object.assign({ chore: 'due', supply: 'left', bill: 'due' }, LS.get('view2', null) || {}), FOLD = {};
+const curView = k => VIEWS[k].find(v => v[0] === VIEW[k]) || VIEWS[k][0];
 const whoG = o => o === ME ? [0, '我的'] : o === other(ME) ? [1, NAME[other(ME)] + ' 的'] : o === 'us' ? [2, '一起'] : [3, '待認領'];
 const VGRP = {
-  chore: { owner: c => whoG(c.owner), lv: c => { const l = +c.lv || 1; return [3 - l, LV[l - 1][1]]; }, freq: c => c.f.type === 'daily' ? [0, '每天'] : c.f.type === 'once' ? [4, '一次性'] : c.f.type === 'weekly' || (c.f.type === 'interval' && c.f.n <= 7) ? [1, '每週內'] : c.f.type === 'interval' && c.f.n <= 31 ? [2, '每月內'] : [3, '久久一次'], due: c => { const d = left(c.next); return d < 0 ? [0, '過期了'] : d === 0 ? [1, '今天'] : d <= 7 ? [2, '這 7 天'] : [3, '之後']; } },
+  chore: { owner: c => whoG(c.owner), lv: c => { const l = +c.lv || 1; return [3 - l, LV[l - 1][1]]; }, freq: c => c.f.type === 'daily' ? [0, '每天'] : c.f.type === 'once' ? [4, '一次性'] : c.f.type === 'weekly' || (c.f.type === 'interval' && c.f.n <= 7) ? [1, '每週內'] : c.f.type === 'interval' && c.f.n <= 31 ? [2, '每月內'] : [3, '久久一次'], due: c => { const d = left(c.next); return d < 0 ? [0, '過期了'] : d === 0 ? [1, '今天'] : d <= 7 ? [2, '這週內'] : [3, '之後']; } },
   supply: { cat: x => { const i = SGRP.findIndex(g => g[0] === x.g); return [i < 0 ? 99 : i, x.g || '其他']; }, left: x => { const l = supLeft(x); return l <= 0 ? [0, '該換了'] : l <= 7 ? [1, '7 天內'] : l <= 30 ? [2, '一個月內'] : [3, '還很久']; } },
   bill: { payer: b => whoG(b.payer), state: b => b.paidMonth === ym(T0()) ? [1, '已繳'] : [0, '還沒繳'] }
 };
@@ -383,12 +382,13 @@ const VSORT = {
   bill: { due: (a, b) => left(billDate(a)) - left(billDate(b)), amt: (a, b) => (+b.amt || 0) - (+a.amt || 0), name: byName }
 };
 function listView(kind, rowFn, emptyHtml) {
-  const v = VIEW[kind], items = all(kind).sort(VSORT[kind][v.s] || VSORT[kind][VOPT[kind].s[0][0]]);
-  let h = '<div class="tools"><button data-act="vw" data-k="' + kind + '" data-w="g">' + svg('tune') + '<span>分類</span><b>' + vLabel(kind, 'g') + '</b></button><button data-act="vw" data-k="' + kind + '" data-w="s">' + svg('swap') + '<span>排序</span><b>' + vLabel(kind, 's') + '</b></button></div>';
-  if (!items.length) return h + '<div class="list">' + emptyHtml + '</div>';
-  const gf = VGRP[kind][v.g]; if (!gf) return h + '<div class="list">' + items.map(rowFn).join('') + '</div>';
+  const v = curView(kind), src = all(kind), items = (v[4] ? src.filter(v[4]) : src).sort(VSORT[kind][v[3]]);
+  let h = '<div class="chips views">' + VIEWS[kind].map(o => '<button data-act="vw-set" data-k="' + kind + '" data-v="' + o[0] + '"' + (o === v ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+  if (!src.length) return h + '<div class="list">' + emptyHtml + '</div>';
+  if (!items.length) return h + '<div class="list"><div class="empty sm">' + empty('check', 'var(--ok)') + '這裡目前沒有項目</div></div>';
+  const gf = VGRP[kind][v[2]]; if (!gf) return h + '<div class="list">' + items.map(rowFn).join('') + '</div>';
   const G = new Map(); items.forEach(it => { const [o, l] = gf(it); if (!G.has(l)) G.set(l, { o, l, a: [] }); G.get(l).a.push(it); });
-  return h + [...G.values()].sort((a, b) => a.o - b.o).map(g => { const key = kind + ':' + v.g + ':' + g.l, off = !!FOLD[key]; return '<section class="grp' + (off ? ' off' : '') + '"><button class="gh" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + !off + '"><b>' + esc(g.l) + '</b><small>' + g.a.length + '</small>' + svg('chev') + '</button>' + (off ? '' : '<div class="list">' + g.a.map(rowFn).join('') + '</div>') + '</section>'; }).join('');
+  return h + [...G.values()].sort((a, b) => a.o - b.o).map(g => { const key = kind + ':' + v[2] + ':' + g.l, off = !!FOLD[key]; return '<section class="grp' + (off ? ' off' : '') + '"><button class="gh" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + !off + '"><b>' + esc(g.l) + '</b><small>' + g.a.length + '</small>' + svg('chev') + '</button>' + (off ? '' : '<div class="list">' + g.a.map(rowFn).join('') + '</div>') + '</section>'; }).join('');
 }
 const packMiss = k => { const have = new Set(all(k).map(x => x.t)); return (k === 'chore' ? TPL_C : TPL_S).filter(t => !have.has(t[0])); };
 const packBtn = k => packMiss(k).length ? '<button class="link pack" data-act="pack" data-k="' + k + '">從常用清單一次加入（還有 ' + packMiss(k).length + ' 項）</button>' : '';
@@ -402,8 +402,7 @@ function render() {
   if (a && main.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) { a.addEventListener('blur', soon, { once: true }); return; }
   const d = new Date();
   $('title').textContent = tab === 'today' ? greet() + '，' + NAME[ME] : TITLE[tab];
-  $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日';
-  $('cal').innerHTML = '<i>週' + WD[d.getDay()] + '</i><b>' + d.getDate() + '</b>';
+  $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 週' + WD[d.getDay()];
   $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('tune');
   const y = scrollY;
   main.innerHTML = PAGES[tab]();
@@ -875,8 +874,7 @@ const A = {
   heart(e) { const n = one(e.dataset.id); n.heart = !n.heart; put('note', n); if ($('sheet').classList.contains('on')) A['view-note']({ dataset: { id: n.id } }); if (n.heart) { haptic(); ping(NAME[ME] + ' 回了你一個愛心', n.text); } },
   seg(e) { homeSeg = e.dataset.k; render(); },
   cf(e) { choreF = e.dataset.k; render(); },
-  vw(e) { const k = e.dataset.k, w = e.dataset.w; sheet('<h3>' + (w === 'g' ? '怎麼分類' : '怎麼排序') + '</h3><div class="menu opt">' + VOPT[k][w].map(o => '<button data-act="vw-set" data-k="' + k + '" data-w="' + w + '" data-v="' + o[0] + '"' + (VIEW[k][w] === o[0] ? ' class="on"' : '') + '><span>' + o[1] + '</span>' + (VIEW[k][w] === o[0] ? svg('check') : '') + '</button>').join('') + '</div>'); },
-  'vw-set'(e) { VIEW[e.dataset.k][e.dataset.w] = e.dataset.v; LS.set('view', VIEW); close(); render(); },
+  'vw-set'(e) { VIEW[e.dataset.k] = e.dataset.v; LS.set('view2', VIEW); render(); },
   fold(e) { FOLD[e.dataset.k] = !FOLD[e.dataset.k]; render(); },
   'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   dpick(e) { const g = e.parentElement, id = g.dataset.for; $(id).value = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); $(id + '-n').textContent = dayNote(e.dataset.k); haptic(); },

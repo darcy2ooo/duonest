@@ -1025,3 +1025,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sheet .viewnote+p.sub,.rpbox{margin-top:12px!important}
 #rw-st+.group,#rw-pt+.group,#rw-no+.group{margin-top:12px}
 .sheet input+p.hint,.sheet input+p.meta{margin-top:12px}
+/* v31: app logo in the header; weekday joins the date line */
+header .logo{flex:none;width:44px;height:44px;border-radius:var(--r-s);display:block;box-shadow:0 6px 14px -8px color-mix(in srgb,var(--or) 70%,transparent)}
+/* v31: one-tap views replace the group/sort pickers */
+.chips.views{margin-bottom:16px;padding-bottom:2px}
+.chips.views button{min-height:36px;padding:0 16px;white-space:nowrap}
+.bento .tile:last-child:nth-child(odd):not(.wide){grid-column:1/-1}
