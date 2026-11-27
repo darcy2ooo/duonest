@@ -29,6 +29,36 @@ const nowIso = () => new Date().toISOString();
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 2400); }
+/* sound: short synthesized effects for taps, toggles, completing and stamping */
+let AC = null;
+const soundOn = () => LS.get('sound', true) !== false;
+function ac() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+function tone(a, f, t0, dur, type, vol, f2) {
+  const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function noise(a, t0, dur, vol, freq) {
+  const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = vol;
+  src.connect(f).connect(g).connect(a.destination); src.start(t0);
+}
+function sfx(k) {
+  if (!soundOn()) return; const a = ac(); if (!a) return; const t = a.currentTime + 0.005;
+  if (k === 'tap') tone(a, 880, t, 0.045, 'sine', 0.05, 660);
+  else if (k === 'tab') tone(a, 620, t, 0.06, 'triangle', 0.06, 760);
+  else if (k === 'open') { tone(a, 420, t, 0.12, 'sine', 0.06, 640); }
+  else if (k === 'toggle') tone(a, 1200, t, 0.035, 'square', 0.025);
+  else if (k === 'pop') { tone(a, 500, t, 0.09, 'sine', 0.09, 1100); }
+  else if (k === 'done') { tone(a, 784, t, 0.12, 'sine', 0.08); tone(a, 1175, t + 0.08, 0.2, 'sine', 0.08); }
+  else if (k === 'charge') tone(a, 220, t, 0.7, 'triangle', 0.05, 660);
+  else if (k === 'stamp') { tone(a, 150, t, 0.16, 'sine', 0.35, 60); noise(a, t, 0.09, 0.25, 1400); tone(a, 1046, t + 0.14, 0.12, 'sine', 0.06); tone(a, 1568, t + 0.22, 0.22, 'sine', 0.06); }
+  else if (k === 'reward') { [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.09, 0.22, 'sine', 0.07)); }
+  else if (k === 'send') tone(a, 520, t, 0.16, 'sine', 0.07, 1040);
+  else if (k === 'del') tone(a, 330, t, 0.14, 'triangle', 0.06, 180);
+}
+// unlock audio on the first touch (iOS needs a user gesture)
+addEventListener('pointerdown', () => { if (soundOn()) ac(); }, { once: true, capture: true });
 function haptic() { try { if (navigator.vibrate) { navigator.vibrate(12); return; } $('hap').click(); } catch (e) {} }
 
 /* ---------- icons ---------- */
@@ -67,17 +97,28 @@ const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
 const AVC = ['#ff9a4d', '#ff8a9e', '#8a92ff', '#5fb0b4', '#f5b332', '#b78be0', '#6fa9e6', '#9cc43c'];
 const AVS = [
-  '<circle cx="32" cy="34" r="19"/>',
-  '<rect x="13" y="15" width="38" height="38" rx="13"/>',
-  '<circle cx="24" cy="26" r="11"/><circle cx="40" cy="26" r="11"/><circle cx="24" cy="42" r="11"/><circle cx="40" cy="42" r="11"/>',
-  '<rect x="17" y="19" width="30" height="30" rx="8" transform="rotate(45 32 34)"/>',
-  '<path d="M32 11l5 7 8-3 1 8 8 2-4 7 5 6-7 4 1 8-8-1-3 8-6-5-6 5-3-8-8 1 1-8-7-4 5-6-4-7 8-2 1-8 8 3z"/>',
-  '<path d="M14 55V32a18 18 0 0 1 36 0v23z"/>',
-  '<circle cx="22" cy="36" r="10"/><circle cx="32" cy="27" r="12"/><circle cx="43" cy="36" r="10"/><rect x="18" y="32" width="28" height="14" rx="7"/>',
-  '<rect x="10" y="21" width="44" height="26" rx="13"/>'];
+  '<circle cx="32" cy="33" r="20"/>',
+  '<rect x="13" y="14" width="38" height="38" rx="13"/>',
+  '<circle cx="23" cy="24" r="11"/><circle cx="41" cy="24" r="11"/><circle cx="23" cy="42" r="11"/><circle cx="41" cy="42" r="11"/>',
+  '<rect x="16" y="17" width="32" height="32" rx="7" transform="rotate(45 32 33)"/>',
+  '<polygon points="32.0,12.0 36.5,16.1 42.5,14.8 44.4,20.6 50.2,22.5 48.9,28.5 53.0,33.0 48.9,37.5 50.2,43.5 44.4,45.4 42.5,51.2 36.5,49.9 32.0,54.0 27.5,49.9 21.5,51.2 19.6,45.4 13.8,43.5 15.1,37.5 11.0,33.0 15.1,28.5 13.8,22.5 19.6,20.6 21.5,14.8 27.5,16.1"/>',
+  '<path d="M13 52V33a19 19 0 0 1 38 0v19q-4.75-4-9.5 0t-9.5 0t-9.5 0t-9.5 0z"/>',
+  '<circle cx="22" cy="37" r="10"/><circle cx="33" cy="26" r="12"/><circle cx="43" cy="36" r="10"/><rect x="13" y="34" width="39" height="15" rx="7.5"/>',
+  '<rect x="11" y="17" width="42" height="32" rx="16"/>'];
+/* each mascot has its own simple face: eyes and mouth differ, all drawn with a few strokes */
+const INK = '#2b2d5c', st = 'fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const AVF = [
+  '<path d="M23.5 33q3-3.5 6 0M34.5 33q3-3.5 6 0" ' + st + '/><path d="M28.5 38.5q3.5 3 7 0" ' + st + '/>',
+  '<circle cx="26" cy="32" r="4.2" fill="#fff"/><circle cx="38" cy="32" r="4.2" fill="#fff"/><circle cx="26.6" cy="32.8" r="2.1" fill="' + INK + '"/><circle cx="38.6" cy="32.8" r="2.1" fill="' + INK + '"/><circle cx="32" cy="40" r="1.8" fill="' + INK + '"/>',
+  '<path d="M23 32.5h6M35 32.5h6" ' + st + '/><path d="M29.5 39q2.5 1.6 5 0" ' + st + '/>',
+  '<circle cx="27" cy="32" r="2.4" fill="' + INK + '"/><path d="M34.5 32.5q2.5-3 5 0" ' + st + '/><path d="M28 38q4 4 8 0" ' + st + '/>',
+  '<circle cx="26" cy="31" r="4.6" fill="#fff"/><circle cx="38" cy="31" r="4.6" fill="#fff"/><circle cx="26" cy="29.6" r="2.2" fill="' + INK + '"/><circle cx="38" cy="29.6" r="2.2" fill="' + INK + '"/><path d="M30 39.5h4" ' + st + '/>',
+  '<path d="M23 27.5l5 1.5M41 27.5l-5 1.5" ' + st + '/><circle cx="27" cy="33" r="2.3" fill="' + INK + '"/><circle cx="37" cy="33" r="2.3" fill="' + INK + '"/><path d="M29 40.5q3-2 6 0" ' + st + '/>',
+  '<circle cx="27.5" cy="35" r="1.9" fill="' + INK + '"/><circle cx="38.5" cy="35" r="1.9" fill="' + INK + '"/><ellipse cx="23" cy="39.5" rx="2.6" ry="1.5" fill="#ff6f8e" opacity=".45"/><ellipse cx="43" cy="39.5" rx="2.6" ry="1.5" fill="#ff6f8e" opacity=".45"/><path d="M31 39.5q2 1.6 4 0" ' + st + '/>',
+  '<path d="M23.5 34l2.75-3 2.75 3M35 34l2.75-3 2.75 3" ' + st + '/><path d="M28 37.5h8q0 4.5-4 4.5t-4-4.5z" fill="' + INK + '"/>'];
 function avSvg(i) {
   const c = AVC[i % AVC.length];
-  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + c + '" opacity=".22"/><g fill="' + c + '" filter="url(#avblur)">' + AVS[i % AVS.length] + '</g><circle cx="26.5" cy="32" r="2.6" fill="#2b2d5c"/><circle cx="37.5" cy="32" r="2.6" fill="#2b2d5c"/><path d="M29.5 39.5q2.5 2 5 0" fill="none" stroke="#2b2d5c" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + c + '" opacity=".22"/><g fill="' + c + '" filter="url(#avblur)">' + AVS[i % AVS.length] + '</g>' + AVF[i % AVF.length] + '</svg>';
 }
 const avOf = u => all('avatar').find(a => a.slot === u);
 function avHtml(u, cls) {
@@ -315,9 +356,9 @@ function stampSheet(c, mode, req) {
 function holdToStamp(b) {
   let t0 = 0, raf = 0, done = false; const DUR = 700;
   const tick = now => { const p = Math.min(1, (now - t0) / DUR); b.style.setProperty('--p', p); if (p >= 1) { finish(); return; } raf = requestAnimationFrame(tick); };
-  const start = e => { if (done) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} haptic(); b.classList.add('hold'); t0 = performance.now(); raf = requestAnimationFrame(tick); };
+  const start = e => { if (done) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} haptic(); sfx('charge'); b.classList.add('hold'); t0 = performance.now(); raf = requestAnimationFrame(tick); };
   const stop = () => { if (done) return; cancelAnimationFrame(raf); b.classList.remove('hold'); b.style.setProperty('--p', 0); };
-  const finish = () => { done = true; b.classList.remove('hold'); b.classList.add('down'); haptic(); setTimeout(() => giveStamp(b.dataset.card, b.dataset.req), 260); };
+  const finish = () => { done = true; b.classList.remove('hold'); b.classList.add('down'); haptic(); sfx('stamp'); setTimeout(() => giveStamp(b.dataset.card, b.dataset.req), 260); };
   b.addEventListener('pointerdown', start); b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
   b.addEventListener('contextmenu', e => e.preventDefault());
   b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !done) { e.preventDefault(); finish(); } });
@@ -334,12 +375,12 @@ async function giveStamp(cid, rid) {
     const card = document.querySelector('[data-card="' + cid + '"]'); if (!card) return;
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const sl = card.querySelectorAll('.grid .slot')[idx - 1];
-    if (sl) setTimeout(() => { sl.classList.add('land'); haptic(); const tier = (c.tiers || []).find(t => t.n === idx); toast(tier ? '集到 ' + idx + ' 枚，可以換「' + tier.r + '」了' : '蓋好了，第 ' + idx + ' 枚'); }, 380);
+    if (sl) setTimeout(() => { sl.classList.add('land'); haptic(); const tier = (c.tiers || []).find(t => t.n === idx); sfx(tier ? 'reward' : 'pop'); toast(tier ? '集到 ' + idx + ' 枚，可以換「' + tier.r + '」了' : '蓋好了，第 ' + idx + ' 枚'); }, 380);
   });
 }
 function stampFx(letter, color, caption) {
   const f = $('fx'); f.innerHTML = '<div class="big" style="--c:' + color + '">' + esc(letter) + '</div><div class="cap">' + esc(caption || '') + '</div>';
-  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); haptic(); setTimeout(haptic, 380);
+  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); haptic(); sfx('stamp'); setTimeout(haptic, 380);
   clearTimeout(stampFx.h); stampFx.h = setTimeout(() => f.classList.remove('on'), 1250);
 }
 
@@ -409,7 +450,7 @@ function openSettings() {
   const notifOn = typeof Notification !== 'undefined' && Notification.permission === 'granted';
   sheet('<h3>設定</h3><div class="glabel">頭貼</div><div class="group" style="padding:16px">' + avPicker() + '</div><div class="glabel">小窩和名字</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>小窩名稱<small>兩個人共用</small></span><input type="text" id="n0" maxlength="14" value="' + esc(s.homeName || '') + '" placeholder="我們的小窩" style="width:150px;min-height:38px"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>我</span><input type="text" id="n1" maxlength="12" value="' + esc(NAME[ME]) + '" style="width:150px;min-height:38px"></label>' + (JOINED ? '<div class="set"><span>' + esc(NAME[other(ME)]) + '<small>對方自己可以改</small></span></div>' : '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>對方</span><input type="text" id="n2" maxlength="12" value="' + esc(NAME[other(ME)]) + '" style="width:150px;min-height:38px"></label>') + '</div>' +
     '<div class="glabel">這支手機的通知</div><div class="group"><button class="set" style="width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left;padding:0" data-act="push"><span>' + (notifOn ? '通知已開啟' : '開啟通知') + '<small>' + (notifOn ? '重新連結這支手機' : '要先加到主畫面，iOS 16.4 以上') + '</small></span>' + chev + '</button>' +
-    sw('p-chore', '家事到期', '摘要裡列出今天要做的', p.chore) + sw('p-supply', '補貨', '剩 3 天時列在摘要裡', p.supply) + sw('p-partner', '對方的動作', '送章、申請兌換、便利貼即時通知', p.partner) + sw('p-thanks', '感謝提醒', '每週日提醒說聲謝謝', p.thanks) + '</div>' +
+    sw('p-chore', '家事到期', '摘要裡列出今天要做的', p.chore) + sw('p-supply', '補貨', '剩 3 天時列在摘要裡', p.supply) + sw('p-partner', '對方的動作', '送章、申請兌換、便利貼即時通知', p.partner) + sw('p-thanks', '感謝提醒', '每週日提醒說聲謝謝', p.thanks) + sw('p-sound', '音效', '點按、完成和蓋章時的聲音', soundOn()) + '</div>' +
     '<div class="glabel">兩個人共用</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每日摘要時間</span><input type="time" id="s-digest" value="' + esc(s.digest || '20:00') + '"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>繳費提前提醒</span><select id="s-bill">' + [1, 3, 5, 7].map(n => '<option value="' + n + '"' + (Number(s.bill || 3) === n ? ' selected' : '') + '>' + n + ' 天前</option>').join('') + '</select></label></div>' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="save-set">儲存設定</button></div>' +
     '<div class="glabel">其他</div><div class="group">' + (ONLINE ? '<div class="set"><span>配對碼<small>新手機或對方重新加入時用</small></span><b style="letter-spacing:.12em">' + esc(HOME.code || '') + '</b></div>' : '') + '<button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="ob-open"><span>重新看使用介紹</span>' + chev + '</button></div>' +
@@ -512,7 +553,7 @@ const QUICK = ['冰箱有吃的給你', '今天辛苦了', '記得帶傘', '我�
 const THX = ['謝謝你煮飯', '謝謝你等我', '謝謝你照顧咪咪', '謝謝你今天陪我'];
 const cardOf = (owner, t) => all('card').find(c => c.owner === owner && c.t === t) || all('card').find(c => c.owner === owner);
 async function completeChore(id) {
-  const c = one(id); if (!c) return;
+  const c = one(id); if (!c) return; sfx('done');
   const o = c.owner, nx = nextDate(c.f, T0(), false);
   log(look(c.t, 'house', '')[0], c.t + (o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id);
   if (nx === null) await del(c.id); else await put('chore', Object.assign({}, c, { next: nx, owner: c.rot && o ? other(o) : o, last: T0() }));
@@ -538,7 +579,7 @@ const A = {
   async approve(e) {
     const r = one(e.dataset.id), c = one(r.card); if (!c) { del(r.id); return; }
     if (r.type === 'stamp') { stampSheet(c, 'give', r); return; }
-    else { const t = c.tiers[r.tier]; t.got = true; if (c.loop !== false && c.tiers.every(x => x.got)) { c.stamps = []; c.tiers.forEach(x => x.got = false); c.rounds = (c.rounds || 0) + 1; } await put('card', c); await put('enjoy', { r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t }); log('gift', '核准兌換：' + t.r, 'redeem'); toast('已核准：' + t.r); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
+    else { const t = c.tiers[r.tier]; t.got = true; if (c.loop !== false && c.tiers.every(x => x.got)) { c.stamps = []; c.tiers.forEach(x => x.got = false); c.rounds = (c.rounds || 0) + 1; } await put('card', c); await put('enjoy', { r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t }); log('gift', '核准兌換：' + t.r, 'redeem'); sfx('reward'); toast('已核准：' + t.r); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
     del(r.id);
   },
   slot(e) { const c = one(e.dataset.id); if (!c) return; stampSheet(c, c.owner === ME && !c.self ? 'ask' : 'give'); },
@@ -610,7 +651,7 @@ const A = {
   async makeup(e) { const m = one(e.dataset.id); m.agree = $('agree' + m.id).value.trim() || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '我們一起'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
   async 'save-set'() {
     const a = $('n1').value.trim(); if (!a) { toast('名字不能空白'); return; }
-    const s = settings(); s.homeName = $('n0').value.trim() || '我們的小窩'; s.digest = $('s-digest').value || '20:00'; s.bill = +$('s-bill').value; s.prefs = Object.assign({}, s.prefs); s.prefs[ME] = { chore: $('p-chore').checked, supply: $('p-supply').checked, partner: $('p-partner').checked, thanks: $('p-thanks').checked };
+    const s = settings(); s.homeName = $('n0').value.trim() || '我們的小窩'; s.digest = $('s-digest').value || '20:00'; s.bill = +$('s-bill').value; s.prefs = Object.assign({}, s.prefs); LS.set('sound', $('p-sound').checked); s.prefs[ME] = { chore: $('p-chore').checked, supply: $('p-supply').checked, partner: $('p-partner').checked, thanks: $('p-thanks').checked };
     if (!JOINED && $('n2')) { const b = $('n2').value.trim(); if (b) { s.partnerName = b; NAME[other(ME)] = b; } }
     NAME[ME] = a; await put('settings', s);
     if (ONLINE) await sb.from('members').update({ name: a }).eq('home_id', HOME.id).eq('slot', ME); else LS.set('names', NAME);
@@ -676,9 +717,12 @@ function swipeEnd() {
   else { r.style.setProperty('--dx', '0px'); r.classList.remove('arm'); }
 }
 main.addEventListener('pointerup', swipeEnd); main.addEventListener('pointercancel', swipeEnd);
+const SND = { done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
+document.addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) sfx('toggle'); });
 document.addEventListener('click', e => {
   if (Date.now() - justSwiped < 350) return;
   const t = e.target.closest('[data-tab],[data-act],[data-go],[data-open]'); if (!t) return;
+  sfx(t.dataset.act ? (SND[t.dataset.act] || 'tap') : t.dataset.open ? 'open' : 'tab');
   if (t.dataset.act) { const f = A[t.dataset.act]; if (f) f(t); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; close(); render(); return; }
   if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else { tab = 'cards'; render(); } return; } tab = 'home'; homeSeg = g; render(); return; }
