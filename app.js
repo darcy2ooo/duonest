@@ -113,20 +113,19 @@ const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
 const AVC = ['#eba27a', '#e39aa8', '#9aa0d6', '#7eb0ac', '#dcb873', '#b5a2cf', '#8fafd2', '#aabd7c'];
 const AVS = [
-  /* pure geometry: one primitive per avatar, drawn twice and overlapped like the two circles of the app logo */
-  '<g transform="translate(37 37.5)" opacity=".42"><circle r="10.5"/></g><g transform="translate(28 29.5)"><circle r="10.5"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><rect x="-9.5" y="-9.5" width="19" height="19" rx="3.5"/></g><g transform="translate(28 29.5)"><rect x="-9.5" y="-9.5" width="19" height="19" rx="3.5"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><polygon points="0.0,-10.5 10.8,8.2 -10.8,8.2" stroke-linejoin="round"/></g><g transform="translate(28 29.5)"><polygon points="0.0,-10.5 10.8,8.2 -10.8,8.2" stroke-linejoin="round"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><rect x="-8.5" y="-8.5" width="17" height="17" rx="2.5" transform="rotate(45)"/></g><g transform="translate(28 29.5)"><rect x="-8.5" y="-8.5" width="17" height="17" rx="2.5" transform="rotate(45)"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><polygon points="11.0,0.0 5.5,9.5 -5.5,9.5 -11.0,0.0 -5.5,-9.5 5.5,-9.5"/></g><g transform="translate(28 29.5)"><polygon points="11.0,0.0 5.5,9.5 -5.5,9.5 -11.0,0.0 -5.5,-9.5 5.5,-9.5"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><path d="M-11 5.5a11 11 0 0 1 22 0z"/></g><g transform="translate(28 29.5)"><path d="M-11 5.5a11 11 0 0 1 22 0z"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><rect x="-12" y="-7" width="24" height="14" rx="7"/></g><g transform="translate(28 29.5)"><rect x="-12" y="-7" width="24" height="14" rx="7"/></g>',
-  '<g transform="translate(37 37.5)" opacity=".42"><path d="M-9.5 9.5V-9.5A19 19 0 0 1 9.5 9.5z"/></g><g transform="translate(28 29.5)"><path d="M-9.5 9.5V-9.5A19 19 0 0 1 9.5 9.5z"/></g>'];
+  '<circle cx="32" cy="33" r="20"/>',
+  '<rect x="13" y="14" width="38" height="38" rx="13"/>',
+  '<circle cx="23" cy="24" r="11"/><circle cx="41" cy="24" r="11"/><circle cx="23" cy="42" r="11"/><circle cx="41" cy="42" r="11"/>',
+  '<rect x="16" y="17" width="32" height="32" rx="7" transform="rotate(45 32 33)"/>',
+  '<polygon points="32.0,12.0 37.5,19.6 46.8,18.2 45.4,27.5 53.0,33.0 45.4,38.5 46.8,47.8 37.5,46.4 32.0,54.0 26.5,46.4 17.2,47.8 18.6,38.5 11.0,33.0 18.6,27.5 17.2,18.2 26.5,19.6"/>',
+  '<path d="M14 47V32a18 18 0 0 1 36 0v15a6 6 0 0 1-12 0a6 6 0 0 1-12 0a6 6 0 0 1-12 0z"/>',
+  '<circle cx="22" cy="37" r="10"/><circle cx="33" cy="26" r="12"/><circle cx="43" cy="36" r="10"/><rect x="13" y="34" width="39" height="15" rx="7.5"/>',
+  '<rect x="11" y="17" width="42" height="32" rx="16"/>'];
 /* each mascot has its own simple face: eyes and mouth differ, all drawn with a few strokes */
 const AVT = ['#ffe9db', '#ffe4ea', '#e6e8ff', '#dcefef', '#fdf0d3', '#efe4f8', '#e0ecfa', '#ecf4d8'];
 function avSvg(i) {
   const c = AVC[i % AVC.length];
-  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + AVT[i % AVT.length] + '"/><g fill="' + c + '" filter="url(#avblur)">' + AVS[i % AVS.length] + '</g></svg>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + AVT[i % AVT.length] + '"/><g fill="' + c + '" filter="url(#avblur)"><g transform="translate(32 32.5) scale(.72) translate(-32 -33)">' + AVS[i % AVS.length] + '</g></g></svg>';
 }
 const empty = (k, c) => '<span class="eic" style="--c:' + c + '">' + svg(k) + '</span>';
 const avOf = u => all('avatar').find(a => a.slot === u);
