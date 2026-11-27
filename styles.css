@@ -271,3 +271,24 @@ input[type=text]:focus,input[type=number]:focus,input[type=time]:focus,textarea:
 .cb:focus-visible{outline-offset:2px}
 .btn{white-space:nowrap}
 .chips{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px;scroll-padding:0 24px}
+
+/* v7: the document scrolls (not an inner container), so in-app browsers such as Threads
+   don't read every downward swipe as "pull to close". Overlays are fixed to the viewport. */
+html,body{height:auto;min-height:100%}
+.app{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+main{flex:1;overflow:visible;padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+nav{position:fixed;left:50%;right:auto;width:min(412px,calc(100% - 48px));transform:translateX(-50%)}
+.sheet-bg{position:fixed}
+.sheet{position:fixed;left:50%;right:auto;width:min(460px,100%);transform:translate(-50%,105%);overscroll-behavior:contain}
+.sheet.on{transform:translate(-50%,0)}
+.toast{position:fixed}
+.fx{position:fixed}
+/* onboarding is a normal page: long steps scroll the document, the action bar sticks to the bottom */
+.ob{position:relative;inset:auto;min-height:100vh;min-height:100dvh;padding-bottom:0}
+body.obon .app>header,body.obon main,body.obon nav{display:none}
+.ob .body{overflow:visible}
+.ob .foot{position:sticky;bottom:0;background:var(--bg);padding:16px 0 calc(20px + env(safe-area-inset-bottom,0px));margin-top:auto}
+/* one-screen pages: 1px taller document kept at scrollY=1 (see fitMode in app.js) */
+html.fs{height:calc(100% + 1px)}
+html.fs body{position:fixed;inset:0;overflow:hidden}
+.ring b.rest{font-size:15px;font-weight:700;color:var(--mut)}

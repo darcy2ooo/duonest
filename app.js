@@ -163,13 +163,13 @@ const PAGES = {
     const due = all('chore').filter(c => left(c.next) <= 0).sort((a, b) => (a.next < b.next ? -1 : 1));
     const mineC = due.filter(c => c.owner === ME), hisC = due.filter(c => c.owner !== ME);
     const doneToday = all('hist').filter(h => h.type === 'chore' && h.day === t0).length;
-    const total = doneToday + due.length, p = total ? doneToday / total : 1;
+    const total = doneToday + due.length, p = total ? doneToday / total : 0;
     const low = all('supply').filter(s => supLeft(s) <= 3);
     const bills = all('bill').map(b => Object.assign(b, { _l: left(billDate(b)) })).sort((a, b) => a._l - b._l);
     const myCards = all('card').filter(c => c.owner === ME), stamps = myCards.reduce((a, c) => a + (c.stamps || []).length, 0);
     let h = '';
     if (!JOINED && HOME) h += '<div class="invite">' + chip('users', 'var(--lime)') + '<div class="t"><b>等 ' + esc(NAME.b) + ' 加入</b><span>' + (ONLINE ? '配對碼 ' + esc(HOME.code) : '示範模式，資料只存在這支手機') + '</span></div>' + (ONLINE ? '<button class="btn sm soft" data-act="invite">分享</button>' : '') + '</div>';
-    h += '<div class="bento"><div class="tile wide"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + '<b>' + Math.round(p * 100) + '%</b></div></div>';
+    h += '<div class="bento"><div class="tile wide"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></div>';
     h += '<button class="tile" data-go="confirm">' + chip('star', 'var(--pink)') + '<span class="lab">等你確認</span><span class="val"><span class="big">' + reqs.length + '</span><small>件</small></span><span class="mini">' + (reqs.length ? '印章和兌換申請' : '都處理好了') + '</span></button>';
     h += '<button class="tile" data-go="supply">' + chip('box', 'var(--amber)') + '<span class="lab">快用完了</span><span class="val"><span class="big">' + low.length + '</span><small>樣</small></span><span class="mini">' + esc(low.map(s => s.t).join('、') || '都還夠') + '</span></button>';
     h += '<button class="tile" data-go="bill">' + chip('card', 'var(--peri)') + '<span class="lab">下一筆繳費</span>' + (bills[0] ? '<span class="val"><span class="big">' + Math.max(0, bills[0]._l) + '</span><small>天後</small></span><span class="mini">' + esc(bills[0].t) + ' $' + Number(bills[0].amt).toLocaleString() + '</span>' : '<span class="val"><span class="big">–</span></span><span class="mini">還沒有固定支出</span>') + '</button>';
@@ -249,9 +249,10 @@ function render() {
   $('title').textContent = tab === 'today' ? 'Hi, ' + NAME[ME] : TITLE[tab];
   $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WD[d.getDay()];
   $('who').innerHTML = '<span class="av ' + ME + '">' + esc(ini(ME)) + '</span><span class="av ' + other(ME) + '">' + esc(ini(other(ME))) + '</span>' + svg('chev');
-  const y = main.scrollTop;
+  const y = scrollY;
   main.innerHTML = PAGES[tab]();
-  if (tab !== lastTab) { main.classList.remove('enter-r', 'enter-l'); void main.offsetWidth; main.classList.add(TABS.indexOf(tab) > TABS.indexOf(lastTab) ? 'enter-r' : 'enter-l'); main.scrollTop = 0; lastTab = tab; } else main.scrollTop = y;
+  if (tab !== lastTab) { main.classList.remove('enter-r', 'enter-l'); void main.offsetWidth; main.classList.add(TABS.indexOf(tab) > TABS.indexOf(lastTab) ? 'enter-r' : 'enter-l'); lastTab = tab; document.documentElement.classList.remove('fs'); scrollTo(0, 0); } else scrollTo(0, y);
+  fitMode();
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
 }
@@ -351,7 +352,7 @@ function ob() {
   else if (s === 10) { body = '<div class="step-h">輸入配對碼</div><p class="step-p">請對方在設定裡看配對碼，或看他傳給你的訊息。</p><label for="j1">配對碼</label><input type="text" id="j1" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位數字" style="font-size:22px;letter-spacing:.2em;text-align:center"><label for="j2">我的名字</label><input type="text" id="j2" maxlength="12" placeholder="例如：Brian"><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '加入中…' : '加入'; dots = false; }
   const total = 8;
   o.innerHTML = (s < 3 ? '<button class="link skip" data-act="ob-skip">略過介紹</button>' : '<div style="min-height:36px"></div>') + '<div class="body">' + body + '</div><div class="foot"><div class="dots">' + (dots ? Array.from({ length: total }, (_, i) => '<i class="' + (i === s ? 'on' : '') + '"></i>').join('') : '') + '</div><div style="display:flex;gap:8px">' + (back ? '<button class="btn ghost" data-act="ob-back">上一步</button>' : '') + (next ? '<button class="btn" data-act="ob-next"' + (OB.busy ? ' disabled' : '') + '>' + next + '</button>' : '') + '</div></div>';
-  o.classList.add('on');
+  o.classList.add('on'); document.body.classList.add('obon'); scrollTo(0, 0); fitMode();
 }
 function obSave() {
   if (OB.step === 4) { OB.home = $('o0').value.trim(); NAME.d = $('o1').value.trim(); NAME.b = $('o2').value.trim(); }
@@ -382,6 +383,7 @@ async function obCreate() {
     for (const c of CARDS) await put('card', { t: c[0], owner: c[1], c: c[2], tiers: c[3].map(([n, r]) => ({ n, r, got: false })), stamps: [] });
     OB.busy = false; OB.step = 7; ob();
     afterEnter();
+    if (ONLINE) { LS.set('home', HOME); LS.set('me', ME); await loadMembers(); subscribe(); }
   } catch (e) { OB.busy = false; OB.err = e.message.includes('anonymous') ? '雲端還沒開啟匿名登入，請先完成設定步驟' : e.message; OB.step = 6; ob(); }
 }
 async function obJoin() {
@@ -394,9 +396,19 @@ async function obJoin() {
     const { data, error } = await sb.rpc('join_home', { p_code: code, my_name: name });
     if (error) throw new Error(/not found/.test(error.message) ? '找不到這組配對碼' : /full/.test(error.message) ? '這個家已經有兩個人了；如果是你換手機，名字要和原本一樣' : error.message);
     await enterHome({ home_id: data.home_id, slot: data.slot });
-    OB.busy = false; $('ob').classList.remove('on'); LS.set('ob', 1); toast('加入成功，歡迎回家'); stampFx(ini(ME), ME === 'd' ? 'var(--or)' : 'var(--peri)', '歡迎加入');
+    OB.busy = false; obClose(); LS.set('ob', 1); toast('加入成功，歡迎回家'); stampFx(ini(ME), ME === 'd' ? 'var(--or)' : 'var(--peri)', '歡迎加入');
   } catch (e) { OB.busy = false; OB.err = e.message; ob(); }
 }
+function obClose() { $('ob').classList.remove('on'); document.body.classList.remove('obon'); fitMode(); }
+/* Pages scroll the document itself so in-app browsers (Threads, IG) see real scrolling.
+   A page that fits in one screen gets a 1px-taller document kept at scrollY=1, so a downward
+   swipe is never read as "pull down to close". Long pages are left alone so they scroll freely. */
+function fitMode() {
+  const H = document.documentElement; H.classList.remove('fs');
+  requestAnimationFrame(() => { if (H.scrollHeight <= innerHeight + 1) { H.classList.add('fs'); if (scrollY < 1) scrollTo(0, 1); } });
+}
+addEventListener('scroll', () => { if (document.documentElement.classList.contains('fs') && scrollY < 1) scrollTo(0, 1); }, { passive: true });
+addEventListener('resize', () => fitMode());
 function afterEnter() { LS.set('ob', 1); }
 
 /* ---------- actions ---------- */
@@ -523,10 +535,10 @@ const A = {
     obSave(); OB.err = '';
     if (OB.step === 4 && (!NAME.d || !NAME.b)) { OB.err = '兩個名字都要填'; ob(); return; }
     if (OB.step === 6) { if (HOME && LS.get('ob', 0)) { OB.step = 7; ob(); return; } obCreate(); return; }
-    if (OB.step === 7) { $('ob').classList.remove('on'); render(); toast('準備好了，從今天開始'); return; }
+    if (OB.step === 7) { obClose(); render(); toast('準備好了，從今天開始'); return; }
     if (OB.step === 10) { obJoin(); return; }
     if (OB.step === 3) return;
-    if (HOME && OB.step === 2) { $('ob').classList.remove('on'); return; } // replaying the intro
+    if (HOME && OB.step === 2) { obClose(); return; } // replaying the intro
     OB.step++; ob();
   },
   'ob-own'(e) { const x = OB.c[+e.dataset.i]; x.own = x.own === 'd' ? 'b' : x.own === 'b' ? null : 'd'; e.textContent = x.own ? NAME[x.own] : '誰有空'; }
@@ -626,4 +638,5 @@ async function boot() {
 }
 boot();
 setInterval(() => { if (HOME) soon(); }, 60000);
+setInterval(async () => { if (ONLINE && HOME && !JOINED && document.visibilityState === 'visible') { await loadMembers(); if (JOINED) { await loadEnts(); soon(); toast(NAME.b + ' 加入了'); } } }, 8000);
 })();
