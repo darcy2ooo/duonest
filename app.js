@@ -440,9 +440,36 @@ function render() {
   fitMode();
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
-  checkEnjoy();
+  checkEnjoy(); motion();
   if (!LS.get('swiped', 0) && !LS.get('nudged', 0)) { const r = main.querySelector('.swipe .row'); if (r) { LS.set('nudged', 1); setTimeout(() => r.classList.add('nudge'), 600); } }
 }
+/* small motion touches after each paint: the selected pill of a segmented control glides to its new place, the progress ring sweeps from its old value, a changed count ticks over */
+const SEGP = new Map(), CALM = matchMedia('(prefers-reduced-motion: reduce)');
+let ringPrev = null, heroPrev = null;
+function slide(root) {
+  (root || document).querySelectorAll('.seg').forEach(g => {
+    const on = g.querySelector('button.on'); let i = g.querySelector(':scope > .seg-i');
+    if (!on || !g.offsetWidth) { if (i) i.remove(); g.classList.remove('sl'); return; }
+    const first = g.querySelector('button'), key = (g.id || (first && first.dataset.act) || '') + ':' + g.querySelectorAll('button').length + (g.closest('#sheet') ? ':s' : ''), fresh = !i;
+    if (fresh) { g.classList.remove('sl'); const cs = getComputedStyle(on); i = document.createElement('i'); i.className = 'seg-i'; i.style.background = cs.backgroundColor; i.style.borderRadius = cs.borderRadius; i.style.boxShadow = cs.boxShadow; g.prepend(i); g.classList.add('sl'); }
+    const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, from = fresh && !g.closest('#sheet') ? SEGP.get(key) : null;
+    const put = (r, anim) => { i.style.transition = anim ? '' : 'none'; i.style.transform = 'translate(' + r.x + 'px,' + r.y + 'px)'; i.style.width = r.w + 'px'; i.style.height = r.h + 'px'; };
+    if (from && !CALM.matches && (from.x !== to.x || from.w !== to.w) && from.y === to.y) { put(from, false); void i.offsetWidth; put(to, true); } else put(to, !fresh && !CALM.matches);
+    SEGP.set(key, to);
+  });
+}
+function motion() {
+  slide(main);
+  const c = main.querySelector('.hero .ring circle + circle'), cur = c ? c.getAttribute('stroke-dasharray') : null;
+  if (c && !CALM.matches && cur !== ringPrev) { const C = cur.split(' ')[1]; c.style.strokeDasharray = ringPrev || '0 ' + C; void c.getBoundingClientRect(); c.style.transition = 'stroke-dasharray .8s cubic-bezier(.3,1,.4,1)'; c.style.strokeDasharray = cur; }
+  if (tab === 'today') ringPrev = cur;
+  const n = main.querySelector('.hero-h b'), nv = n ? n.textContent : null;
+  if (n && heroPrev != null && nv !== heroPrev && !CALM.matches) n.classList.add(+nv < +heroPrev ? 'tick-d' : 'tick-u');
+  if (tab === 'today') heroPrev = nv;
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#sheet')) requestAnimationFrame(() => slide($('sheet'))); });
+new MutationObserver(() => requestAnimationFrame(() => slide($('sheet')))).observe($('sheet'), { childList: true, subtree: false });
+addEventListener('resize', () => slide());
 const URLS = new Map();
 async function fillPhotos() {
   if (!ONLINE) return;
@@ -891,7 +918,7 @@ const A = {
   },
   rvq(e) { $('rv-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
   unstamp(e) { const c = one(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = [...(c.stamps || [])]; if (!st[i] || st[i].by !== ME) return; const [rm] = st.splice(i, 1), rv = ($('rv-why') && $('rv-why').value.trim()) || ''; c.stamps = st; put('card', c); close(); const hid = log('star', '撤銷一枚章：' + rm.why + (rv ? '（' + rv + '）' : ''), 'stamp'); if (c.owner !== ME) ping(NAME[ME] + ' 撤銷了一枚章', rm.why + (rv ? '，原因：' + rv : '')); toast('已撤銷這枚章', () => { const c2 = one(c.id); if (!c2) return; const s2 = [...(c2.stamps || [])]; s2.splice(Math.min(i, s2.length), 0, rm); c2.stamps = s2; put('card', c2); del(hid); }); haptic(); },
-  stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; i.value = Math.min(mx, Math.max(mn, (+i.value || 0) + +e.dataset.d)); haptic(); syncDayp(i); },
+  stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; const v0 = +i.value || 0; i.value = Math.min(mx, Math.max(mn, v0 + +e.dataset.d)); if (+i.value !== v0) { i.classList.remove('tick-u', 'tick-d'); void i.offsetWidth; i.classList.add(+e.dataset.d > 0 ? 'tick-u' : 'tick-d'); } haptic(); syncDayp(i); },
   dayp(e) { const i = $(e.parentElement.dataset.for); i.value = e.dataset.k; syncDayp(i); haptic(); },
   sheet() {
     if (tab === 'plan') { A['plan-new'](); return; }
