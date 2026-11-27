@@ -2,6 +2,7 @@
    Without config.js values it runs in a local demo mode (data stays on this phone). */
 (() => {
 'use strict';
+if (window.DN_HALT) return;
 const CFG = window.DUONEST_CONFIG || {};
 const ONLINE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
 const sb = ONLINE ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'duonest-auth' } }) : null;
