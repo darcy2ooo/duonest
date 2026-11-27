@@ -111,7 +111,7 @@ let cardF = 'all';
 let tab = 'today', homeSeg = 'chore', choreF = '全部', noteColor = 0, cardColor = 0;
 const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
-const AVC = ['#eba27a', '#e39aa8', '#9aa0d6', '#7eb0ac', '#dcb873', '#b5a2cf', '#8fafd2', '#aabd7c'];
+const AVC = ['#eba27a', '#e39aa8', '#b3978a', '#7eb0ac', '#dcb873', '#b5a2cf', '#8fafd2', '#aabd7c'];
 const AVS = [
   '<circle cx="32" cy="33" r="20"/>',
   '<rect x="13" y="14" width="38" height="38" rx="13"/>',
@@ -122,7 +122,7 @@ const AVS = [
   '<circle cx="22" cy="37" r="10"/><circle cx="33" cy="26" r="12"/><circle cx="43" cy="36" r="10"/><rect x="13" y="34" width="39" height="15" rx="7.5"/>',
   '<rect x="11" y="17" width="42" height="32" rx="16"/>'];
 /* each mascot has its own simple face: eyes and mouth differ, all drawn with a few strokes */
-const AVT = ['#ffe9db', '#ffe4ea', '#e6e8ff', '#dcefef', '#fdf0d3', '#efe4f8', '#e0ecfa', '#ecf4d8'];
+const AVT = ['#ffe9db', '#ffe4ea', '#f1e8e2', '#dcefef', '#fdf0d3', '#efe4f8', '#e0ecfa', '#ecf4d8'];
 function avSvg(i) {
   const c = AVC[i % AVC.length];
   return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + AVT[i % AVT.length] + '"/><g fill="' + c + '" filter="url(#avblur)"><g transform="translate(32 32.5) scale(.72) translate(-32 -33)">' + AVS[i % AVS.length] + '</g></g></svg>';
