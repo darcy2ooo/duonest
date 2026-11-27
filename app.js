@@ -95,7 +95,7 @@ const HCAT = { chore: CAT.chore, add: CAT.chore, supply: CAT.supply, bill: CAT.b
 const look = (t, def, c) => { const k = KW.find(x => String(t).includes(x[0])); return [k ? k[1] : def, c]; };
 const chip = (k, c) => '<span class="ic" style="--c:' + c + '">' + svg(k) + '</span>';
 const PAL = ['var(--or)', 'var(--pink)', 'var(--amber)', 'var(--peri)', 'var(--teal)', 'var(--sky)', 'var(--lime)', 'var(--lilac)'];
-const NOTECOL = ['var(--amber)', 'var(--pink)', 'var(--sky)', 'var(--lime)', 'var(--lilac)'];
+const NOTECOL = ['var(--amber)', 'var(--pink)', 'var(--sky)', 'var(--lime)', 'var(--lilac)', '#ffffff', '#2b2b31'];
 
 /* ---------- state ---------- */
 let HOME = null;            // {id, code}
@@ -242,7 +242,7 @@ const leftIc = n => { const l = noteLeft(n); return (l === Infinity ? svg('pin')
 const tilt = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 7) - 3) * 0.7; };
 function sticky(n, big) {
   const c = NOTECOL[n.color || 0], on = noteOn(n);
-  return '<div class="sticky' + (on ? '' : ' off') + (big ? ' big' : '') + '" style="--c:' + c + ';--r:' + (big ? 0 : tilt(n.id)) + 'deg"' + (big ? '' : ' data-act="view-note" data-id="' + n.id + '"') + '><span class="glow"></span><div class="top"><span>' + fmtAt(n) + '</span><span class="state">' + leftIc(n) + '</span></div><p>' + esc(n.text) + '</p><div class="meta"><span class="by">' + avHtml(n.from, 'xs') + '<span>' + esc(n.from === ME ? '我' : NAME[n.from]) + '</span></span>' + (n.heart ? '<span class="hearted">' + svg('heart') + '</span>' : '') + '</div></div>';
+  return '<div class="sticky' + (n.color === 5 ? ' wh' : n.color === 6 ? ' bk' : '') + (on ? '' : ' off') + (big ? ' big' : '') + '" style="--c:' + c + ';--r:' + (big ? 0 : tilt(n.id)) + 'deg"' + (big ? '' : ' data-act="view-note" data-id="' + n.id + '"') + '><span class="glow"></span><div class="top"><span>' + fmtAt(n) + '</span><span class="state">' + leftIc(n) + '</span></div><p>' + esc(n.text) + '</p><div class="meta"><span class="by">' + avHtml(n.from, 'xs') + '<span>' + esc(n.from === ME ? '我' : NAME[n.from]) + '</span></span>' + (n.heart ? '<span class="hearted">' + svg('heart') + '</span>' : '') + '</div></div>';
 }
 let noteBox = 'in', noteTtlSel = 1;
 function notePv() { const v = $('npv'); if (!v) return; v.innerHTML = sticky({ id: 'pv', text: ($('nt') && $('nt').value.trim()) || '寫點什麼…', color: noteColor, from: ME, at: nowIso(), ttl: noteTtlSel }, true); }
