@@ -1127,3 +1127,19 @@ button.tally{width:100%;font:inherit;font-size:var(--t-meta);text-align:left;cur
 .setrow b{font-weight:500;color:var(--mut);font-size:var(--t-meta)}
 .setrow svg{width:15px;height:15px;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 h2 .btn.sm svg{fill:none}
+/* v34: calmer forms — secondary settings fold into one-line summaries; preset chips sit in an even grid */
+.fold{margin-top:12px;border-radius:var(--r-m);background:var(--glass);border:1px solid var(--edge);box-shadow:var(--gsh);overflow:hidden}
+.fold+.fold{margin-top:8px}
+.fold-h{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px 0 16px;border:0;background:none;font:inherit;font-size:var(--t-body);color:var(--ink);text-align:left}
+.fold-h span{flex:none;color:var(--mut);font-size:var(--t-meta)}
+.fold-h b{flex:1;min-width:0;text-align:right;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold-h svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg);transition:transform .2s ease}
+.fold.open .fold-h svg{transform:rotate(-90deg)}
+.fold-b{padding:0 16px 16px}
+.sheet .fold-b>label:first-child,.sheet .fold-b>.chips:first-child,.sheet .fold-b>.group:first-child{margin-top:0}
+.fold-b .calbox,.fold-b .group{box-shadow:none;background:var(--glass2)}
+.fold-b .dgrid{margin-top:0}
+.sheet .label+.fold,.sheet .who+.fold,.sheet .seg+.fold{margin-top:20px}
+.sheet .chips.wrap.dayp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible;margin:8px 0 0;padding:0}
+.sheet .chips.wrap.dayp button{padding:0 4px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sheet .nxrow .chips.wrap.dayp{grid-template-columns:repeat(3,minmax(0,1fr))}
