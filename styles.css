@@ -958,3 +958,4 @@ svg{display:block;flex:none}
 .tally .pips i.on{background:var(--amber)}
 .tally b{font-weight:700;font-variant-numeric:tabular-nums}
 .meta2 i.stn.pt svg{fill:none;stroke:var(--amber);stroke-width:2.2}
+.nob svg{width:13px!important;height:13px!important;stroke-width:2.4}
