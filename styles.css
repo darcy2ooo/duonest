@@ -313,3 +313,34 @@ body.dock-off header{transform:translateY(calc(-100% - 12px));opacity:0;pointer-
 body.dock-off nav{transform:translate(-50%,calc(100% + 60px + env(safe-area-inset-bottom,0px)));opacity:0;pointer-events:none}
 body:not(.dock-off) header,body:not(.dock-off) nav{transition:transform .42s cubic-bezier(.34,1.45,.64,1),opacity .22s ease}
 @media (prefers-reduced-motion:reduce){header,nav{transition:none!important}}
+
+/* v10: color swatches always fit, detailed card settings, hold-to-stamp */
+.colors{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;max-width:400px}
+.colors button{width:100%;height:auto;aspect-ratio:1;border-width:2px}
+.group.pad{padding:2px 16px 16px}
+.group.pad label:first-child{margin-top:12px}
+.icpick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.icpick button{aspect-ratio:1;border:0;border-radius:12px;background:var(--bg);display:grid;place-items:center;padding:0}
+.icpick svg{width:55%;height:55%;fill:none;stroke:var(--mut);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.icpick button.on{background:color-mix(in srgb,var(--or) 14%,var(--card));box-shadow:inset 0 0 0 2px var(--or)}
+.icpick button.on svg{stroke:var(--or)}
+.sc .rule{margin:12px 0 0;font-size:13px;color:var(--mut)}
+.slot.next{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card));padding:0;cursor:pointer;animation:nextPulse 1.8s ease-in-out infinite}
+.slot.next .plus{width:46%;height:46%;fill:none;stroke:var(--c);stroke-width:2.6;stroke-linecap:round}
+.slot.next.gift .plus{display:block}
+.slot.next:active{transform:scale(.92)}
+@keyframes nextPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 35%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 0%,transparent)}}
+.slot.land{animation:land .55s cubic-bezier(.2,1.5,.4,1)}
+@keyframes land{0%{transform:scale(2.2) rotate(-18deg);opacity:0}55%{transform:scale(.86) rotate(4deg);opacity:1}100%{transform:none}}
+.sheet .chips button.on{background:var(--ink);color:var(--card)}
+.sheet .chips.wrap{flex-wrap:wrap;overflow:visible}
+.press{display:flex;flex-direction:column;align-items:center;gap:12px;margin:26px 0 6px}
+.press p{margin:0;font-size:13px;color:var(--mut)}
+.stamp-btn{--p:0;width:132px;height:132px;border-radius:50%;border:0;padding:10px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:conic-gradient(var(--c) calc(var(--p) * 360deg),color-mix(in srgb,var(--c) 16%,var(--card)) 0);transition:transform .18s ease}
+.stamp-btn .face{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--card);color:var(--c);font-size:44px;font-weight:900;border:3px dashed color-mix(in srgb,var(--c) 55%,transparent);transition:background .2s,color .2s,transform .2s}
+.stamp-btn.hold{transform:scale(.94)}
+.stamp-btn.hold .face{transform:rotate(-6deg)}
+.stamp-btn.down{transform:scale(1.06)}
+.stamp-btn.down .face{background:var(--c);color:#fff;border-style:solid;border-color:var(--c);transform:rotate(-8deg)}
+@media(prefers-reduced-motion:reduce){.slot.next,.slot.land{animation:none}}
