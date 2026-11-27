@@ -1101,3 +1101,29 @@ html.pdrag,html.pdrag body{overscroll-behavior:none}
 .inline.ptime span{color:var(--mut);font-size:var(--t-meta)}
 input[type=time]{font-size:16px;border:1px solid var(--edge);background:var(--glass2);border-radius:var(--r-s);padding:10px 14px;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
 .chips.pq button.on{background:color-mix(in srgb,var(--or) 15%,var(--glass2));color:var(--or);font-weight:700}
+/* v33: next-date picker, bulk date fix, batch stamping, easy-chore rule */
+button.tally{width:100%;font:inherit;font-size:var(--t-meta);text-align:left;cursor:pointer}
+.tally>svg:last-child{fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;margin-left:2px}
+.tally.in{margin:0}
+.nxban{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 16px;padding:12px 14px;border:1px solid var(--edge);border-radius:var(--r-m);background:var(--glass);box-shadow:var(--gsh);font:inherit;text-align:left;color:var(--ink)}
+.nxban>span:not(.ic){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nxban b{font-size:var(--t-body);font-weight:700}
+.nxban small{font-size:var(--t-cap);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxban>svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.nxrow{padding:14px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent)}
+.nxrow:last-of-type{border-bottom:0}
+.nxrow>b{font-size:var(--t-body);font-weight:700;margin-right:8px}
+.nxrow>small{font-size:var(--t-cap);color:var(--mut)}
+.sheet .nxrow .chips.wrap.dayp{margin-top:8px}
+.ballist{padding:4px 16px;margin-top:12px}
+.brow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-bottom:1px solid color-mix(in srgb,var(--ink) 6%,transparent);font-size:var(--t-body)}
+.brow:last-child{border-bottom:0}
+.brow span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow b{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--amber);font-weight:700;font-variant-numeric:tabular-nums}
+.brow b svg{width:14px;height:14px;fill:var(--amber);stroke:none}
+.sheet .chips.wrap.ro{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+.setrow{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0;border:0;background:none;font:inherit;font-size:var(--t-body);color:var(--ink);text-align:left}
+.setrow span{flex:1}
+.setrow b{font-weight:500;color:var(--mut);font-size:var(--t-meta)}
+.setrow svg{width:15px;height:15px;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+h2 .btn.sm svg{fill:none}
