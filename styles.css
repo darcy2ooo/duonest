@@ -905,3 +905,8 @@ body.dock-off .app::after,body.obon .app::after{opacity:0}
 .row .t b{display:flex;align-items:center;gap:6px}
 .row .t b .tag{flex:none}
 nav{z-index:7}
+
+/* v30: pages switch at once – the slide-and-fade made every glass layer redraw on each frame and stuttered on iPhone */
+main.enter-r,main.enter-l{animation:none}
+nav button{transition:color .12s}
+nav button.on{transition:none}
