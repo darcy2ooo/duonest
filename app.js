@@ -283,9 +283,9 @@ const PAGES = {
     const live = all('note').filter(noteOn).sort(byNewest);
     h += '<h2 class="first"><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-act="notes">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2><div class="stickies row1">' + (live.map(n => sticky(n)).join('') || '<button class="sticky addn" data-act="new-note">' + svg('plus') + '<span>貼第一張給 ' + esc(NAME[other(ME)]) + '</span></button>') + '</div>';
     h += '<div class="bento"><button class="tile wide" data-go="chore"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></button></div>';
-    let tiles = '<h2><span class="hd">' + chip('spark', 'var(--mut)') + '其他提醒</span></h2><div class="bento">';
     const tp = all('plan').filter(p => p.day === t0 && !p.ok).sort((a, b) => a.s - b.s), nowM = new Date().getHours() * 60 + new Date().getMinutes(), np = tp.find(p => p.s + p.d > nowM) || tp[0];
-    tiles += '<button class="tile' + (tp.length ? '' : ' zero') + '" data-act="go-plan">' + chip('cal', CAT.chore) + '<span class="lab">今天行程</span><span class="val"><span class="big">' + tp.length + '</span><small>項</small></span><span class="mini">' + (np ? pad(Math.floor(np.s / 60)) + ':' + pad(np.s % 60) + ' ' + esc(np.t) : '排一下假日怎麼過') + '</span></button>';
+    h += '<button class="pcard" data-act="go-plan"><span class="pc-h">' + chip('cal', CAT.chore) + '<b>今天行程</b><em>' + (tp.length ? tp.length + ' 項' : '') + '</em><i>' + (tp.length ? '看全部' : '排行程') + svg('chev') + '</i></span>' + (tp.length ? '<span class="pc-l">' + tp.slice(0, 3).map(p => '<span class="' + (p === np ? 'nx' : '') + '"><u>' + pad(Math.floor(p.s / 60)) + ':' + pad(p.s % 60) + '</u><b>' + esc(p.t) + '</b></span>').join('') + '</span>' : '<span class="pc-e">還沒安排，點這裡排一下今天怎麼過</span>') + '</button>';
+    let tiles = '<h2><span class="hd">' + chip('spark', 'var(--mut)') + '其他提醒</span></h2><div class="bento">';
     tiles += '<button class="tile' + (low.length ? '' : ' zero') + '" data-go="supply">' + chip('box', CAT.supply) + '<span class="lab">快用完了</span><span class="val"><span class="big">' + low.length + '</span><small>樣</small></span><span class="mini">' + esc(low.map(s => s.t).join('、') || '都還夠') + '</span></button>';
     tiles += '<button class="tile" data-go="bill">' + chip('card', CAT.bill) + '<span class="lab">下一筆繳費</span>' + (bills[0] ? '<span class="val"><span class="big">' + Math.max(0, bills[0]._l) + '</span><small>天後</small></span><span class="mini">' + esc(bills[0].t) + ' $' + Number(bills[0].amt).toLocaleString() + '</span>' : '<span class="val"><span class="big">–</span></span><span class="mini">還沒有固定支出</span>') + '</button>';
     tiles += '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + stamps + '</span><small>枚</small></span><span class="mini">' + myCards.length + ' 張卡</span></button></div>';
@@ -410,8 +410,9 @@ function render() {
   $('title').textContent = tab === 'today' ? greet() + '，' + NAME[ME] : TITLE[tab];
   $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 週' + WD[d.getDay()];
   $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('tune');
-  const y = scrollY;
+  const y = scrollY, pst = $('pwrap') ? $('pwrap').scrollTop : null;
   main.innerHTML = PAGES[tab]();
+  if ($('pwrap')) $('pwrap').scrollTop = pst != null ? pst : planTop();
   if (tab !== lastTab) { main.classList.remove('enter-r', 'enter-l'); void main.offsetWidth; main.classList.add(TABS.indexOf(tab) > TABS.indexOf(lastTab) ? 'enter-r' : 'enter-l'); lastTab = tab; dock(true); document.documentElement.classList.remove('fs'); scrollTo(0, 0); } else scrollTo(0, y);
   fitMode();
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
@@ -858,7 +859,7 @@ const A = {
   unstamp(e) { const c = one(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = [...(c.stamps || [])]; if (!st[i] || st[i].by !== ME) return; const [rm] = st.splice(i, 1), rv = ($('rv-why') && $('rv-why').value.trim()) || ''; c.stamps = st; put('card', c); close(); const hid = log('star', '撤銷一枚章：' + rm.why + (rv ? '（' + rv + '）' : ''), 'stamp'); if (c.owner !== ME) ping(NAME[ME] + ' 撤銷了一枚章', rm.why + (rv ? '，原因：' + rv : '')); toast('已撤銷這枚章', () => { const c2 = one(c.id); if (!c2) return; const s2 = [...(c2.stamps || [])]; s2.splice(Math.min(i, s2.length), 0, rm); c2.stamps = s2; put('card', c2); del(hid); }); haptic(); },
   stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; i.value = Math.min(mx, Math.max(mn, (+i.value || 0) + +e.dataset.d)); haptic(); syncDayp(i); },
   dayp(e) { const i = $(e.parentElement.dataset.for); i.value = e.dataset.k; syncDayp(i); haptic(); },
-  sheet() { sheet('<h3>新增</h3><div class="acts c3">' + [['new-note', 'note', CAT.note, '便利貼', ''], ['thanks', 'heart', CAT.stamp, '感謝章', ''], ['new-item', 'house', CAT.chore, '家務', ''], ['new-mk', 'talk', CAT.talk, '和好紀錄', ''], ['edit-card', 'star', CAT.stamp, '集點卡', '']].map(a => '<button class="act" data-act="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
+  sheet() { if (tab === 'plan') { A['plan-new'](); return; } sheet('<h3>新增</h3><div class="acts c3">' + [['new-note', 'note', CAT.note, '便利貼', ''], ['thanks', 'heart', CAT.stamp, '感謝章', ''], ['new-item', 'house', CAT.chore, '家務', ''], ['new-mk', 'talk', CAT.talk, '和好紀錄', ''], ['edit-card', 'star', CAT.stamp, '集點卡', ''], ['plan-add', 'cal', CAT.chore, '行程', '']].map(a => '<button class="act" data-act="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
   claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, claimed: ME, next: T0() })); toast('認領了：' + c.t + (chRw(c) === 'st' ? '，做完可以拿 ' + chSt(c) + ' 枚章' : chRw(c) === 'pt' ? '，做完累積 1 件' : ''), () => unsnap(s0)); haptic(); },
   restock(e) {
@@ -926,7 +927,7 @@ const A = {
   'stamp-all'() { const rs = stampReqs(); if (!rs.length) return; const tot = rs.reduce((a, r) => a + reqN(r), 0), c = one(rs[0].card); sheet('<h3>一次蓋完 ' + tot + ' 枚章</h3><p class="sub" style="margin-top:-6px">' + esc(NAME[other(ME)]) + ' 做了這些，按住印章一次蓋給他。</p><div class="group ballist">' + rs.map(r => '<div class="brow"><span>' + esc(r.text) + '</span><b>' + svg('star') + reqN(r) + '</b></div>').join('') + '</div><div class="press" style="--c:' + c.c + '"><button class="stamp-btn" id="stampBtn" data-batch="1" data-card="' + c.id + '" aria-label="按住蓋章"><span class="face">' + esc(ini(ME)) + '</span></button><p>按住印章，圈圈滿了就一次蓋上去</p></div>'); holdToStamp($('stampBtn')); },
   'vw-set'(e) { VIEW[e.dataset.k] = e.dataset.v; LS.set('view2', VIEW); render(); },
   fold(e) { FOLD[e.dataset.k] = !FOLD[e.dataset.k]; render(); },
-  'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="go-plan">' + svg('cal') + '排假日行程</button></div>'); },
+  'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   dpick(e) { const g = e.parentElement, id = g.dataset.for; $(id).value = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); $(id + '-n').textContent = dayNote(e.dataset.k); haptic(); },
   'cal-pick'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, e.dataset.k); haptic(); },
   'cal-nav'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, $(id).value, e.dataset.k); },
@@ -1223,7 +1224,7 @@ const PT = { meal: ['bowl', 'var(--amber)', '吃飯'], chore: ['house', 'var(--o
 const PQ = [['早餐', 'meal', 30], ['午餐', 'meal', 60], ['晚餐', 'meal', 60], ['下午茶', 'meal', 45], ['出門', 'out', 120], ['採買', 'out', 60], ['散步', 'out', 45], ['休息', 'other', 60]];
 const PDUR = [[15, '15 分'], [30, '30 分'], [45, '45 分'], [60, '1 小時'], [90, '1.5 小時'], [120, '2 小時'], [180, '3 小時']];
 const H0 = 6, H1 = 24, HH = 56, SNAP = 15;
-const PL = Object.assign({ view: 'tl', n: 1 }, LS.get('plan', null) || {}, { day: T0(), ym: null });
+const PL = Object.assign({ n: 1 }, LS.get('plan', null) || {}, { view: 'cal', day: T0(), ym: null });
 const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const plans = day => all('plan').filter(p => p.day === day).sort((a, b) => a.s - b.s || a.d - b.d);
@@ -1250,22 +1251,22 @@ function planLanes(a) {
   a.forEach(p => { if (grp.length && p.s >= end) flush(); grp.push(p); end = Math.max(end, p.s + Math.max(p.d, 30)); if (grp.length === 1) end = p.s + Math.max(p.d, 30); });
   if (grp.length) flush(); return out;
 }
-const pevHtml = p => { const t = PT[p.type] || PT.other, top = (p.s - H0 * 60) / 60 * HH, h = Math.max(p.d / 60 * HH, 26), w = 100 / p._n; return '<div class="pev' + (p.ok ? ' ok' : '') + (h < 44 ? ' sm' : '') + '" data-id="' + p.id + '" style="--c:' + t[1] + ';top:' + top + 'px;height:' + h + 'px;left:calc(' + (p._l * w) + '% + 2px);width:calc(' + w + '% - 4px)"><b>' + esc(p.t) + '</b><span class="pev-t">' + hm(p.s) + ' – ' + hm(p.s + p.d) + '</span><span class="pev-w">' + pWho(p) + '</span><i class="pev-h" aria-hidden="true"></i></div>'; };
+const pevHtml = p => { const t = PT[p.type] || PT.other, top = (p.s - H0 * 60) / 60 * HH, h = Math.max(p.d / 60 * HH, 28), w = 100 / p._n; return '<div class="pev' + (p.ok ? ' ok' : '') + (h < 46 ? ' sm' : '') + '" data-id="' + p.id + '" style="--c:' + t[1] + ';top:' + top + 'px;height:' + h + 'px;left:calc(' + (p._l * w) + '% + 3px);width:calc(' + w + '% - 6px)"><i class="pev-h top" aria-hidden="true"></i><span class="pev-i">' + svg(t[0]) + '</span><span class="pev-x"><b>' + esc(p.t) + '</b><span class="pev-t">' + hm(p.s) + ' – ' + hm(p.s + p.d) + '</span></span><span class="pev-w">' + pWho(p) + '</span><i class="pev-h" aria-hidden="true"></i></div>'; };
+const planTop = () => { const now = new Date(), m = PL.day === T0() ? now.getHours() * 60 + now.getMinutes() - 90 : 8 * 60, first = plans(PL.day)[0], t = first ? Math.min(first.s - 45, m) : m; return Math.max(0, (clamp(t, H0 * 60, H1 * 60) - H0 * 60) / 60 * HH); };
 function planTl() {
   const n = PL.n, days = Array.from({ length: n }, (_, i) => addD(PL.day, i)), today = T0(), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
   const rng = n === 1 ? dayLabel(PL.day) : md(days[0]) + ' – ' + md(days[n - 1]);
   const ch = planChores(days[n - 1]);
-  let h = '<div class="ptool"><button type="button" class="pnav" data-act="plan-shift" data-k="-1" aria-label="往前">' + svg('chev') + '</button><b>' + rng + '</b><button type="button" class="pnav" data-act="plan-shift" data-k="1" aria-label="往後">' + svg('chev') + '</button></div>';
-  h += '<div class="pbar"><div class="seg pn">' + [1, 3, 5, 7].map(k => '<button type="button" class="' + (n === k ? 'on' : '') + '" data-act="plan-n" data-k="' + k + '">' + k + ' 日</button>').join('') + '</div>' + (PL.day !== today ? '<button class="btn sm ghost" data-act="plan-today">今天</button>' : '') + '<button class="btn sm soft" data-act="plan-new">' + svg('plus') + '新增</button></div>';
-  if (ch.length) h += '<div class="ptray"><span>' + svg('house') + '還沒排的家事</span><div class="chips">' + ch.map(c => '<button data-act="plan-chore" data-id="' + c.id + '">' + svg('plus') + esc(c.t) + '</button>').join('') + '</div></div>';
+  let h = '<div class="ptool"><button type="button" class="pnav" data-act="plan-shift" data-k="-1" aria-label="往前">' + svg('chev') + '</button><button type="button" class="pdate" data-act="plan-today"><b>' + rng + '</b>' + (days.includes(today) ? '' : '<small>回到今天</small>') + '</button><button type="button" class="pnav" data-act="plan-shift" data-k="1" aria-label="往後">' + svg('chev') + '</button></div>';
+  h += '<div class="pbar"><div class="seg pn">' + [1, 3, 5, 7].map(k => '<button type="button" class="' + (n === k ? 'on' : '') + '" data-act="plan-n" data-k="' + k + '">' + k + ' 日</button>').join('') + '</div>' + (ch.length ? '<button type="button" class="ptray-b" data-act="plan-tray">' + svg('house') + '家事<b>' + ch.length + '</b></button>' : '') + '</div>';
   h += '<div class="ptl n' + n + '" id="ptl"><div class="phd"><span class="pgut"></span>' + days.map(d => { const x = parse(d); return '<button type="button" class="' + (d === today ? 'td' : '') + '" data-act="plan-pick" data-k="' + d + '"><i>週' + WD[x.getDay()] + '</i><b>' + x.getDate() + '</b></button>'; }).join('') + '</div>';
-  h += '<div class="pgrid" style="height:' + (H1 - H0) * HH + 'px"><div class="pgut">' + Array.from({ length: H1 - H0 }, (_, i) => '<i style="top:' + i * HH + 'px">' + pad(H0 + i) + ':00</i>').join('') + '</div>';
+  h += '<div class="pwrap" id="pwrap"><div class="pgrid" style="height:' + (H1 - H0) * HH + 'px"><div class="pgut">' + Array.from({ length: H1 - H0 }, (_, i) => '<i style="top:' + i * HH + 'px">' + pad(H0 + i) + ':00</i>').join('') + '</div>';
   h += days.map(d => '<div class="pcol' + (d === today ? ' td' : '') + '" data-day="' + d + '">' + planLanes(plans(d)).map(pevHtml).join('') + (d === today && nowM >= H0 * 60 ? '<u class="pnow" style="top:' + (nowM - H0 * 60) / 60 * HH + 'px"></u>' : '') + '</div>').join('');
-  return h + '</div></div><p class="hint gest"><span>' + svg('plus') + '點空白處新增</span><span>' + svg('clock') + '長按拖曳改時間</span><span>' + svg('swap') + '拉底部改長短</span></p>';
+  return h + '</div></div></div><p class="hint gest"><span>' + svg('plus') + '點空白處新增</span><span>' + svg('clock') + '長按拖曳</span><span>' + svg('swap') + '上下拉桿改長短</span></p>';
 }
-PAGES.plan = () => '<div class="seg pseg">' + [['tl', 'clock', '時間軸'], ['cal', 'cal', '月曆']].map(v => '<button type="button" class="' + (PL.view === v[0] ? 'on' : '') + '" data-act="plan-view" data-k="' + v[0] + '">' + svg(v[1]) + v[2] + '</button>').join('') + '</div>' + (PL.view === 'cal' ? planCal() : planTl());
+PAGES.plan = () => '<div class="seg pseg">' + [['cal', 'cal', '月曆'], ['tl', 'clock', '時間軸']].map(v => '<button type="button" class="' + (PL.view === v[0] ? 'on' : '') + '" data-act="plan-view" data-k="' + v[0] + '">' + svg(v[1]) + v[2] + '</button>').join('') + '</div>' + (PL.view === 'cal' ? planCal() : planTl());
 const planSave = () => LS.set('plan', { view: PL.view, n: PL.n });
-function planScroll() { requestAnimationFrame(() => { const g = document.querySelector('.pgrid'); if (!g) return; const now = new Date(), m = PL.day === T0() ? now.getHours() * 60 + now.getMinutes() - 90 : 8 * 60, first = plans(PL.day)[0]; const t = first ? Math.min(first.s - 60, m) : m; scrollTo(0, Math.max(0, g.getBoundingClientRect().top + scrollY - 150 + (clamp(t, H0 * 60, H1 * 60) - H0 * 60) / 60 * HH)); }); }
+function planScroll() { requestAnimationFrame(() => { const w = $('pwrap'); if (w) w.scrollTop = planTop(); scrollTo(0, 0); }); }
 function planForm(p, isNew) {
   const ch = isNew ? planChores(p.day) : [];
   sheet('<h3>' + (isNew ? '新增行程' : '修改行程') + '</h3>' +
@@ -1284,11 +1285,13 @@ const planEnd = () => { const v = ($('ps').value || '09:00').split(':'), s = +v[
 document.addEventListener('input', e => { if (e.target && e.target.id === 'ps') planEnd(); });
 const segPick = (e, id) => { const g = $(id); g.dataset.v = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); haptic(); };
 Object.assign(A, {
-  'go-plan'() { tab = 'plan'; PL.day = T0(); PL.ym = null; close(); render(); if (PL.view === 'tl') planScroll(); },
+  'go-plan'() { tab = 'plan'; PL.view = 'cal'; PL.day = T0(); PL.ym = null; close(); render(); },
+  'plan-add'() { tab = 'plan'; PL.day = T0(); PL.ym = null; render(); A['plan-new'](); },
+  'plan-tray'() { const ch = planChores(addD(PL.day, PL.n - 1)); sheet('<h3>把家事排進來</h3><p class="sub" style="margin-top:-6px">點一下就排進 ' + md(PL.day) + ' 的空檔，之後可以再拖到想要的時間。</p><div class="tgs">' + (ch.map(c => '<button class="tg" data-act="plan-chore" data-id="' + c.id + '">' + svg(look(c.t, 'house', '')[0]) + '<span>' + esc(c.t) + '</span></button>').join('') || '<span class="sub">都排好了</span>') + '</div><div class="btns stick"><button class="btn" style="flex:1" data-act="close">好了</button></div>'); },
   'plan-view'(e) { PL.view = e.dataset.k; PL.ym = null; planSave(); render(); if (PL.view === 'tl') planScroll(); else scrollTo(0, 0); },
   'plan-n'(e) { PL.n = +e.dataset.k; planSave(); render(); },
   'plan-shift'(e) { PL.day = addD(PL.day, +e.dataset.k * PL.n); render(); },
-  'plan-today'() { PL.day = T0(); PL.ym = null; render(); if (PL.view === 'tl') planScroll(); },
+  'plan-today'() { PL.day = T0(); PL.ym = null; render(); },
   'plan-pick'(e) { PL.day = e.dataset.k; if (PL.n !== 1) { PL.n = 1; planSave(); } render(); },
   'plan-day'(e) { PL.day = e.dataset.k; haptic(); render(); },
   'plan-ym'(e) { const b = PL.ym ? parse(PL.ym + '-01') : parse(PL.day.slice(0, 7) + '-01'); b.setMonth(b.getMonth() + +e.dataset.k); PL.ym = b.getFullYear() + '-' + pad(b.getMonth() + 1); render(); },
@@ -1307,23 +1310,25 @@ Object.assign(A, {
   'plan-del'(e) { const id = e.dataset.id; del(id); close(); render(); toast('已刪除', () => undel(id)); },
   async 'plan-ok'(e) { const p = one(e.dataset.id); if (!p) return; haptic(); await put('plan', Object.assign(p, { ok: !p.ok })); render(); },
   async 'plan-done'(e) { const p = one(e.dataset.id); if (!p) return; close(); await put('plan', Object.assign({}, p, { ok: true })); if (p.ref && one(p.ref)) completeChore(p.ref); else render(); },
-  async 'plan-chore'(e) { const c = one(e.dataset.id); if (!c) return; const d = (+c.lv || 1) * 30, s = planFree(PL.day); haptic(); await put('plan', { t: c.t, type: 'chore', day: PL.day, s, d, who: c.owner || ME, ref: c.id, by: ME }); render(); toast('排進 ' + hm(s) + '：' + c.t); }
+  async 'plan-chore'(e) { const c = one(e.dataset.id); if (!c) return; const d = (+c.lv || 1) * 30, s = planFree(PL.day); haptic(); await put('plan', { t: c.t, type: 'chore', day: PL.day, s, d, who: c.owner || ME, ref: c.id, by: ME }); render(); toast('排進 ' + hm(s) + '：' + c.t); if ($('sheet').classList.contains('on')) A['plan-tray'](); }
 });
 
 /* timeline gestures: tap empty space to add, long-press and drag to move, pull the bottom handle to resize */
 let PLD = null, PLJ = 0, PLRAF = 0;
 const pldApply = () => {
   const d = PLD; if (!d || !d.on) return;
-  const dy = d.cy - d.y + (scrollY - d.sy), dm = Math.round(dy / HH * 60 / SNAP) * SNAP;
-  if (d.rs) { d.d = clamp(d.d0 + dm, SNAP, H1 * 60 - d.s0); d.el.style.height = Math.max(d.d / 60 * HH, 26) + 'px'; d.el.classList.toggle('sm', d.d / 60 * HH < 44); }
+  const dy = d.cy - d.y + (d.wrap.scrollTop - d.sy), dm = Math.round(dy / HH * 60 / SNAP) * SNAP;
+  if (d.rs === 'b') d.d = clamp(d.d0 + dm, SNAP, H1 * 60 - d.s0);
+  else if (d.rs === 't') { d.s = clamp(d.s0 + dm, H0 * 60, d.s0 + d.d0 - SNAP); d.d = d.d0 - (d.s - d.s0); }
   else {
     d.s = clamp(d.s0 + dm, H0 * 60, H1 * 60 - d.d0);
     const col = document.elementsFromPoint(d.cx, clamp(d.cy, 0, innerHeight - 1)).find(x => x.classList && x.classList.contains('pcol')); if (col) { d.day = col.dataset.day; d.dx = col.getBoundingClientRect().left - d.cl; }
     d.el.style.transform = 'translate(' + d.dx + 'px,' + (d.s - d.s0) / 60 * HH + 'px) scale(1.03)';
   }
+  if (d.rs) { d.el.style.top = (d.s - H0 * 60) / 60 * HH + 'px'; d.el.style.height = Math.max(d.d / 60 * HH, 28) + 'px'; d.el.classList.toggle('sm', d.d / 60 * HH < 46); }
   const lab = hm(d.s) + ' – ' + hm(d.s + d.d); if (lab !== d.lab) { if (d.lab) haptic(); d.lab = lab; d.el.querySelector('.pev-t').textContent = lab; }
 };
-const pldLoop = () => { const d = PLD; if (!d || !d.on) return; const edge = d.cy > innerHeight - 120 ? 1 : d.cy < 130 ? -1 : 0; if (edge) { scrollBy(0, edge * 9); pldApply(); } PLRAF = requestAnimationFrame(pldLoop); };
+const pldLoop = () => { const d = PLD; if (!d || !d.on) return; const r = d.wrap.getBoundingClientRect(), edge = d.cy > r.bottom - 56 ? 1 : d.cy < r.top + 56 ? -1 : 0; if (edge) { d.wrap.scrollTop += edge * 8; pldApply(); } PLRAF = requestAnimationFrame(pldLoop); };
 const pldStart = () => { const d = PLD; if (!d || d.on) return; d.on = true; d.el.classList.add(d.rs ? 'rsz' : 'drag'); document.documentElement.classList.add('pdrag'); haptic(); PLRAF = requestAnimationFrame(pldLoop); };
 const pldEnd = async save => {
   const d = PLD; if (!d) return; clearTimeout(d.tm); cancelAnimationFrame(PLRAF); PLD = null; document.documentElement.classList.remove('pdrag');
@@ -1334,8 +1339,8 @@ const pldEnd = async save => {
 main.addEventListener('pointerdown', e => {
   if (tab !== 'plan' || PLD || (e.pointerType === 'mouse' && e.button)) return;
   const el = e.target.closest('.pev'); if (!el) return; const p = one(el.dataset.id); if (!p) return;
-  const rs = !!e.target.closest('.pev-h'), touch = e.pointerType !== 'mouse';
-  PLD = { id: p.id, el, rs, touch, pid: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: scrollY, cl: el.closest('.pcol').getBoundingClientRect().left, dx: 0, s0: p.s, d0: p.d, day0: p.day, s: p.s, d: p.d, day: p.day, on: false, lab: '' };
+  const hd = e.target.closest('.pev-h'), rs = hd ? (hd.classList.contains('top') ? 't' : 'b') : '', touch = e.pointerType !== 'mouse', wrap = $('pwrap');
+  PLD = { id: p.id, el, rs, touch, pid: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, wrap, sy: wrap.scrollTop, cl: el.closest('.pcol').getBoundingClientRect().left, dx: 0, s0: p.s, d0: p.d, day0: p.day, s: p.s, d: p.d, day: p.day, on: false, lab: '' };
   if (rs) { e.preventDefault(); pldStart(); } else if (touch) PLD.tm = setTimeout(pldStart, 230);
 });
 addEventListener('pointermove', e => {
