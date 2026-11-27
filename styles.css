@@ -582,3 +582,67 @@ html.lock,html.lock body{overflow:hidden}
 .sk{height:68px;border-radius:20px;background:var(--card);margin-bottom:10px;animation:skp 1s ease-in-out infinite alternate}
 .sk.t{height:128px;border-radius:24px;margin-bottom:12px}
 @keyframes skp{to{opacity:.45}}
+
+/* v18: frosted matte glass – soft colour wash behind, translucent surfaces, real blur on floating layers */
+:root{--bg:light-dark(#f4f1ee,#101114);
+--glass:light-dark(rgba(255,255,255,.6),rgba(46,47,56,.5));--glass2:light-dark(rgba(255,255,255,.76),rgba(34,35,42,.74));
+--edge:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.08));
+--gsh:inset 0 1px 0 var(--edge),0 12px 30px -20px light-dark(rgba(110,70,40,.35),rgba(0,0,0,.7));
+--blur:blur(22px) saturate(1.6)}
+body{background:var(--bg)}
+.app{background:none}
+.app::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+radial-gradient(62% 36% at 6% 2%,light-dark(rgba(255,158,96,.46),rgba(255,122,47,.2)),transparent 72%),
+radial-gradient(56% 32% at 102% 14%,light-dark(rgba(255,150,178,.4),rgba(255,138,158,.14)),transparent 72%),
+radial-gradient(64% 36% at -4% 60%,light-dark(rgba(156,164,255,.34),rgba(138,146,255,.16)),transparent 72%),
+radial-gradient(70% 38% at 104% 92%,light-dark(rgba(118,204,200,.34),rgba(95,176,180,.14)),transparent 72%)}
+.tile,.sc,.panel,.group,.mk,.req,.invite,.empty,.seg,.act,.sum,.pick,.code,.who,.sk{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--gsh)}
+.row,.chips button,.tg,.pair{background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge)}
+.swipe .row.dragging,.swipe .row.nudge,.swipe.go .row{background:var(--card)}
+.sum.on{box-shadow:inset 0 0 0 2px var(--or)}
+.sheet .who{background:var(--glass)}
+.btn.ghost,.sh-x,.stp,.x{background:var(--glass2)}
+input[type=text],input[type=number],input[type=email],input[type=password],textarea,select{background:var(--glass2);border-color:var(--edge);box-shadow:inset 0 0 0 1px light-dark(rgba(40,30,20,.06),rgba(255,255,255,.04))}
+.stp input[type=number]{background:none}
+.mk .half div,.bar .tr{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.heart{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+header{background:color-mix(in srgb,var(--bg) 52%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+nav{background:var(--glass2);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 var(--edge),0 14px 34px -12px light-dark(rgba(90,60,40,.35),rgba(0,0,0,.7))}
+nav button.on{background:color-mix(in srgb,var(--or) 15%,transparent)}
+.sheet-bg{background:light-dark(rgba(40,30,40,.26),rgba(0,0,0,.5))}
+.sheet{background:light-dark(rgba(247,244,241,.8),rgba(24,25,30,.8));-webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);border-top:1px solid var(--edge)}
+.btns.stick{background:none}
+.btns.stick::before{content:"";position:absolute;inset:0;z-index:-1;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(to top,#000 72%,transparent);mask-image:linear-gradient(to top,#000 72%,transparent)}
+.toast{background:color-mix(in srgb,var(--ink) 80%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.ob{background:none}
+.ob .foot{margin-left:-24px;margin-right:-24px;padding-left:24px;padding-right:24px;background:none;isolation:isolate}
+.ob .foot::before{content:"";position:absolute;inset:-14px 0 0;z-index:-1;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(to top,#000 70%,transparent);mask-image:linear-gradient(to top,#000 70%,transparent)}
+.btn.add{background:color-mix(in srgb,var(--glass) 60%,transparent)}
+h2.first{margin-top:6px}
+
+/* v18: notes – tinted paper with a folded corner and a soft coloured glow, no tape */
+.stickies{gap:16px 14px;padding:6px 2px 8px}
+.stickies.row1{gap:12px;margin:0 -24px;padding:6px 24px 18px}
+.stickies.row1 .sticky{flex:0 0 158px}
+.sticky{isolation:isolate;position:relative;background:none;box-shadow:none;border:0;border-radius:0;padding:14px 14px 12px;min-height:158px;display:flex;flex-direction:column;gap:8px;color:#2b2a33;font:inherit;text-align:left;transform:rotate(var(--r,0deg));transition:transform .2s ease}
+.sticky::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:20px 20px 0 20px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,#fff),color-mix(in srgb,var(--c) 48%,#fff));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75);clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%)}
+.sticky::after{content:"";position:absolute;right:0;bottom:0;width:26px;height:26px;z-index:-1;border-radius:9px 0 0 0;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 68%,#fff) 50%,transparent 50.5%);filter:drop-shadow(-1.5px -1.5px 2px rgba(60,40,20,.12))}
+.sticky .glow{position:absolute;inset:22px 14px -6px;z-index:-2;border-radius:24px;background:var(--c);filter:blur(16px);opacity:.42}
+.sticky .tape{display:none}
+.sticky .top{display:flex;justify-content:space-between;align-items:center;min-height:16px;font-size:11px;color:rgba(43,42,51,.5);font-variant-numeric:tabular-nums}
+.sticky p{margin:0;flex:1;font-size:15px;font-weight:500;line-height:1.5;-webkit-line-clamp:3}
+.sticky .meta{padding-right:20px;font-size:11px}
+.sticky .by .av{box-shadow:0 0 0 1.5px rgba(255,255,255,.8)}
+.sticky.off{filter:saturate(.45);opacity:.78}
+.sticky.off .glow{display:none}
+.sticky.big{min-height:210px;max-width:300px;padding:18px 20px 16px;margin:12px auto 6px}
+.sticky.big p{font-size:19px;line-height:1.55;-webkit-line-clamp:unset}
+.sticky.addn{align-items:center;justify-content:center;gap:10px;color:var(--pink);font-size:13px;font-weight:500;text-align:center;cursor:pointer;transform:none}
+.sticky.addn::before{clip-path:none;border-radius:20px;background:var(--glass);border:1.5px dashed color-mix(in srgb,var(--pink) 60%,transparent);box-shadow:none}
+.sticky.addn::after{display:none}
+.sticky.addn svg{width:36px;height:36px;padding:9px;border-radius:50%;background:color-mix(in srgb,var(--pink) 18%,transparent);fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;box-sizing:border-box}
+.sticky.addn span{color:var(--mut);padding:0 6px}
+.sticky .top .state{flex:none;white-space:nowrap;gap:3px}
+.sticky .by{flex:1;min-width:0}
+.sticky .by>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.sticky .hearted{flex:none;display:inline-flex;margin-right:6px}
