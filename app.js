@@ -314,8 +314,8 @@ const PAGES = {
     const duo = '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>';
     const F2 = [['all', '全部', allCards.reduce((x, c) => x + (c.stamps || []).length, 0)], [ME, '我', cnt(ME)], [other(ME), NAME[other(ME)], cnt(other(ME))], ['us', '一起', cnt('us')]];
     h += '<div class="fgrid">' + F2.map(([k2, l, n]) => '<button class="sum' + (cardF === k2 ? ' on' : '') + '" data-act="cardf" data-k="' + k2 + '" aria-label="' + esc(l) + ' ' + n + ' 枚">' + (k2 === 'all' ? '<span class="nob st">' + svg('star') + '</span>' : k2 === 'us' ? duo : avHtml(k2, 'sm')) + '<b>' + n + '</b><span>' + esc(l) + '</span></button>').join('') + '</div>';
-    if (en.length) h += '<h2>待享用 <small>對方已核准</small></h2><div class="list">' + en.map(e => '<div class="row">' + chip('gift', 'var(--pink)') + '<div class="t"><b>' + esc(e.r) + '</b><span>' + esc(e.from) + '</span></div><div class="end"><button class="btn sm soft" data-act="used" data-id="' + e.id + '">用掉了</button></div></div>').join('') + '</div>';
-    h += '<h2>集點卡 <button class="btn sm soft" data-act="edit-card">新增卡片</button></h2>';
+    if (en.length) h += '<h2><span class="hd">' + chip('gift', CAT.stamp) + '待享用</span><small>對方已核准</small></h2><div class="list">' + en.map(e => '<div class="row">' + chip('gift', 'var(--pink)') + '<div class="t"><b>' + esc(e.r) + '</b><span>' + esc(e.from) + '</span></div><div class="end"><button class="btn sm soft" data-act="used" data-id="' + e.id + '">用掉了</button></div></div>').join('') + '</div>';
+    h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
     const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => rank(a) - rank(b));
     if (allCards.length && !cards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '這個分類還沒有卡片</div>';
     if (!allCards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '還沒有集點卡，按「新增卡片」建立第一張</div>';
@@ -333,9 +333,9 @@ const PAGES = {
     const cd = wk.filter(x => x.who === 'd').length, cb = wk.filter(x => x.who === 'b').length, mx = Math.max(cd, cb, 1);
     let h = '<h2 style="margin-top:8px"><span class="hd">' + chip('house', CAT.chore) + '本週分工</span><small>7 天</small></h2><div class="panel"><div class="bars">' + [['d', cd, PCOL.d], ['b', cb, PCOL.b]].map(([u, n, c]) => '<div class="bar"><span>' + avHtml(u, 'xs') + esc(NAME[u]) + '</span><div class="tr"><i style="width:' + Math.round(n / mx * 100) + '%;background:' + c + '"></i></div><b>' + n + ' 件</b></div>').join('') + '</div><div class="cap">' + (cd === cb ? (cd ? '這週剛好一樣多' : '這週還沒有紀錄') : esc(NAME[cd > cb ? 'd' : 'b']) + ' 這週多做了 ' + Math.abs(cd - cb) + ' 件，記得說聲謝謝') + '</div></div>';
     const allN = all('note').sort(byNewest), liveN = allN.filter(noteOn), notes = (liveN.length ? liveN : allN).slice(0, 4);
-    h += '<h2>便利貼 <span class="h2b">' + (allN.length ? '<button class="btn sm ghost" data-act="notes">全部 ' + allN.length + '</button>' : '') + '<button class="btn sm soft" data-act="new-note">貼一張</button></span></h2>' + (notes.length ? (liveN.length ? '' : '<p class="hint" style="margin:-6px 0 10px;text-align:left">目前沒有貼著的，這是最近收起來的</p>') + '<div class="stickies">' + notes.map(n => sticky(n)).join('') + '</div>' : '<div class="empty">' + empty('note', CAT.note) + '還沒有便利貼</div>');
+    h += '<h2><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (allN.length ? '<button class="btn sm ghost" data-act="notes">全部 ' + allN.length + '</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2>' + (notes.length ? (liveN.length ? '' : '<p class="hint" style="margin:-6px 0 10px;text-align:left">目前沒有貼著的，這是最近收起來的</p>') + '<div class="stickies">' + notes.map(n => sticky(n)).join('') + '</div>' : '<div class="empty">' + empty('note', CAT.note) + '還沒有便利貼</div>');
     const mks = all('makeup').sort(byNewest);
-    h += '<h2>和好紀錄 <button class="btn sm soft" data-act="new-mk">新增</button></h2>' + (mks.length ? '' : '<div class="empty">' + empty('heart', CAT.talk) + '希望這裡一直空空的</div>');
+    h += '<h2><span class="hd">' + chip('talk', CAT.talk) + '和好紀錄</span><button class="btn sm soft" data-act="new-mk">' + svg('plus') + '新增</button></h2>' + (mks.length ? '' : '<div class="empty">' + empty('heart', CAT.talk) + '希望這裡一直空空的</div>');
     h += mks.map(m => {
       const mine = m[ME], his = m[other(ME)];
       const stt = m.done ? '<span class="pill" style="--c:var(--ok)">和好了</span>' : !mine ? '<span class="pill" style="--c:var(--coral)">等你寫</span>' : !his ? '<span class="pill" style="--c:var(--amber)">等對方寫</span>' : '<span class="pill">可以一起看</span>';
@@ -348,9 +348,9 @@ const PAGES = {
       return b + '</div>';
     }).join('');
     const photos = all('photo').sort(byNewest);
-    h += '<h2>合照 <button class="btn sm soft" data-act="photo">加一張</button></h2>' + (photos.length ? '<div class="photos">' + photos.map(p => '<figure data-act="view-photo" data-id="' + p.id + '">' + (p.src ? '<img src="' + esc(p.src) + '" alt="">' : '<img data-path="' + esc(p.path) + '" alt="">') + '<figcaption>' + esc(p.cap) + '</figcaption></figure>').join('') + '</div>' : '<div class="empty">' + empty('photo', CAT.us) + '把第一張合照放進來吧</div>');
+    h += '<h2><span class="hd">' + chip('photo', CAT.us) + '合照</span><button class="btn sm soft" data-act="photo">' + svg('plus') + '加一張</button></h2>' + (photos.length ? '<div class="photos">' + photos.map(p => '<figure data-act="view-photo" data-id="' + p.id + '">' + (p.src ? '<img src="' + esc(p.src) + '" alt="">' : '<img data-path="' + esc(p.path) + '" alt="">') + '<figcaption>' + esc(p.cap) + '</figcaption></figure>').join('') + '</div>' : '<div class="empty">' + empty('photo', CAT.us) + '把第一張合照放進來吧</div>');
     const hist = all('hist').sort(byNewest).slice(0, 5);
-    h += '<h2>最近動態 <button class="btn sm soft" data-act="history">看全部</button></h2><div class="panel" style="padding:4px 20px">' + (hist.map(histRow).join('') || '<div class="empty" style="background:none">還沒有動態</div>') + '</div>';
+    h += '<h2><span class="hd">' + chip('clock', 'var(--mut)') + '最近動態</span><button class="btn sm ghost" data-act="history">全部</button></h2><div class="panel" style="padding:4px 20px">' + (hist.map(histRow).join('') || '<div class="empty" style="background:none">還沒有動態</div>') + '</div>';
     return h;
   }
 };
@@ -363,7 +363,8 @@ function render() {
   if (a && main.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) { a.addEventListener('blur', soon, { once: true }); return; }
   const d = new Date();
   $('title').textContent = tab === 'today' ? greet() + '，' + NAME[ME] : TITLE[tab];
-  $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WD[d.getDay()];
+  $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  $('cal').innerHTML = '<i>週' + WD[d.getDay()] + '</i><b>' + d.getDate() + '</b>';
   $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('tune');
   const y = scrollY;
   main.innerHTML = PAGES[tab]();
