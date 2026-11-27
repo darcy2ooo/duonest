@@ -303,7 +303,7 @@ const PAGES = {
     if (homeSeg === 'chore') {
       if (all('chore').some(c => chRw(c) === 'pt')) { const k = (myTally() && +myTally().n) || 0, N = easyN(); h += '<button class="tally" data-act="easy-info"><span>' + svg('star') + '輕鬆家事換章</span><span class="pips">' + Array.from({ length: N }, (_, i) => '<i class="' + (i < k ? 'on' : '') + '"></i>').join('') + '</span><b>' + k + '/' + N + '</b>' + svg('chev') + '</button>'; }
       if (nxStale().length) h += '<button class="nxban" data-act="nx-fix">' + chip('clock', CAT.chore) + '<span><b>' + nxStale().length + ' 件長週期家事排在今天</b><small>最近做過的話，點這裡改下次日期</small></span>' + svg('chev') + '</button>';
-      h += listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + packBtn('chore');
+      h += listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + '';
     } else if (homeSeg === 'supply') {
       h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">按幾次「補好了」之後，會依你們實際的速度自動調整天數</p>';
     } else {
@@ -620,7 +620,7 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#sheet')) setTimeout(syncFolds, 0); });
 function openItem(kind, id) {
   const it = id ? one(id) : null;
-  const have = new Set(all('chore').map(c => c.t)), presets = kind === 'chore' && !it ? TPL_C.filter(t => !have.has(t[0])) : [];
+  const have = new Set(all('chore').map(c => c.t)), presets = [];
   const form = (presets.length ? '<label>常見家事</label><div class="chips wrap">' + presets.map(t => '<button data-act="tpl" data-k="' + esc(t[0]) + '">' + esc(t[0]) + '</button>').join('') + '</div>' : '') + (kind === 'chore' ? choreForm(it) : kind === 'supply' ? supplyForm(it) : billForm(it));
   const hist = it ? all('hist').filter(h => h.ref === it.id).sort(byNewest).slice(0, 4) : [];
   const memo = '<label for="imemo">備註（選填）</label><input type="text" id="imemo" maxlength="60" value="' + (it && it.memo ? esc(it.memo) : '') + '" placeholder="' + { chore: '例如：用浴室那支刷子', supply: '例如：品牌、規格、在哪買', bill: '例如：轉帳帳號後五碼、自動扣款' }[kind] + '">';
