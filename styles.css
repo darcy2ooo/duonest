@@ -397,3 +397,37 @@ body:not(.dock-off) header,body:not(.dock-off) nav{transition:transform .42s cub
 .viewnote{padding-top:12px}
 #npv .sticky.big{min-height:150px}
 #npv .sticky.big p{font-size:18px}
+
+/* v13: color logic + icon-first meta */
+:root{--pd:#f0846b;--pb:#6b8fe0}
+.av.d{background:var(--pd)}.av.b{background:var(--pb)}
+.meta2{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;font-size:13px;color:var(--mut)}
+.meta2 em{font-style:normal;font-weight:500;color:var(--ink)}
+.meta2 em.now{color:var(--or)}
+.meta2 em.late{color:var(--coral)}
+.meta2 i{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+.meta2 i.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--or) 12%,var(--card));color:var(--or)}
+.meta2 svg{width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:2;flex:none}
+.meta2 .open{display:inline-flex;align-items:center;gap:4px;color:var(--or)}
+.meta2 .open svg{stroke:var(--or)}
+.row .t span.meta2{display:flex}
+h2 .hd{display:inline-flex;align-items:center;gap:8px}
+h2 .hd .ic{width:28px;height:28px;border-radius:9px}
+h2 .hd .ic svg{width:16px;height:16px}
+.hint-ic{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card));padding:3px 9px;border-radius:99px}
+.hint-ic svg{width:13px;height:13px;fill:none;stroke:var(--c);stroke-width:2.2}
+.hist p{display:flex;align-items:center;gap:6px}
+.bar span{display:inline-flex;align-items:center;gap:6px}
+.sticky .state svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2}
+.act b{font-size:15px}
+.act span:empty{display:none}
+.act{min-height:96px;justify-content:space-between}
+.swipe .row.nudge{animation:nudge 1.6s ease-in-out 2}
+@keyframes nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(56px)}55%{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.swipe .row.nudge{animation:none}}
+.row .t .av,.req .t .av,.hist .av,.sum .av,.owner .av{display:inline-grid;margin:0;overflow:hidden;text-overflow:clip;white-space:nowrap;flex:none}
+.row .t .av.xs,.hist .av.xs,.owner .av.xs{font-size:10px;width:20px;height:20px}
+.meta2 .av{color:#fff}
+.swipe{background:transparent}
+.swipe .under{background:var(--ok);border-radius:20px;opacity:0;transition:opacity .15s}
+.swipe:has(.dragging) .under,.swipe:has(.nudge) .under,.swipe.go .under{opacity:1}
