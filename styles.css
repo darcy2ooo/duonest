@@ -1169,3 +1169,21 @@ h2 .btn.sm svg{fill:none}
 .ptl.n5 .pev-t,.ptl.n7 .pev-t,.ptl.n5 .pev-w,.ptl.n7 .pev-w,.ptl.n5 .pev-i,.ptl.n7 .pev-i{display:none}
 .pev.drag .pev-t,.pev.rsz .pev-t{display:block}
 .acts.c3 .act span:not(.ic):empty{display:none}
+
+/* v37: the + sheet — two rows by meaning (home things, the two of us), each tile in its own category colour */
+.acts.c4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.acts.c4 .act{align-items:center;text-align:center;justify-content:center;min-height:92px;padding:14px 2px 12px;gap:10px;border-radius:20px}
+.acts.c4 .act b{font-size:var(--t-meta);font-weight:500;white-space:nowrap}
+.acts.c4 .act.hot{background:color-mix(in srgb,var(--c) 10%,var(--card));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent)}
+.acts.c4 .act.hot b{font-weight:700}
+.tglabel.addl{margin:20px 4px 8px}
+h3+.tglabel.addl{margin-top:4px}
+
+/* v37: stamps name the person who did the thing; the stamper is the small line. Slots show a star, not the stamper's initial */
+.slot.on svg{width:46%;height:46%;fill:#fff;stroke:#fff;stroke-width:1.6;stroke-linejoin:round}
+.slot.on.gift svg{fill:none}
+.seal.still b{display:grid;place-items:center}
+.seal.still b svg{width:50px;height:50px;fill:currentColor;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round}
+.stampview .sv-t{display:flex;align-items:center;gap:8px}
+.stampview .sv-t{justify-content:center}
+.stampview .sv-t .av{flex:none}
