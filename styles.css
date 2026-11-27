@@ -659,11 +659,11 @@ nav .plus span{box-shadow:0 6px 14px color-mix(in srgb,var(--or) 38%,transparent
 --gsh:inset 0 1px 0 var(--edge),0 1px 2px light-dark(rgba(30,40,60,.03),rgba(0,0,0,.3)),0 14px 30px -22px light-dark(rgba(30,40,60,.22),rgba(0,0,0,.8))}
 .app::before{position:absolute;background:
 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"),
-radial-gradient(58% 26% at 4% 6%,light-dark(rgba(234,134,86,.2),rgba(234,134,86,.14)),transparent 72%),
-radial-gradient(54% 24% at 100% 30%,light-dark(rgba(224,154,168,.2),rgba(224,154,168,.1)),transparent 72%),
-radial-gradient(58% 26% at -2% 58%,light-dark(rgba(146,153,204,.2),rgba(146,153,204,.12)),transparent 72%),
-radial-gradient(56% 24% at 102% 84%,light-dark(rgba(126,176,172,.2),rgba(126,176,172,.1)),transparent 72%);
-background-size:160px 160px,100% 980px,100% 980px,100% 980px,100% 980px;background-repeat:repeat,repeat-y,repeat-y,repeat-y,repeat-y}
+radial-gradient(58% 18% at 4% 14%,light-dark(rgba(234,134,86,.2),rgba(234,134,86,.14)),transparent 72%),
+radial-gradient(54% 17% at 100% 38%,light-dark(rgba(224,154,168,.2),rgba(224,154,168,.1)),transparent 72%),
+radial-gradient(58% 18% at -2% 62%,light-dark(rgba(146,153,204,.2),rgba(146,153,204,.12)),transparent 72%),
+radial-gradient(56% 17% at 102% 86%,light-dark(rgba(126,176,172,.2),rgba(126,176,172,.1)),transparent 72%);
+background-size:160px 160px,100% 1320px,100% 1320px,100% 1320px,100% 1320px;background-repeat:repeat,repeat-y,repeat-y,repeat-y,repeat-y}
 header{background:light-dark(rgba(255,255,255,.5),rgba(16,17,20,.5))}
 nav{background:light-dark(rgba(255,255,255,.66),rgba(36,37,43,.7))}
 .sheet{background:light-dark(rgba(250,251,253,.8),rgba(22,23,27,.8))}
@@ -993,3 +993,35 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .meta2 i.memo{white-space:nowrap;text-overflow:ellipsis}
 .meta2 i:not(.memo),.meta2 em{flex:none}
 .meta2 i.memo{flex:1 1 0}
+/* v30: seamless page wash (tiles no longer cut a blob), calmer day presets on one scrolling line, solid frosted save bar */
+.sheet .chips.wrap.dayp,.chips.wrap.dayp{flex-wrap:nowrap;overflow-x:auto;margin:10px -24px 0;padding:0 24px 2px;scroll-padding:0 24px;gap:6px;-webkit-overflow-scrolling:touch}
+.chips.dayp::-webkit-scrollbar{display:none}
+.chips.dayp button{flex:none;white-space:nowrap}
+.chips.dayp button.on,.sheet .chips.dayp button.on{background:color-mix(in srgb,var(--or) 15%,var(--glass2));color:var(--or);font-weight:700;border-color:color-mix(in srgb,var(--or) 30%,transparent);box-shadow:none}
+.stp input[type=number],.inline .stp input[type=number]{background:none;border-radius:0;box-shadow:inset 0 -1.5px 0 color-mix(in srgb,var(--ink) 14%,transparent)!important;min-height:30px;margin:7px 4px;width:56px}
+.stp input[type=number]:focus{background:none;box-shadow:inset 0 -2px 0 var(--or)!important}
+.btns.stick{background:light-dark(rgba(250,251,253,.94),rgba(22,23,27,.94));padding-top:12px;border-top:1px solid color-mix(in srgb,var(--ink) 6%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.btns.stick::before{display:none}
+/* v30 rhythm: one spacing scale inside sheets (label 20 above / 8 below, helpers 8, blocks 20) and no hard edges on the save bar */
+.sheet label,.sheet .glabel,.sheet .tglabel{margin:20px 0 8px;padding:0;line-height:1.4}
+.sheet .glabel+.group,.sheet .glabel+.list{margin-top:0}
+.sheet .chips.wrap.dayp{margin-top:8px}
+.delink{display:flex;align-items:center;justify-content:center;gap:6px;margin:20px auto 0;min-height:var(--b-s);padding:0 14px;color:var(--coral);font-size:var(--t-meta);font-weight:500}
+.delink svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btns.stick{margin-top:8px;padding:20px 24px calc(16px + env(safe-area-inset-bottom,0px));border-top:0;-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(to top,light-dark(#f9fafc,#17181c) 0,light-dark(#f9fafc,#17181c) calc(100% - 28px),light-dark(rgba(249,250,252,0),rgba(23,24,28,0)) 100%)}
+.btns.stick .mkskip{width:100%;margin:4px 0 -6px}
+.chips button.on,.sheet .chips button.on{background:color-mix(in srgb,var(--or) 15%,var(--glass2));color:var(--or);font-weight:700;border-color:color-mix(in srgb,var(--or) 30%,transparent);box-shadow:none}
+/* v30 rhythm, pages: cards sit 12 apart, groups 24, sections 32 */
+.list{gap:12px}
+.sc,.mk{margin-bottom:12px}
+.grp+.grp{margin-top:24px}
+.seg.nseg{margin-bottom:12px}
+.sheet .seg{margin-bottom:12px}
+.sheet textarea{display:block}
+.sheet p.meta,.sheet p.hint{margin:12px 0 0}
+.sheet .btns{margin-top:20px}
+.sheet .btns+.btns{margin-top:8px}
+.sheet .btns.stick{margin-top:8px}
+.sheet .viewnote+p.sub,.rpbox{margin-top:12px!important}
+#rw-st+.group,#rw-pt+.group,#rw-no+.group{margin-top:12px}
+.sheet input+p.hint,.sheet input+p.meta{margin-top:12px}
