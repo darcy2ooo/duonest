@@ -113,15 +113,15 @@ const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
 const AVC = ['#eba27a', '#e39aa8', '#9aa0d6', '#7eb0ac', '#dcb873', '#b5a2cf', '#8fafd2', '#aabd7c'];
 const AVS = [
-  /* each one stacks two or three soft shapes of one colour, like the app logo: a lighter layer behind, the clear shape in front */
-  '<circle cx="37.5" cy="36.5" r="10.5" opacity=".45"/><circle cx="27.5" cy="29.5" r="10.5"/>',
-  '<path d="M32 44C19 35.5 20.5 23.5 26.8 23.5c2.9 0 4.6 2.1 5.2 3.6c.6-1.5 2.3-3.6 5.2-3.6C43.5 23.5 45 35.5 32 44z" opacity=".4" transform="translate(6 -4) scale(.82)" transform-origin="32 33"/><path d="M32 44C19 35.5 20.5 23.5 26.8 23.5c2.9 0 4.6 2.1 5.2 3.6c.6-1.5 2.3-3.6 5.2-3.6C43.5 23.5 45 35.5 32 44z" transform="translate(-2 2)"/>',
-  '<g opacity=".55"><circle cx="32" cy="23.5" r="7"/><circle cx="41.5" cy="33" r="7"/><circle cx="32" cy="42.5" r="7"/><circle cx="22.5" cy="33" r="7"/></g><circle cx="32" cy="33" r="5.5"/>',
-  '<path d="M32 19.5C42.5 24 42.5 39 32 46.5C21.5 39 21.5 24 32 19.5z" opacity=".45" transform="rotate(32 32 46)"/><path d="M32 19.5C42.5 24 42.5 39 32 46.5C21.5 39 21.5 24 32 19.5z" transform="rotate(-18 32 46)"/>',
-  '<circle cx="32" cy="33" r="15" opacity=".32"/><polygon points="32.0,20.5 35.5,28.1 43.9,29.1 37.7,34.9 39.3,43.1 32.0,39.0 24.7,43.1 26.3,34.9 20.1,29.1 28.5,28.1"/>',
-  '<circle cx="42.5" cy="25" r="3.2" opacity=".55"/><circle cx="46" cy="36" r="1.8" opacity=".4"/><path d="M36.5 20.5A13.5 13.5 0 1 0 45.5 42A11.5 11.5 0 0 1 36.5 20.5z"/>',
-  '<g opacity=".42" transform="translate(13.5 -1.5) scale(.72)"><circle cx="25.5" cy="35" r="6.5"/><circle cx="33" cy="29.5" r="8"/><circle cx="40.5" cy="35" r="6.5"/><rect x="19" y="33" width="28" height="9" rx="4.5"/></g><g transform="translate(-2.5 3)"><circle cx="25.5" cy="35" r="6.5"/><circle cx="33" cy="29.5" r="8"/><circle cx="40.5" cy="35" r="6.5"/><rect x="19" y="33" width="28" height="9" rx="4.5"/></g>',
-  '<path d="M27 45L37.3 28.5q1.700-2.700 3.400 0L51 45z" opacity=".45"/><path d="M13 45L24.3 27q1.700-2.700 3.400 0L39 45z"/>'];
+  /* pure geometry: one primitive per avatar, drawn twice and overlapped like the two circles of the app logo */
+  '<g transform="translate(37 37.5)" opacity=".42"><circle r="10.5"/></g><g transform="translate(28 29.5)"><circle r="10.5"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><rect x="-9.5" y="-9.5" width="19" height="19" rx="3.5"/></g><g transform="translate(28 29.5)"><rect x="-9.5" y="-9.5" width="19" height="19" rx="3.5"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><polygon points="0.0,-10.5 10.8,8.2 -10.8,8.2" stroke-linejoin="round"/></g><g transform="translate(28 29.5)"><polygon points="0.0,-10.5 10.8,8.2 -10.8,8.2" stroke-linejoin="round"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><rect x="-8.5" y="-8.5" width="17" height="17" rx="2.5" transform="rotate(45)"/></g><g transform="translate(28 29.5)"><rect x="-8.5" y="-8.5" width="17" height="17" rx="2.5" transform="rotate(45)"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><polygon points="11.0,0.0 5.5,9.5 -5.5,9.5 -11.0,0.0 -5.5,-9.5 5.5,-9.5"/></g><g transform="translate(28 29.5)"><polygon points="11.0,0.0 5.5,9.5 -5.5,9.5 -11.0,0.0 -5.5,-9.5 5.5,-9.5"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><path d="M-11 5.5a11 11 0 0 1 22 0z"/></g><g transform="translate(28 29.5)"><path d="M-11 5.5a11 11 0 0 1 22 0z"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><rect x="-12" y="-7" width="24" height="14" rx="7"/></g><g transform="translate(28 29.5)"><rect x="-12" y="-7" width="24" height="14" rx="7"/></g>',
+  '<g transform="translate(37 37.5)" opacity=".42"><path d="M-9.5 9.5V-9.5A19 19 0 0 1 9.5 9.5z"/></g><g transform="translate(28 29.5)"><path d="M-9.5 9.5V-9.5A19 19 0 0 1 9.5 9.5z"/></g>'];
 /* each mascot has its own simple face: eyes and mouth differ, all drawn with a few strokes */
 const AVT = ['#ffe9db', '#ffe4ea', '#e6e8ff', '#dcefef', '#fdf0d3', '#efe4f8', '#e0ecfa', '#ecf4d8'];
 function avSvg(i) {
