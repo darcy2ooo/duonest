@@ -284,6 +284,8 @@ const PAGES = {
     h += '<h2 class="first"><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-act="notes">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2><div class="stickies row1">' + (live.map(n => sticky(n)).join('') || '<button class="sticky addn" data-act="new-note">' + svg('plus') + '<span>貼第一張給 ' + esc(NAME[other(ME)]) + '</span></button>') + '</div>';
     h += '<div class="bento"><button class="tile wide" data-go="chore"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></button></div>';
     let tiles = '<h2><span class="hd">' + chip('spark', 'var(--mut)') + '其他提醒</span></h2><div class="bento">';
+    const tp = all('plan').filter(p => p.day === t0 && !p.ok).sort((a, b) => a.s - b.s), nowM = new Date().getHours() * 60 + new Date().getMinutes(), np = tp.find(p => p.s + p.d > nowM) || tp[0];
+    tiles += '<button class="tile' + (tp.length ? '' : ' zero') + '" data-act="go-plan">' + chip('cal', CAT.chore) + '<span class="lab">今天行程</span><span class="val"><span class="big">' + tp.length + '</span><small>項</small></span><span class="mini">' + (np ? pad(Math.floor(np.s / 60)) + ':' + pad(np.s % 60) + ' ' + esc(np.t) : '排一下假日怎麼過') + '</span></button>';
     tiles += '<button class="tile' + (low.length ? '' : ' zero') + '" data-go="supply">' + chip('box', CAT.supply) + '<span class="lab">快用完了</span><span class="val"><span class="big">' + low.length + '</span><small>樣</small></span><span class="mini">' + esc(low.map(s => s.t).join('、') || '都還夠') + '</span></button>';
     tiles += '<button class="tile" data-go="bill">' + chip('card', CAT.bill) + '<span class="lab">下一筆繳費</span>' + (bills[0] ? '<span class="val"><span class="big">' + Math.max(0, bills[0]._l) + '</span><small>天後</small></span><span class="mini">' + esc(bills[0].t) + ' $' + Number(bills[0].amt).toLocaleString() + '</span>' : '<span class="val"><span class="big">–</span></span><span class="mini">還沒有固定支出</span>') + '</button>';
     tiles += '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + stamps + '</span><small>枚</small></span><span class="mini">' + myCards.length + ' 張卡</span></button></div>';
@@ -876,7 +878,7 @@ const A = {
   cf(e) { choreF = e.dataset.k; render(); },
   'vw-set'(e) { VIEW[e.dataset.k] = e.dataset.v; LS.set('view2', VIEW); render(); },
   fold(e) { FOLD[e.dataset.k] = !FOLD[e.dataset.k]; render(); },
-  'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
+  'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="go-plan">' + svg('cal') + '排假日行程</button></div>'); },
   dpick(e) { const g = e.parentElement, id = g.dataset.for; $(id).value = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); $(id + '-n').textContent = dayNote(e.dataset.k); haptic(); },
   'cal-pick'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, e.dataset.k); haptic(); },
   'cal-nav'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, $(id).value, e.dataset.k); },
@@ -1161,6 +1163,150 @@ async function enterHome(m) {
   refreshUser().then(u => { if (u && u.email && !u.is_anonymous && LS.get('pendingPw', 0)) { toast('Email 確認好了，設定一個密碼'); A['acct-pw'](); } });
 }
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && ONLINE && HOME) { await loadEnts(); await loadMembers(); soon(); } else if (document.visibilityState === 'visible') soon(); });
+
+/* ---------- planner: calendar + timeline for a day off ---------- */
+Object.assign(P, {
+  cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  bowl: '<path d="M4 11h16a8 8 0 01-16 0zM9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3"/>',
+  walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2-6-2-3 1-4 4 2 3 1M11 15l4 2 1 4"/>'
+});
+TITLE.plan = '行程規劃';
+const PT = { meal: ['bowl', 'var(--amber)', '吃飯'], chore: ['house', 'var(--or)', '家事'], out: ['walk', 'var(--teal)', '出門'], other: ['spark', 'var(--peri)', '其他'] };
+const PQ = [['早餐', 'meal', 30], ['午餐', 'meal', 60], ['晚餐', 'meal', 60], ['下午茶', 'meal', 45], ['出門', 'out', 120], ['採買', 'out', 60], ['散步', 'out', 45], ['休息', 'other', 60]];
+const PDUR = [[15, '15 分'], [30, '30 分'], [45, '45 分'], [60, '1 小時'], [90, '1.5 小時'], [120, '2 小時'], [180, '3 小時']];
+const H0 = 6, H1 = 24, HH = 56, SNAP = 15;
+const PL = Object.assign({ view: 'tl', n: 1 }, LS.get('plan', null) || {}, { day: T0(), ym: null });
+const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const plans = day => all('plan').filter(p => p.day === day).sort((a, b) => a.s - b.s || a.d - b.d);
+const pWho = p => p.who === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : avHtml(p.who || ME, 'xs');
+const dayLabel = iso => { const d = parse(iso); return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 週' + WD[d.getDay()]; };
+const planFree = day => { const now = new Date(), base = day === T0() ? Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30 : 9 * 60; let s = clamp(base, H0 * 60, H1 * 60 - 30); plans(day).forEach(p => { if (p.s < s + 30 && p.s + p.d > s) s = p.s + p.d; }); return clamp(Math.ceil(s / SNAP) * SNAP, H0 * 60, H1 * 60 - 30); };
+const planChores = day => { const used = new Set(all('plan').filter(p => p.ref && !p.ok).map(p => p.ref)); return all('chore').filter(c => c.next <= day && !used.has(c.id)).sort((a, b) => (a.next < b.next ? -1 : 1)); };
+const planRow = p => { const t = PT[p.type] || PT.other; return '<div class="row prow' + (p.ok ? ' ok' : '') + '" data-act="plan-edit" data-id="' + p.id + '">' + chip(t[0], t[1]) + '<div class="t"><b>' + esc(p.t) + '</b><span class="meta2">' + pWho(p) + '<em>' + hm(p.s) + ' – ' + hm(p.s + p.d) + '</em>' + (p.memo ? '<i class="memo">' + svg('note') + esc(p.memo) + '</i>' : '') + '</span></div><div class="end"><button class="chk' + (p.ok ? ' done' : '') + '" data-act="plan-ok" data-id="' + p.id + '" aria-label="完成">' + (p.ok ? svg('check') : '') + '</button></div></div>'; };
+
+function planCal() {
+  const sel = parse(PL.day), base = PL.ym ? parse(PL.ym + '-01') : new Date(sel.getFullYear(), sel.getMonth(), 1), y = base.getFullYear(), m = base.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), today = T0();
+  const by = {}; all('plan').forEach(p => { (by[p.day] = by[p.day] || []).push(p); });
+  let g = ''; for (let i = 0; i < first; i++) g += '<span></span>';
+  for (let d = 1; d <= n; d++) { const v = y + '-' + pad(m + 1) + '-' + pad(d), a = (by[v] || []).sort((p, q) => p.s - q.s); g += '<button type="button" class="' + (v === PL.day ? 'on' : '') + (v === today ? ' td' : '') + '" data-act="plan-day" data-k="' + v + '"><b>' + d + '</b><span class="dots">' + a.slice(0, 3).map(p => '<i style="--c:' + (PT[p.type] || PT.other)[1] + '"></i>').join('') + '</span></button>'; }
+  const a = plans(PL.day);
+  return '<div class="calbox pcal"><div class="calhd"><button type="button" data-act="plan-ym" data-k="-1" aria-label="上個月">' + svg('chev') + '</button><b>' + y + ' 年 ' + (m + 1) + ' 月</b><button type="button" data-act="plan-ym" data-k="1" aria-label="下個月">' + svg('chev') + '</button></div><div class="calwd">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<i>' + WD[d] + '</i>').join('') + '</div><div class="calgrid">' + g + '</div></div>' +
+    '<h2><span class="hd">' + chip('cal', CAT.chore) + dayLabel(PL.day) + '</span><span class="h2b">' + (PL.day !== today ? '<button class="btn sm ghost" data-act="plan-today">今天</button>' : '') + '<button class="btn sm soft" data-act="plan-new">' + svg('plus') + '新增</button></span></h2>' +
+    '<div class="list">' + (a.map(planRow).join('') || '<div class="empty sm">' + empty('cal', CAT.chore) + '這天還沒有安排</div>') + '</div>' +
+    '<div class="btns"><button class="btn soft" style="flex:1" data-act="plan-view" data-k="tl">' + svg('clock') + '用時間軸排這天</button></div>';
+}
+function planLanes(a) {
+  const out = []; let grp = [], end = -1;
+  const flush = () => { const lanes = []; grp.forEach(p => { let i = lanes.findIndex(e => e <= p.s); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = p.s + Math.max(p.d, 30); p._l = i; }); grp.forEach(p => { p._n = lanes.length; out.push(p); }); grp = []; };
+  a.forEach(p => { if (grp.length && p.s >= end) flush(); grp.push(p); end = Math.max(end, p.s + Math.max(p.d, 30)); if (grp.length === 1) end = p.s + Math.max(p.d, 30); });
+  if (grp.length) flush(); return out;
+}
+const pevHtml = p => { const t = PT[p.type] || PT.other, top = (p.s - H0 * 60) / 60 * HH, h = Math.max(p.d / 60 * HH, 26), w = 100 / p._n; return '<div class="pev' + (p.ok ? ' ok' : '') + (h < 44 ? ' sm' : '') + '" data-id="' + p.id + '" style="--c:' + t[1] + ';top:' + top + 'px;height:' + h + 'px;left:calc(' + (p._l * w) + '% + 2px);width:calc(' + w + '% - 4px)"><b>' + esc(p.t) + '</b><span class="pev-t">' + hm(p.s) + ' – ' + hm(p.s + p.d) + '</span><span class="pev-w">' + pWho(p) + '</span><i class="pev-h" aria-hidden="true"></i></div>'; };
+function planTl() {
+  const n = PL.n, days = Array.from({ length: n }, (_, i) => addD(PL.day, i)), today = T0(), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+  const rng = n === 1 ? dayLabel(PL.day) : md(days[0]) + ' – ' + md(days[n - 1]);
+  const ch = planChores(days[n - 1]);
+  let h = '<div class="ptool"><button type="button" class="pnav" data-act="plan-shift" data-k="-1" aria-label="往前">' + svg('chev') + '</button><b>' + rng + '</b><button type="button" class="pnav" data-act="plan-shift" data-k="1" aria-label="往後">' + svg('chev') + '</button></div>';
+  h += '<div class="pbar"><div class="seg pn">' + [1, 3, 5, 7].map(k => '<button type="button" class="' + (n === k ? 'on' : '') + '" data-act="plan-n" data-k="' + k + '">' + k + ' 日</button>').join('') + '</div>' + (PL.day !== today ? '<button class="btn sm ghost" data-act="plan-today">今天</button>' : '') + '<button class="btn sm soft" data-act="plan-new">' + svg('plus') + '新增</button></div>';
+  if (ch.length) h += '<div class="ptray"><span>' + svg('house') + '還沒排的家事</span><div class="chips">' + ch.map(c => '<button data-act="plan-chore" data-id="' + c.id + '">' + svg('plus') + esc(c.t) + '</button>').join('') + '</div></div>';
+  h += '<div class="ptl n' + n + '" id="ptl"><div class="phd"><span class="pgut"></span>' + days.map(d => { const x = parse(d); return '<button type="button" class="' + (d === today ? 'td' : '') + '" data-act="plan-pick" data-k="' + d + '"><i>週' + WD[x.getDay()] + '</i><b>' + x.getDate() + '</b></button>'; }).join('') + '</div>';
+  h += '<div class="pgrid" style="height:' + (H1 - H0) * HH + 'px"><div class="pgut">' + Array.from({ length: H1 - H0 }, (_, i) => '<i style="top:' + i * HH + 'px">' + pad(H0 + i) + ':00</i>').join('') + '</div>';
+  h += days.map(d => '<div class="pcol' + (d === today ? ' td' : '') + '" data-day="' + d + '">' + planLanes(plans(d)).map(pevHtml).join('') + (d === today && nowM >= H0 * 60 ? '<u class="pnow" style="top:' + (nowM - H0 * 60) / 60 * HH + 'px"></u>' : '') + '</div>').join('');
+  return h + '</div></div><p class="hint gest"><span>' + svg('plus') + '點空白處新增</span><span>' + svg('clock') + '長按拖曳改時間</span><span>' + svg('swap') + '拉底部改長短</span></p>';
+}
+PAGES.plan = () => '<div class="seg pseg">' + [['tl', 'clock', '時間軸'], ['cal', 'cal', '月曆']].map(v => '<button type="button" class="' + (PL.view === v[0] ? 'on' : '') + '" data-act="plan-view" data-k="' + v[0] + '">' + svg(v[1]) + v[2] + '</button>').join('') + '</div>' + (PL.view === 'cal' ? planCal() : planTl());
+const planSave = () => LS.set('plan', { view: PL.view, n: PL.n });
+function planScroll() { requestAnimationFrame(() => { const g = document.querySelector('.pgrid'); if (!g) return; const now = new Date(), m = PL.day === T0() ? now.getHours() * 60 + now.getMinutes() - 90 : 8 * 60, first = plans(PL.day)[0]; const t = first ? Math.min(first.s - 60, m) : m; scrollTo(0, Math.max(0, g.getBoundingClientRect().top + scrollY - 150 + (clamp(t, H0 * 60, H1 * 60) - H0 * 60) / 60 * HH)); }); }
+function planForm(p, isNew) {
+  const ch = isNew ? planChores(p.day) : [];
+  sheet('<h3>' + (isNew ? '新增行程' : '修改行程') + '</h3>' +
+    (isNew ? '<label>快速帶入</label><div class="chips wrap pq">' + PQ.map((q, i) => '<button type="button" data-act="plan-q" data-k="' + i + '">' + q[0] + '</button>').join('') + '</div>' + (ch.length ? '<label>把家事排進來</label><div class="chips wrap pq">' + ch.slice(0, 12).map(c => '<button type="button" data-act="plan-q" data-id="' + c.id + '">' + esc(c.t) + '</button>').join('') + '</div>' : '') : '') +
+    '<label for="pt">要做什麼</label><input type="text" id="pt" maxlength="24" value="' + esc(p.t || '') + '" placeholder="例如：午餐吃拉麵"><input type="hidden" id="pref" value="' + esc(p.ref || '') + '">' +
+    '<label>類型</label><div class="seg" id="pty" data-v="' + p.type + '">' + Object.keys(PT).map(k => '<button type="button" class="' + (p.type === k ? 'on' : '') + '" data-act="plan-ty" data-k="' + k + '">' + PT[k][2] + '</button>').join('') + '</div>' +
+    '<label>哪一天</label>' + calGrid('pd', p.day < T0() ? T0() : p.day) +
+    '<label for="ps">幾點開始</label><div class="inline ptime"><input type="time" id="ps" step="900" value="' + hm(p.s) + '"><span id="pe">到 ' + hm(p.s + p.d) + '</span></div>' +
+    '<label>多久</label><div class="chips wrap dayp" id="pdur" data-v="' + p.d + '">' + (PDUR.some(x => x[0] === p.d) ? PDUR : PDUR.concat([[p.d, p.d + ' 分']]).sort((a, b) => a[0] - b[0])).map(x => '<button type="button" class="' + (p.d === x[0] ? 'on' : '') + '" data-act="plan-dur" data-k="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
+    '<label>誰</label><div class="seg" id="pw" data-v="' + p.who + '">' + [[ME, '我'], [other(ME), NAME[other(ME)]], ['us', '一起']].map(w => '<button type="button" class="' + (p.who === w[0] ? 'on' : '') + '" data-act="plan-who" data-k="' + w[0] + '">' + esc(w[1]) + '</button>').join('') + '</div>' +
+    '<label for="pm">備註（選填）</label><input type="text" id="pm" maxlength="60" value="' + esc(p.memo || '') + '" placeholder="例如：訂位 12:30、記得帶環保袋">' +
+    (!isNew && p.ref && one(p.ref) && !p.ok ? '<div class="btns"><button class="btn soft" style="flex:1" data-act="plan-done" data-id="' + p.id + '">' + svg('check') + '這件家事做完了</button></div>' : '') +
+    (isNew ? '' : '<button class="link delink" data-act="plan-del" data-id="' + p.id + '">' + svg('trash') + '刪除這一項</button>') +
+    '<div class="btns stick"><button class="btn" style="flex:1" data-act="plan-save" data-id="' + (isNew ? '' : p.id) + '">' + (isNew ? '排進去' : '儲存') + '</button></div>');
+}
+const planEnd = () => { const v = ($('ps').value || '09:00').split(':'), s = +v[0] * 60 + +v[1], d = +$('pdur').dataset.v || 60; $('pe').textContent = '到 ' + hm(s + d); };
+document.addEventListener('input', e => { if (e.target && e.target.id === 'ps') planEnd(); });
+const segPick = (e, id) => { const g = $(id); g.dataset.v = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); haptic(); };
+Object.assign(A, {
+  'go-plan'() { tab = 'plan'; PL.day = T0(); PL.ym = null; close(); render(); if (PL.view === 'tl') planScroll(); },
+  'plan-view'(e) { PL.view = e.dataset.k; PL.ym = null; planSave(); render(); if (PL.view === 'tl') planScroll(); else scrollTo(0, 0); },
+  'plan-n'(e) { PL.n = +e.dataset.k; planSave(); render(); },
+  'plan-shift'(e) { PL.day = addD(PL.day, +e.dataset.k * PL.n); render(); },
+  'plan-today'() { PL.day = T0(); PL.ym = null; render(); if (PL.view === 'tl') planScroll(); },
+  'plan-pick'(e) { PL.day = e.dataset.k; if (PL.n !== 1) { PL.n = 1; planSave(); } render(); },
+  'plan-day'(e) { PL.day = e.dataset.k; haptic(); render(); },
+  'plan-ym'(e) { const b = PL.ym ? parse(PL.ym + '-01') : parse(PL.day.slice(0, 7) + '-01'); b.setMonth(b.getMonth() + +e.dataset.k); PL.ym = b.getFullYear() + '-' + pad(b.getMonth() + 1); render(); },
+  'plan-new'() { planForm({ t: '', type: 'meal', day: PL.day, s: planFree(PL.day), d: 60, who: 'us' }, true); },
+  'plan-edit'(e) { if (Date.now() - PLJ < 350) return; const p = one(e.dataset.id); if (p) planForm(p, false); },
+  'plan-q'(e) { const c = e.dataset.id && one(e.dataset.id), q = c ? [c.t, 'chore', (+c.lv || 1) * 30] : PQ[+e.dataset.k]; $('pt').value = q[0]; $('pref').value = c ? c.id : ''; const ty = $('pty'); ty.dataset.v = q[1]; ty.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === q[1])); const du = $('pdur'); du.dataset.v = q[2]; du.querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.k === q[2])); if (c) { const w = c.owner === 'us' || !c.owner ? (c.owner || ME) : c.owner, pw = $('pw'); pw.dataset.v = w; pw.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === w)); } e.parentElement.parentElement.querySelectorAll('.pq button').forEach(b => b.classList.toggle('on', b === e)); planEnd(); haptic(); },
+  'plan-ty'(e) { segPick(e, 'pty'); },
+  'plan-who'(e) { segPick(e, 'pw'); },
+  'plan-dur'(e) { segPick(e, 'pdur'); planEnd(); },
+  async 'plan-save'(e) {
+    const t = $('pt').value.trim(); if (!t) { $('pt').classList.add('bad'); $('pt').focus(); toast('先寫要做什麼'); return; }
+    const v = ($('ps').value || '09:00').split(':'), old = e.dataset.id ? one(e.dataset.id) : null;
+    const o = Object.assign({}, old || { by: ME }, { t, type: $('pty').dataset.v, day: $('pd').value, s: clamp(Math.round((+v[0] * 60 + +v[1]) / 5) * 5, 0, 24 * 60 - 15), d: +$('pdur').dataset.v || 60, who: $('pw').dataset.v, memo: $('pm').value.trim(), ref: $('pref').value || undefined });
+    if (!o.ref) delete o.ref; close(); PL.day = o.day; PL.ym = null; await put('plan', o); render(); toast(old ? '改好了' : '排進去了：' + hm(o.s) + ' ' + t);
+  },
+  'plan-del'(e) { const id = e.dataset.id; del(id); close(); render(); toast('已刪除', () => undel(id)); },
+  async 'plan-ok'(e) { const p = one(e.dataset.id); if (!p) return; haptic(); await put('plan', Object.assign(p, { ok: !p.ok })); render(); },
+  async 'plan-done'(e) { const p = one(e.dataset.id); if (!p) return; close(); await put('plan', Object.assign({}, p, { ok: true })); if (p.ref && one(p.ref)) completeChore(p.ref); else render(); },
+  async 'plan-chore'(e) { const c = one(e.dataset.id); if (!c) return; const d = (+c.lv || 1) * 30, s = planFree(PL.day); haptic(); await put('plan', { t: c.t, type: 'chore', day: PL.day, s, d, who: c.owner || ME, ref: c.id, by: ME }); render(); toast('排進 ' + hm(s) + '：' + c.t); }
+});
+
+/* timeline gestures: tap empty space to add, long-press and drag to move, pull the bottom handle to resize */
+let PLD = null, PLJ = 0, PLRAF = 0;
+const pldApply = () => {
+  const d = PLD; if (!d || !d.on) return;
+  const dy = d.cy - d.y + (scrollY - d.sy), dm = Math.round(dy / HH * 60 / SNAP) * SNAP;
+  if (d.rs) { d.d = clamp(d.d0 + dm, SNAP, H1 * 60 - d.s0); d.el.style.height = Math.max(d.d / 60 * HH, 26) + 'px'; d.el.classList.toggle('sm', d.d / 60 * HH < 44); }
+  else {
+    d.s = clamp(d.s0 + dm, H0 * 60, H1 * 60 - d.d0);
+    const col = document.elementsFromPoint(d.cx, clamp(d.cy, 0, innerHeight - 1)).find(x => x.classList && x.classList.contains('pcol')); if (col) { d.day = col.dataset.day; d.dx = col.getBoundingClientRect().left - d.cl; }
+    d.el.style.transform = 'translate(' + d.dx + 'px,' + (d.s - d.s0) / 60 * HH + 'px) scale(1.03)';
+  }
+  const lab = hm(d.s) + ' – ' + hm(d.s + d.d); if (lab !== d.lab) { if (d.lab) haptic(); d.lab = lab; d.el.querySelector('.pev-t').textContent = lab; }
+};
+const pldLoop = () => { const d = PLD; if (!d || !d.on) return; const edge = d.cy > innerHeight - 120 ? 1 : d.cy < 130 ? -1 : 0; if (edge) { scrollBy(0, edge * 9); pldApply(); } PLRAF = requestAnimationFrame(pldLoop); };
+const pldStart = () => { const d = PLD; if (!d || d.on) return; d.on = true; d.el.classList.add(d.rs ? 'rsz' : 'drag'); document.documentElement.classList.add('pdrag'); haptic(); PLRAF = requestAnimationFrame(pldLoop); };
+const pldEnd = async save => {
+  const d = PLD; if (!d) return; clearTimeout(d.tm); cancelAnimationFrame(PLRAF); PLD = null; document.documentElement.classList.remove('pdrag');
+  if (!d.on) return; PLJ = Date.now(); d.el.classList.remove('drag', 'rsz');
+  const p = one(d.id); if (save && p && (d.s !== d.s0 || d.d !== d.d0 || d.day !== d.day0)) { await put('plan', Object.assign(p, { s: d.s, d: d.d, day: d.day })); haptic(); }
+  render();
+};
+main.addEventListener('pointerdown', e => {
+  if (tab !== 'plan' || PLD || (e.pointerType === 'mouse' && e.button)) return;
+  const el = e.target.closest('.pev'); if (!el) return; const p = one(el.dataset.id); if (!p) return;
+  const rs = !!e.target.closest('.pev-h'), touch = e.pointerType !== 'mouse';
+  PLD = { id: p.id, el, rs, touch, pid: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, sy: scrollY, cl: el.closest('.pcol').getBoundingClientRect().left, dx: 0, s0: p.s, d0: p.d, day0: p.day, s: p.s, d: p.d, day: p.day, on: false, lab: '' };
+  if (rs) { e.preventDefault(); pldStart(); } else if (touch) PLD.tm = setTimeout(pldStart, 230);
+});
+addEventListener('pointermove', e => {
+  const d = PLD; if (!d || e.pointerId !== d.pid) return; d.cx = e.clientX; d.cy = e.clientY;
+  if (!d.on) { const far = Math.hypot(e.clientX - d.x, e.clientY - d.y); if (d.touch) { if (far > 9) pldEnd(false); return; } if (far < 4) return; pldStart(); }
+  pldApply();
+});
+addEventListener('pointerup', e => { if (PLD && e.pointerId === PLD.pid) pldEnd(true); });
+addEventListener('pointercancel', e => { if (PLD && e.pointerId === PLD.pid) pldEnd(false); });
+document.addEventListener('touchmove', e => { if (PLD && PLD.on) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => { if (tab === 'plan' && e.target.closest && e.target.closest('.pev')) e.preventDefault(); });
+main.addEventListener('click', e => {
+  if (tab !== 'plan') return;
+  const ev = e.target.closest('.pev'); if (ev) { if (Date.now() - PLJ > 350) A['plan-edit'](ev); return; }
+  const col = e.target.closest('.pcol'); if (!col || Date.now() - PLJ < 350) return;
+  const m = clamp(Math.floor(((e.clientY - col.getBoundingClientRect().top) / HH * 60 + H0 * 60) / 30) * 30, H0 * 60, H1 * 60 - 30);
+  PL.day = col.dataset.day; planForm({ t: '', type: 'meal', day: col.dataset.day, s: m, d: 60, who: 'us' }, true);
+});
 
 /* ---------- boot ---------- */
 async function boot() {
