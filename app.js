@@ -341,20 +341,25 @@ const PAGES = {
       const stt = m.done ? '<span class="pill" style="--c:var(--ok)">和好了</span>' : !mine ? '<span class="pill" style="--c:var(--coral)">等你寫</span>' : !his ? '<span class="pill" style="--c:var(--amber)">等對方寫</span>' : '<span class="pill">可以一起看</span>';
       let b = '<div class="mk"><div class="head">' + chip('talk', m.done ? 'var(--lime)' : 'var(--peri)') + '<div style="flex:1;min-width:0"><b>' + esc(m.title) + '</b><div class="sub">' + ago(m.day) + '</div></div>' + stt + '</div>';
       const both = () => '<div class="half">' + ['d', 'b'].map(u => '<div><b>' + esc(NAME[u]) + '</b><br>' + esc(m[u].what) + '<br><span class="sub">感受：' + esc(m[u].feel) + '</span></div>').join('') + '</div>';
-      if (m.done) b += both() + '<div class="agree">說好了：' + esc(m.agree) + '</div>';
+      const ph = mkPhoto(m.id);
+      if (m.done) b += (ph ? '<figure class="mkp" data-act="view-photo" data-id="' + ph.id + '">' + pimg(ph) + '</figure>' : '') + both() + '<div class="agree">說好了：' + esc(m.agree) + '</div>' + (ph ? '' : '<div class="btns"><button class="btn add" data-act="mk-photo" data-id="' + m.id + '">' + svg('photo') + '補一張和好合照</button></div>');
       else if (!mine) b += '<p class="sub">' + (his ? esc(NAME[other(ME)]) + ' 已經寫好了。' : '') + '寫下你這邊的版本，兩個人都寫完才會互相看到。</p><div class="btns"><button class="btn sm" data-act="write-mk" data-id="' + m.id + '">寫我的版本</button></div>';
       else if (!his) b += '<p class="sub">你寫好了，等 ' + esc(NAME[other(ME)]) + ' 也寫完就會打開。</p>';
-      else b += both() + '<label for="agree' + m.id + '">我們說好下次這樣做</label><input type="text" id="agree' + m.id + '" placeholder="例如：先講感受，再講事情"><div class="btns"><button class="btn sm" data-act="makeup" data-id="' + m.id + '">和好了</button></div>';
+      else b += both() + '<label for="agree' + m.id + '">我們說好下次這樣做</label><input type="text" id="agree' + m.id + '" placeholder="例如：先講感受，再講事情"><div class="btns"><button class="btn" style="flex:1" data-act="mk-photo" data-id="' + m.id + '">' + svg('photo') + '拍張合照，和好了</button></div><button class="link mkskip" data-act="makeup" data-id="' + m.id + '">先和好，合照之後再補</button>';
       return b + '</div>';
     }).join('');
     const photos = all('photo').sort(byNewest);
-    h += '<h2><span class="hd">' + chip('photo', CAT.us) + '合照</span><button class="btn sm soft" data-act="photo">' + svg('plus') + '加一張</button></h2>' + (photos.length ? '<div class="photos">' + photos.map(p => '<figure data-act="view-photo" data-id="' + p.id + '">' + (p.src ? '<img src="' + esc(p.src) + '" alt="">' : '<img data-path="' + esc(p.path) + '" alt="">') + '<figcaption>' + esc(p.cap) + '</figcaption></figure>').join('') + '</div>' : '<div class="empty">' + empty('photo', CAT.us) + '把第一張合照放進來吧</div>');
+    const oldP = photos.filter(p => !p.mk || !one(p.mk));
+    if (oldP.length) h += '<p class="hint old">之前的合照</p><div class="photos">' + oldP.map(p => '<figure data-act="view-photo" data-id="' + p.id + '">' + pimg(p) + '<figcaption>' + esc(p.cap) + '</figcaption></figure>').join('') + '</div>';
     const hist = all('hist').sort(byNewest).slice(0, 5);
     h += '<h2><span class="hd">' + chip('clock', 'var(--mut)') + '最近動態</span><button class="btn sm ghost" data-act="history">全部</button></h2><div class="panel" style="padding:4px 20px">' + (hist.map(histRow).join('') || '<div class="empty" style="background:none">還沒有動態</div>') + '</div>';
     return h;
   }
 };
 function greet() { const h = new Date().getHours(); return h < 5 ? '夜深了' : h < 11 ? '早安' : h < 14 ? '午安' : h < 18 ? '下午好' : '晚上好'; }
+let MKP = null;
+const mkPhoto = id => all('photo').filter(p => p.mk === id).sort(byNewest)[0];
+const pimg = p => p.src ? '<img src="' + esc(p.src) + '" alt="">' : '<img data-path="' + esc(p.path) + '" alt="">';
 const TABS = ['today', 'home', 'cards', 'us'], TITLE = { today: '今天', home: '家務', cards: '集點', us: '我們' };
 let lastTab = 'today';
 function render() {
@@ -373,7 +378,7 @@ function render() {
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
   checkEnjoy();
-  if (!LS.get('swiped', 0)) { const r = main.querySelector('.swipe .row'); if (r) setTimeout(() => r.classList.add('nudge'), 600); }
+  if (!LS.get('swiped', 0) && !LS.get('nudged', 0)) { const r = main.querySelector('.swipe .row'); if (r) { LS.set('nudged', 1); setTimeout(() => r.classList.add('nudge'), 600); } }
 }
 const URLS = new Map();
 async function fillPhotos() {
@@ -743,7 +748,7 @@ const A = {
   rvq(e) { $('rv-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
   unstamp(e) { const c = one(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = [...(c.stamps || [])]; if (!st[i] || st[i].by !== ME) return; const [rm] = st.splice(i, 1), rv = ($('rv-why') && $('rv-why').value.trim()) || ''; c.stamps = st; put('card', c); close(); const hid = log('star', '撤銷一枚章：' + rm.why + (rv ? '（' + rv + '）' : ''), 'stamp'); if (c.owner !== ME) ping(NAME[ME] + ' 撤銷了一枚章', rm.why + (rv ? '，原因：' + rv : '')); toast('已撤銷這枚章', () => { const c2 = one(c.id); if (!c2) return; const s2 = [...(c2.stamps || [])]; s2.splice(Math.min(i, s2.length), 0, rm); c2.stamps = s2; put('card', c2); del(hid); }); haptic(); },
   stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; i.value = Math.min(mx, Math.max(mn, (+i.value || 0) + +e.dataset.d)); haptic(); },
-  sheet() { sheet('<h3>新增</h3><div class="acts c3">' + [['new-note', 'note', CAT.note, '便利貼', ''], ['thanks', 'heart', CAT.stamp, '感謝章', ''], ['new-item', 'house', CAT.chore, '家務', ''], ['photo', 'photo', CAT.us, '合照', ''], ['new-mk', 'talk', CAT.talk, '和好紀錄', ''], ['edit-card', 'star', CAT.stamp, '集點卡', '']].map(a => '<button class="act" data-act="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
+  sheet() { sheet('<h3>新增</h3><div class="acts c3">' + [['new-note', 'note', CAT.note, '便利貼', ''], ['thanks', 'heart', CAT.stamp, '感謝章', ''], ['new-item', 'house', CAT.chore, '家務', ''], ['new-mk', 'talk', CAT.talk, '和好紀錄', ''], ['edit-card', 'star', CAT.stamp, '集點卡', '']].map(a => '<button class="act" data-act="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
   claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, next: T0() })); toast('認領了：' + c.t, () => unsnap(s0)); haptic(); },
   restock(e) {
@@ -842,25 +847,29 @@ const A = {
     const hid = log('heart', '送 ' + NAME[other(ME)] + ' 一枚感謝章', 'stamp'); ping(NAME[ME] + ' 送你一枚感謝章', t);
     setTimeout(() => toast('感謝章蓋好了', () => { if (c) { const c2 = one(c.id); if (c2) { c2.stamps = (c2.stamps || []).filter(x => x.id !== sid); put('card', c2); } } del(nid); del(hid); }), 1300);
   },
-  photo() { $('file').click(); },
+  photo() { MKP = null; $('file').click(); },
+  'mk-photo'(e) { const m = one(e.dataset.id); if (!m) return; const a = $('agree' + m.id); MKP = { id: m.id, agree: a ? a.value.trim() : '' }; if (a) a.blur(); $('file').click(); },
   'av-pre'(e) { haptic(); setAvatar({ preset: +e.dataset.i }); },
   'av-none'() { setAvatar({}); },
   'av-up'() { $('afile').click(); },
   'view-photo'(e) { const p = one(e.dataset.id); if (!p) return; const src = p.src || URLS.get(p.path) || ''; sheet('<div class="viewer"><img src="' + esc(src) + '" alt=""></div><h3 style="margin-top:14px">' + esc(p.cap) + '</h3><p class="sub" style="margin-top:-8px">' + esc(NAME[p.by] || '') + ' · ' + ago(p.day) + '</p><div class="btns"><button class="btn ghost danger" style="flex:1" data-act="del-photo" data-id="' + p.id + '">刪除這張</button></div>'); },
   'del-photo'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.textContent = '再按一次確定刪除'; return; } const p = one(e.dataset.id); if (ONLINE && p && p.path) sb.storage.from('photos').remove([p.path]); del(e.dataset.id); close(); toast('已刪除'); },
   async 'save-photo'() {
-    const blob = PENDING; if (!blob) return; const cap = $('pc').value.trim() || '今天'; const btn = document.querySelector('[data-act="save-photo"]'); btn.disabled = true; btn.textContent = '上傳中…';
+    const blob = PENDING; if (!blob) return; const mk = MKP && one(MKP.id) ? MKP : null, mm = mk && one(mk.id); const cap = mk ? mm.title : ($('pc').value.trim() || '今天'); const btn = document.querySelector('[data-act="save-photo"]'); btn.disabled = true; btn.textContent = '上傳中…';
     try {
-      if (ONLINE) { const path = HOME.id + '/' + uuid() + '.jpg'; const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; await put('photo', { path, cap, by: ME, day: T0(), at: nowIso() }); }
-      else { const src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); await put('photo', { src, cap, by: ME, day: T0(), at: nowIso() }); }
-      log('photo', '加了一張合照', 'photo'); ping(NAME[ME] + ' 加了一張合照', cap); close(); tab = 'us'; render(); toast('加到合照了');
+      if (ONLINE) { const path = HOME.id + '/' + uuid() + '.jpg'; const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; await put('photo', Object.assign({ path, cap, by: ME, day: T0(), at: nowIso() }, mk ? { mk: mk.id } : {})); }
+      else { const src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); await put('photo', Object.assign({ src, cap, by: ME, day: T0(), at: nowIso() }, mk ? { mk: mk.id } : {})); }
+      MKP = null; close(); tab = 'us';
+      if (mk && !mm.done) await A._mk(mm, mk.agree); else { log('photo', mk ? '補了和好合照：' + cap : '加了一張合照', 'photo'); ping(NAME[ME] + (mk ? ' 補了和好合照' : ' 加了一張合照'), cap); toast(mk ? '合照存進紀錄了' : '加到合照了'); }
+      render();
     } catch (err) { btn.disabled = false; btn.textContent = '再試一次'; toast('上傳失敗，請再試一次'); }
   },
   'new-mk'() { sheet('<h3>和好紀錄</h3><p class="sub" style="margin-top:-6px">不是記誰對誰錯。冷靜之後各自寫下來，兩個人都寫完才會互相看到。</p><label for="mt">這次是什麼事</label><input type="text" id="mt" placeholder="例如：週末要不要回家"><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf" placeholder="例如：覺得被忽略"><div class="btns"><button class="btn" style="flex:1" data-act="save-mk">送出我的版本</button></div>'); },
   'save-mk'() { const t = $('mt').value.trim(), w = $('mw').value.trim(); if (!t || !w) { toast('寫一下是什麼事和發生什麼'); return; } const m = { title: t, d: null, b: null, agree: '', done: false, day: T0(), at: nowIso() }; m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; put('makeup', m); ping(NAME[ME] + ' 寫了和好紀錄', '寫下你這邊的版本，就能一起看'); close(); tab = 'us'; render(); toast('已送出，等 ' + NAME[other(ME)] + ' 也寫完'); },
   'write-mk'(e) { const m = one(e.dataset.id); sheet('<h3>' + esc(m.title) + '</h3><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf"><div class="btns"><button class="btn" style="flex:1" data-act="save-mk2" data-id="' + m.id + '">送出我的版本</button></div>'); },
   'save-mk2'(e) { const m = one(e.dataset.id), w = $('mw').value.trim(); if (!w) { toast('寫一下發生什麼'); return; } m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; put('makeup', m); ping(NAME[ME] + ' 也寫好和好紀錄了', '可以一起看了'); close(); toast(m[other(ME)] ? '兩個人都寫好了，可以一起看' : '已送出'); },
-  async makeup(e) { const m = one(e.dataset.id); m.agree = $('agree' + m.id).value.trim() || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '我們一起'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
+  async makeup(e) { const m = one(e.dataset.id), a = $('agree' + m.id), v = a ? a.value.trim() : ''; if (a) a.blur(); await A._mk(m, v); render(); },
+  async _mk(m, agree) { m.agree = agree || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '我們一起'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
   'save-set'() { saveSet(); },
   async push() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { sheet('<h3>先加到主畫面</h3><p>iPhone 要先把 DuoNest 加到主畫面才能收通知：</p><ol style="line-height:2;padding-left:20px"><li>用 Safari 打開這個網址</li><li>按下方的「分享」按鈕</li><li>選「加入主畫面」</li><li>從主畫面打開 DuoNest，再回到這裡開啟通知</li></ol><p class="sub">需要 iOS 16.4 以上。</p>'); return; }
@@ -921,24 +930,35 @@ async function shrink(file, max) {
 
 /* ---------- events ---------- */
 let swp = null, justSwiped = 0, openRow = null, lp = null, lpFired = false, lastScroll = 0;
-addEventListener('scroll', () => { lastScroll = Date.now(); }, { passive: true, capture: true });
+let lastY = 0;
+addEventListener('scroll', e => { if (e.target === document) { if (scrollY === lastY) return; lastY = scrollY; } lastScroll = Date.now(); }, { passive: true, capture: true });
 const lactW = r => { const l = r.parentElement.querySelector('.lact'); return l ? l.offsetWidth : 0; };
 function closeRow(r) { r = r || openRow; if (!r) return; r.style.setProperty('--dx', '0px'); r.classList.remove('open', 'arm'); const w = r.parentElement; setTimeout(() => { if (!r.classList.contains('open') && !r.classList.contains('dragging')) w.classList.remove('swon', 'l'); }, 240); if (openRow === r) openRow = null; }
 function lpCancel() { if (lp) { clearTimeout(lp.t); lp = null; } }
 /* rows: swipe right = main action, swipe left = reveal more actions, long press = menu.
    Touches that start at the screen edge are left alone so the system back gesture keeps working. */
 main.addEventListener('pointerdown', e => {
+  if (swp || e.isPrimary === false) return;
   const r = e.target.closest('.row[data-swipe]'); if (openRow && openRow !== r) closeRow();
-  if (!r || e.target.closest('button') || e.clientX < 22 || e.clientX > innerWidth - 22) return;
-  swp = { r, x: e.clientX, y: e.clientY, dx: 0, on: false, base: r.classList.contains('open') ? -lactW(r) : 0 };
+  if (!r || e.target.closest('button') || e.clientX < 22 || e.clientX > innerWidth - 22 || Date.now() - lastScroll < 320) return;
+  swp = { r, id: e.pointerId, x: e.clientX, y: e.clientY, sy: scrollY, dx: 0, dir: 0, on: false, base: r.classList.contains('open') ? -lactW(r) : 0 };
 });
 main.addEventListener('pointermove', e => {
-  if (!swp) return; const dx = e.clientX - swp.x, dy = e.clientY - swp.y, r = swp.r;
-  if (!swp.on) { if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 0.6) { swp = null; return; } if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy) * 2.5 && Date.now() - lastScroll > 200) { swp.on = true; swp.x = e.clientX; lpCancel(); try { r.setPointerCapture(e.pointerId); } catch (_) {} r.classList.add('dragging'); r.parentElement.classList.add('swon'); } }
-  if (swp && swp.on) { const W = lactW(r); let v = swp.base + (e.clientX - swp.x); v = Math.min(r.dataset.nor ? 0 : r.offsetWidth, v); if (v < -W) v = -W + (v + W) * 0.3; swp.dx = v; r.parentElement.classList.toggle('l', v < 0); r.style.setProperty('--dx', v + 'px'); const arm = v > r.offsetWidth * 0.45; if (arm !== r.classList.contains('arm')) { r.classList.toggle('arm', arm); if (arm) haptic(); } }
+  if (!swp || e.pointerId !== swp.id) return; const dx = e.clientX - swp.x, dy = e.clientY - swp.y, r = swp.r;
+  if (!swp.on) {
+    if ((Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx) * 0.6) || scrollY !== swp.sy || Date.now() - lastScroll < 320 || !r.isConnected) { swp = null; return; }
+    if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy) * 2.5) {
+      const bx = r.parentElement.getBoundingClientRect(), hit = document.elementFromPoint(swp.x, swp.y), hr = hit && hit.closest('.swipe');
+      if (swp.y < bx.top || swp.y > bx.bottom || (hr && hr !== r.parentElement)) { swp = null; return; }
+      main.querySelectorAll('.swipe.swon').forEach(w => { if (w !== r.parentElement) { const o = w.querySelector('.row'); if (o) { o.classList.remove('dragging', 'open', 'arm'); o.style.setProperty('--dx', '0px'); } w.classList.remove('swon', 'l'); } });
+      if (openRow && openRow !== r) openRow = null;
+      swp.on = true; swp.dir = swp.base ? 0 : (dx > 0 ? 1 : -1); swp.x = e.clientX; lpCancel(); try { r.setPointerCapture(e.pointerId); } catch (_) {} r.classList.add('dragging'); r.parentElement.classList.add('swon');
+    }
+  }
+  if (swp && swp.on) { const W = lactW(r); let v = swp.base + (e.clientX - swp.x); if (swp.dir > 0) v = Math.max(0, v); if (swp.dir < 0) v = Math.min(0, v); v = Math.min(r.dataset.nor ? 0 : r.offsetWidth, v); if (v < -W) v = -W + (v + W) * 0.3; swp.dx = v; r.parentElement.classList.toggle('l', v < 0); r.style.setProperty('--dx', v + 'px'); const arm = v > r.offsetWidth * 0.45; if (arm !== r.classList.contains('arm')) { r.classList.toggle('arm', arm); if (arm) haptic(); } }
 });
-function swipeEnd() {
-  if (!swp) return; const { r, dx, on } = swp; swp = null; if (!on) return; justSwiped = Date.now(); r.classList.remove('dragging'); const W = lactW(r), w = r.parentElement, id = r.dataset.swipe, k = r.dataset.kind;
+function swipeEnd(e) {
+  if (!swp || (e && e.pointerId !== swp.id)) return; const { r, dx, on } = swp; swp = null; if (!on || !r.isConnected) return; justSwiped = Date.now(); r.classList.remove('dragging'); const W = lactW(r), w = r.parentElement, id = r.dataset.swipe, k = r.dataset.kind;
   if (dx > r.offsetWidth * 0.45) {
     LS.set('swiped', 1);
     if (k === 'chore') { w.classList.add('go'); r.style.setProperty('--dx', r.offsetWidth + 'px'); w.style.maxHeight = w.offsetHeight + 'px'; setTimeout(() => w.classList.add('gone'), 120); setTimeout(() => completeChore(id), 380); }
@@ -946,7 +966,7 @@ function swipeEnd() {
   } else if (dx < -W * 0.55) { r.style.setProperty('--dx', -W + 'px'); r.classList.remove('arm'); r.classList.add('open'); openRow = r; haptic(); }
   else closeRow(r);
 }
-main.addEventListener('pointerup', swipeEnd); main.addEventListener('pointercancel', swipeEnd);
+addEventListener('pointerup', swipeEnd, true); addEventListener('pointercancel', swipeEnd, true);
 /* long press (or right click) on a row, note or stamp card opens its menu */
 function lpOpen(el) { lpFired = true; if (swp && swp.on) return; swp = null; closeRow(); haptic(); sfx('open'); const [k, id] = el.dataset.lp.split(':'); longPress(k, id); }
 document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); const el = e.target.closest('[data-lp]'); if (!el || e.target.closest('button')) return; lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; lpOpen(el); }, 480) }; }, true);
@@ -972,6 +992,8 @@ $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { PENDING = await shrink(f, ONLINE ? 1600 : 900); } catch (_) { toast('這張照片打不開'); return; }
   const url = URL.createObjectURL(PENDING);
+  const mk = MKP && one(MKP.id);
+  if (mk) { sheet('<h3>和好合照</h3><img class="preview" src="' + url + '" alt=""><p class="sub" style="margin-top:12px">這張會存進「' + esc(mk.title) + '」的紀錄裡。</p><div class="btns"><button class="btn" style="flex:1" data-act="save-photo">' + (mk.done ? '存進紀錄' : '存下來，和好了') + '</button></div>'); return; }
   sheet('<h3>加一張合照</h3><img class="preview" src="' + url + '" alt=""><label for="pc">寫一句話</label><input type="text" id="pc" maxlength="24" placeholder="例如：第一次一起煮火鍋"><div class="btns"><button class="btn" style="flex:1" data-act="save-photo">存到合照</button></div>');
 });
 

@@ -844,3 +844,27 @@ nav button{font-size:11px}
 .sticky .top>*{white-space:nowrap;flex:none}
 nav button{font-size:var(--t-label)}
 :root{--t-label:11px}
+
+/* v27: corners on one rule – the bigger the surface, the bigger the corner, always about a third of an icon chip's side
+   pill  every button, chip, switch, segmented control, toast and the dock
+   28    sheets
+   22    every card, row and panel on a page
+   14    things inside a card (fields, inner blocks, photos) and 40px icon chips
+   10    28px icon chips and tiny tags */
+:root{--r-xs:10px;--r-s:14px;--r-m:22px;--r-l:28px;--r-p:99px}
+.btn,.btn.sm,.btns.stick .btn,.btn.add,.btn.thx,.seg,.seg button,.stp,.toast,nav,nav button,.x,.who,.who button,.tg,.chips button{border-radius:var(--r-p)}
+.row,.tile,.panel,.sc,.mk,.req,.act,.empty,.group,.invite,.sum,.fgrid .sum,.pick,.code,.note,.menu,.sk,.sk.t,.swipe,.swipe .under,.avgrid button,.empty .mascot{border-radius:var(--r-m)}
+.sheet{border-radius:var(--r-l) var(--r-l) 0 0}
+input[type=text],input[type=number],input[type=email],input[type=password],textarea,select,.set select,.set input[type=time],.mk .half div,.mk .agree,.photos figure,.preview,.viewer img,.sc .next.ready,.sc .next.done,.ic,.cal,.empty .eic,.icpick button,.mkp{border-radius:var(--r-s)}
+.tile .ic,.act .ic,.hist .ic{border-radius:12px}
+h2 .hd .ic,.empty.sm .eic,.cb{border-radius:var(--r-xs)}
+.ob .big-ic{border-radius:var(--r-m)}
+.stp input[type=number],.inline .stp input[type=number]{border-radius:0}
+.btn{padding:0 22px}.btn.sm{padding:0 14px}
+
+/* v27: the photo taken when making up lives on its record */
+.mkp{margin:14px 0 0;aspect-ratio:4/3;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.mkp img{width:100%;height:100%;object-fit:cover;display:block}
+.mk .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mkskip{display:block;margin:10px auto 0;font-size:var(--t-meta);color:var(--mut);min-height:32px}
+.hint.old{text-align:left;margin:18px 0 8px}
