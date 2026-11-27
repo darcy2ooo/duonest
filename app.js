@@ -76,6 +76,7 @@ const P = {
   house: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', wifi: '<path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M9 16a4.5 4.5 0 016 0"/><circle cx="12" cy="19" r=".8"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', card: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>',
   swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>', heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
   photo: '<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-2h4l2 2"/>', talk: '<path d="M4 5h11v8H8l-4 3z"/><path d="M15 9h5v8l-3-2h-6v-2"/>',
   gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-1-3-5-5-6-3s3 3 6 3zM12 9c1-3 5-5 6-3s-3 3-6 3z"/>', check: '<path d="M5 12l5 5 9-10"/>',
@@ -507,7 +508,7 @@ function openSettingsNow() {
 /* ---------- onboarding ---------- */
 const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false], ['洗碗', { type: 'daily' }, 'd', false], ['鏟貓砂', { type: 'daily' }, 'd', false], ['洗衣服', { type: 'interval', n: 3 }, 'b', false], ['晾衣服', { type: 'interval', n: 3 }, 'd', false], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false], ['換床單', { type: 'interval', n: 14 }, 'd', false], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true], ['整理冰箱', { type: 'interval', n: 30 }, null, true], ['擦窗戶', { type: 'interval', n: 60 }, null, true], ['吸地板', { type: 'interval', n: 2 }, null, false], ['洗瓶子', { type: 'daily' }, null, false], ['換煙杯', { type: 'interval', n: 2 }, null, false]];
 const TPL_S = [['貓砂', '貓咪', 14], ['飲水機濾芯', '貓咪', 30], ['貓罐頭', '貓咪', 10], ['衛生紙', '日用品', 21], ['洗碗精', '日用品', 45], ['濾水壺濾心', '日用品', 60], ['洗衣精', '日用品', 40]];
-const OB = { step: 0, path: 'create', c: TPL_C.map(t => ({ on: t[0] !== '擦窗戶', own: t[2] })), s: TPL_S.map((t, i) => ({ on: i < 6 })), err: '', busy: false, home: '' };
+const OB = { step: 0, path: 'create', c: TPL_C.map(t => ({ on: t[0] !== '擦窗戶', own: t[2] })), s: TPL_S.map((t, i) => ({ on: i < 6 })), err: '', busy: false, home: '', cc: [], sc: [] };
 const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家事、週末的大掃除、貓咪和日用品補貨、每月的固定支出，都放在同一個地方，時間到了會提醒。'], ['star', 'var(--pink)', '幫忙會被看見', '做了對方負責的家事，往右一滑就完成，App 會自動請對方幫你蓋章。集滿就能換你們自己訂的獎品。'], ['heart', 'var(--peri)', '說不出口的，貼一張', '便利貼、感謝章、和好紀錄和合照，讓平常的小心意有地方放。']];
 // steps: 0-2 intro, 3 choose, create: 4 names, 5 chores, 6 supplies, 7 code ; join: 10 code entry
 function ob() {
@@ -515,8 +516,18 @@ function ob() {
   if (s < 3) { const it = INTRO[s]; body = '<div class="intro"><span class="ic big-ic" style="--c:' + it[1] + '">' + svg(it[0]) + '</span><h2>' + it[2] + '</h2><p>' + it[3] + '</p></div>'; }
   else if (s === 3) { body = '<div class="intro"><h2>開始使用</h2><p>一個人建立「我們的家」，另一個人用配對碼加入。</p><div class="choice" style="margin-top:24px"><button class="act" data-act="ob-path" data-k="create">' + chip('house', 'var(--or)') + '<b>建立我們的家</b><span>第一次使用，由我來設定</span></button><button class="act" data-act="ob-path" data-k="join">' + chip('key', 'var(--peri)') + '<b>我有配對碼</b><span>對方已經建好了，我要加入</span></button></div><button class="link" style="margin-top:18px" data-act="ob-path" data-k="login">已經綁定過 Email？登入</button></div>'; next = ''; }
   else if (s === 4) body = '<div class="step-h">幫小窩取個名字</div><p class="step-p">之後都可以在設定裡改。印章上會蓋名字的第一個字。</p><label for="o0">小窩名稱</label><input type="text" id="o0" maxlength="14" value="' + esc(OB.home) + '" placeholder="例如：我們的小窩"><label for="o1">我的名字</label><input type="text" id="o1" maxlength="12" value="' + esc(NAME.d) + '" placeholder="例如：Darcy"><label for="o2">對方的名字</label><input type="text" id="o2" maxlength="12" value="' + esc(NAME.b) + '" placeholder="例如：Brian"><div class="err">' + esc(OB.err) + '</div>';
-  else if (s === 5) body = '<div class="step-h">你們家有哪些家事？</div><p class="step-p">勾選要放進來的，點名字可以換負責的人。頻率之後都能改。</p>' + TPL_C.map((t, i) => { const [k, c] = look(t[0], 'house', 'var(--or)'), x = OB.c[i]; return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + esc(freqTxt(t[1])) + (t[3] ? ' · 大掃除' : '') + '</span></div><input type="checkbox" class="cb" data-obc="' + i + '"' + (x.on ? ' checked' : '') + ' aria-label="' + t[0] + '">' + whoSeg('ob' + i, x.own, true) + '</div>'; }).join('');
-  else if (s === 6) { body = '<div class="step-h">要提醒哪些補貨？</div><p class="step-p">先抓大概的天數，按幾次「已補貨」之後會自動學你們的速度。</p>' + TPL_S.map((t, i) => { const [k, c] = look(t[0], 'box', t[1] === '貓咪' ? 'var(--amber)' : 'var(--lilac)'); return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + t[1] + ' · 每 ' + t[2] + ' 天</span></div><input type="checkbox" class="cb" data-obs="' + i + '"' + (OB.s[i].on ? ' checked' : '') + ' aria-label="' + t[0] + '"></div>'; }).join('') + '<div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '建立中…' : '建立小窩'; }
+  else if (s === 5) {
+    const tile = (t, idx, on, ic, kind) => '<button class="tg' + (on ? ' on' : '') + '" data-act="ob-tg" data-k="' + kind + '" data-i="' + idx + '">' + svg(ic) + '<span>' + esc(t) + '</span></button>';
+    const G = [['日常', t => !t[3] && (t[1].type === 'daily')], ['每週幾次', t => !t[3] && t[1].type !== 'daily' && !(t[1].type === 'interval' && t[1].n > 7)], ['定期大掃除', t => t[3] || (t[1].type === 'interval' && t[1].n > 7)]];
+    body = '<div class="step-h">你們家有哪些家事？</div><p class="step-p">點選要放進來的。誰做、多久一次，之後在家務頁再調。</p>' +
+      G.map(([g, f]) => '<div class="tglabel">' + g + '</div><div class="tgs">' + TPL_C.map((t, idx) => f(t) ? tile(t[0], idx, OB.c[idx].on, look(t[0], 'house', '')[0], 'c') : '').join('') + '</div>').join('') +
+      '<div class="tglabel">自己加的</div><div class="tgs">' + OB.cc.map((t, idx) => tile(t.t, idx, t.on, look(t.t, 'house', '')[0], 'cc')).join('') + '</div>' +
+      '<div class="addrow"><input type="text" id="obadd" maxlength="16" placeholder="例如：澆花、餵魚"><button class="btn soft" data-act="ob-add" data-k="c">' + svg('plus') + '加入</button></div>';
+  }
+  else if (s === 6) { body = '<div class="step-h">要提醒哪些補貨？</div><p class="step-p">先抓大概的天數，之後會自動學你們的速度。</p>' +
+      [['貓咪', 'cat'], ['日用品', 'box']].map(([g, ic]) => '<div class="tglabel">' + g + '</div><div class="tgs">' + TPL_S.map((t, idx) => t[1] === g ? '<button class="tg sup' + (OB.s[idx].on ? ' on' : '') + '" data-act="ob-tg" data-k="s" data-i="' + idx + '">' + svg(look(t[0], ic, '')[0]) + '<span>' + esc(t[0]) + '</span></button>' : '').join('') + '</div>').join('') +
+      '<div class="tglabel">自己加的</div><div class="tgs">' + OB.sc.map((t, idx) => '<button class="tg sup' + (t.on ? ' on' : '') + '" data-act="ob-tg" data-k="sc" data-i="' + idx + '">' + svg(look(t.t, 'box', '')[0]) + '<span>' + esc(t.t) + '</span></button>').join('') + '</div>' +
+      '<div class="addrow"><input type="text" id="obadd" maxlength="16" placeholder="例如：洗衣球、咖啡豆"><button class="btn soft" data-act="ob-add" data-k="s">' + svg('plus') + '加入</button></div><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '建立中…' : '建立小窩'; }
   else if (s === 7) { body = '<div class="intro"><span class="ic big-ic" style="--c:var(--lime)">' + svg('users') + '</span><h2>邀請 ' + esc(NAME.b) + ' 加入</h2>' + (settings().homeName ? '<p style="margin-bottom:10px">小窩：' + esc(settings().homeName) + '</p>' : '') + (ONLINE ? '<p>請 ' + esc(NAME.b) + ' 用 iPhone 的 Safari 打開同一個網址，選「我有配對碼」，輸入：</p><div class="code">' + esc(HOME.code) + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="invite">' + svg('share').replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:6px"') + '傳給 ' + esc(NAME.b) + '</button></div>' : '<p>目前是示範模式，資料只存在這支手機。接上雲端之後，這裡會顯示 6 位數配對碼。</p>') + '<p style="margin-top:18px;font-size:14px">小提示：在 Safari 按「分享 → 加入主畫面」，就能像 App 一樣打開並收到通知。</p></div>'; next = '開始使用'; }
   else if (s === 11) { body = '<div class="step-h">登入</div><p class="step-p">用綁定過的 Email 和密碼，回到原本的小窩。</p><label for="l1">Email</label><input type="email" id="l1" autocomplete="username" inputmode="email" placeholder="you@example.com"><label for="l2">密碼</label><input type="password" id="l2" autocomplete="current-password" placeholder="至少 6 個字"><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '登入中…' : '登入'; dots = false; }
   else if (s === 10) { body = '<div class="step-h">輸入配對碼</div><p class="step-p">請對方在設定裡看配對碼，或看他傳給你的訊息。</p><label for="j1">配對碼</label><input type="text" id="j1" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位數字" style="font-size:22px;letter-spacing:.2em;text-align:center"><label for="j2">我的名字</label><input type="text" id="j2" maxlength="12" placeholder="例如：Brian"><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '加入中…' : '加入'; dots = false; }
@@ -526,8 +537,6 @@ function ob() {
 }
 function obSave() {
   if (OB.step === 4) { OB.home = $('o0').value.trim(); NAME.d = $('o1').value.trim(); NAME.b = $('o2').value.trim(); }
-  if (OB.step === 5) document.querySelectorAll('[data-obc]').forEach(e => OB.c[+e.dataset.obc].on = e.checked);
-  if (OB.step === 6) document.querySelectorAll('[data-obs]').forEach(e => OB.s[+e.dataset.obs].on = e.checked);
 }
 async function ensureAuth() {
   const { data: { session } } = await sb.auth.getSession();
@@ -547,7 +556,9 @@ async function obCreate() {
     } else { HOME = { id: 'local', code: '------' }; ME = 'd'; LS.set('home', HOME); LS.set('names', NAME); }
     const t0 = T0();
     await put('settings', { homeName: OB.home || '我們的小窩', digest: '20:00', bill: 3, partnerName: NAME.b, prefs: {} });
-    for (let i = 0; i < TPL_C.length; i++) { const t = TPL_C[i], x = OB.c[i]; if (!x.on) continue; await put('chore', { t: t[0], f: JSON.parse(JSON.stringify(t[1])), owner: x.own, rot: false, big: t[3], next: t[1].type === 'daily' ? t0 : nextDate(t[1], t0, false), by: 'd' }); }
+    for (let i = 0; i < TPL_C.length; i++) { const t = TPL_C[i], x = OB.c[i]; if (!x.on) continue; await put('chore', { t: t[0], f: JSON.parse(JSON.stringify(t[1])), owner: null, rot: false, big: t[3], next: t[1].type === 'daily' ? t0 : nextDate(t[1], t0, false), by: 'd' }); }
+    for (const x of OB.cc) if (x.on) await put('chore', { t: x.t, f: { type: 'weekly', days: [6] }, owner: null, rot: false, big: false, next: nextDate({ type: 'weekly', days: [6] }, t0, true), by: 'd' });
+    for (const x of OB.sc) if (x.on) await put('supply', { t: x.t, g: '日用品', every: 30, lastAt: t0, dates: [], auto: true });
     for (let i = 0; i < TPL_S.length; i++) { const t = TPL_S[i]; if (!OB.s[i].on) continue; await put('supply', { t: t[0], g: t[1], every: t[2], lastAt: t0, dates: [], auto: true }); }
     const CARDS = [['家事幫手卡', 'd', 'var(--or)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--peri)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--sky)', [[10, '一封手寫信']]], ['我們一起', 'us', 'var(--lime)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
     for (const c of CARDS) await put('card', { t: c[0], owner: c[1], c: c[2], tiers: c[3].map(([n, r]) => ({ n, r, got: false })), stamps: [] });
@@ -670,6 +681,8 @@ const A = {
   async 'acct-out'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.querySelector('span').textContent = '再按一次登出'; return; } await sb.auth.signOut(); LS.set('home', null); LS.set('ents', []); location.reload(); },
   who(e) { const g = e.closest('[data-who]'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); const k = g.dataset.who; if (k.startsWith('ob')) OB.c[+k.slice(2)].own = e.dataset.k || null; haptic(); },
   tpl(e) { const t = TPL_C.find(x => x[0] === e.dataset.k); if (!t) return; $('in').value = t[0]; F = JSON.parse(JSON.stringify(t[1])); $('freq').innerHTML = freqUI(); document.querySelectorAll('[data-who="iw"] button').forEach(b => b.classList.toggle('on', b.dataset.k === (t[2] || ''))); $('ibig').checked = !!t[3]; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
+  'ob-tg'(e) { const k = e.dataset.k, i = +e.dataset.i, L = k === 'c' ? OB.c : k === 's' ? OB.s : k === 'cc' ? OB.cc : OB.sc; L[i].on = !L[i].on; e.classList.toggle('on', L[i].on); haptic(); },
+  'ob-add'(e) { const v = $('obadd').value.trim(); if (!v) { $('obadd').focus(); return; } const L = e.dataset.k === 'c' ? OB.cc : OB.sc; if (!L.some(x => x.t === v)) L.push({ t: v, on: true }); sfx('pop'); ob(); setTimeout(() => $('obadd') && $('obadd').focus(), 50); },
   slot(e) { const c = one(e.dataset.id); if (!c) return; stampSheet(c, c.owner === ME && !c.self ? 'ask' : 'give'); },
   'ask-stamp'(e) { const c = one(e.dataset.id), why = $('sw-why').value.trim(); if (!why) { toast('寫一下為什麼值得一枚章'); return; } put('req', { type: 'stamp', from: ME, to: other(ME), card: c.id, text: why }); ping(NAME[ME] + ' 想要一枚章', why); close(); haptic(); toast('已送出，等 ' + NAME[other(ME)] + ' 幫你蓋'); },
   sq(e) { $('sw-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
@@ -900,3 +913,4 @@ boot();
 setInterval(() => { if (HOME) soon(); }, 60000);
 setInterval(async () => { if (ONLINE && HOME && !JOINED && document.visibilityState === 'visible') { await loadMembers(); if (JOINED) { await loadEnts(); soon(); toast(NAME.b + ' 加入了'); } } }, 8000);
 })();
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'obadd' && !e.isComposing) { e.preventDefault(); const b = document.querySelector('[data-act=ob-add]'); if (b) b.click(); } });
