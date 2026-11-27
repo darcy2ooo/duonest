@@ -431,3 +431,25 @@ h2 .hd .ic svg{width:16px;height:16px}
 .swipe{background:transparent}
 .swipe .under{background:var(--ok);border-radius:20px;opacity:0;transition:opacity .15s}
 .swipe:has(.dragging) .under,.swipe:has(.nudge) .under,.swipe.go .under{opacity:1}
+
+/* v14 */
+.empty .eic{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 10px;border-radius:16px;background:color-mix(in srgb,var(--c) 13%,var(--card))}
+.empty .eic svg{width:24px;height:24px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.av.pic{background:transparent!important}
+.pair{gap:0;padding:4px 8px 4px 4px}
+.pair .av{box-shadow:0 0 0 2px var(--card);border:0}
+.pair .av+.av{margin-left:-6px}
+/* stamp slots: the next slot is exactly the same size as the others */
+.grid .slot{width:100%;box-sizing:border-box;margin:0}
+.slot.next{-webkit-appearance:none;appearance:none;font:inherit;border-width:1.5px;border-style:solid}
+/* hold-to-stamp ring: face sits perfectly centred inside the ring */
+.stamp-btn{display:grid;place-items:center;padding:0;-webkit-appearance:none;appearance:none;box-sizing:border-box}
+.stamp-btn .face{width:calc(100% - 16px);height:calc(100% - 16px);box-sizing:border-box;line-height:1}
+input[type=email],input[type=password]{width:100%;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;min-height:46px;transition:border-color .15s,box-shadow .15s}
+input[type=email]:focus,input[type=password]:focus{outline:none;border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
+/* the chevron rule used to hit avatar svgs too (gray stroke + 4px shift = the cropped look) */
+.pair .av svg{width:100%;height:100%;margin:0;stroke:none;stroke-width:0}
+.pair .av svg g{stroke:none}
+.slot.next{position:relative}
+.slot.next .plus{position:absolute;inset:0;margin:auto;width:46%;height:46%}
+.av svg{width:100%!important;height:100%!important;margin:0!important;stroke:none!important;flex:none}

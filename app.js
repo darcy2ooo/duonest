@@ -45,20 +45,23 @@ function noise(a, t0, dur, vol, freq) {
 }
 function sfx(k) {
   if (!soundOn()) return; const a = ac(); if (!a) return; const t = a.currentTime + 0.005;
-  if (k === 'tap') tone(a, 880, t, 0.045, 'sine', 0.05, 660);
-  else if (k === 'tab') tone(a, 620, t, 0.06, 'triangle', 0.06, 760);
-  else if (k === 'open') { tone(a, 420, t, 0.12, 'sine', 0.06, 640); }
-  else if (k === 'toggle') tone(a, 1200, t, 0.035, 'square', 0.025);
-  else if (k === 'pop') { tone(a, 500, t, 0.09, 'sine', 0.09, 1100); }
-  else if (k === 'done') { tone(a, 784, t, 0.12, 'sine', 0.08); tone(a, 1175, t + 0.08, 0.2, 'sine', 0.08); }
-  else if (k === 'charge') tone(a, 220, t, 0.7, 'triangle', 0.05, 660);
-  else if (k === 'stamp') { tone(a, 150, t, 0.16, 'sine', 0.35, 60); noise(a, t, 0.09, 0.25, 1400); tone(a, 1046, t + 0.14, 0.12, 'sine', 0.06); tone(a, 1568, t + 0.22, 0.22, 'sine', 0.06); }
-  else if (k === 'reward') { [784, 988, 1175, 1568].forEach((f, i) => tone(a, f, t + i * 0.09, 0.22, 'sine', 0.07)); }
-  else if (k === 'send') tone(a, 520, t, 0.16, 'sine', 0.07, 1040);
-  else if (k === 'del') tone(a, 330, t, 0.14, 'triangle', 0.06, 180);
+  const V = 0.6; // overall quieter
+  if (k === 'tap') tone(a, 1320, t, 0.03, 'sine', 0.018 * V, 1760);
+  else if (k === 'tab') tone(a, 990, t, 0.05, 'sine', 0.03 * V, 1320);
+  else if (k === 'open') { tone(a, 660, t, 0.09, 'sine', 0.035 * V, 990); }
+  else if (k === 'toggle') { tone(a, 1568, t, 0.03, 'sine', 0.03 * V); tone(a, 2093, t + 0.035, 0.03, 'sine', 0.025 * V); }
+  else if (k === 'pop') tone(a, 520, t, 0.11, 'sine', 0.06 * V, 1400);
+  else if (k === 'done') { tone(a, 1047, t, 0.09, 'sine', 0.05 * V); tone(a, 1568, t + 0.07, 0.16, 'sine', 0.045 * V); }
+  else if (k === 'charge') tone(a, 330, t, 0.7, 'sine', 0.025 * V, 990);
+  else if (k === 'stamp') { tone(a, 240, t, 0.12, 'sine', 0.16 * V, 120); noise(a, t, 0.05, 0.05 * V, 700); [1319, 1760, 2093].forEach((f, i) => tone(a, f, t + 0.1 + i * 0.06, 0.12, 'sine', 0.035 * V)); }
+  else if (k === 'reward') { [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.08, 0.18, 'sine', 0.04 * V)); }
+  else if (k === 'send') tone(a, 700, t, 0.14, 'sine', 0.04 * V, 1600);
+  else if (k === 'del') tone(a, 600, t, 0.12, 'sine', 0.035 * V, 300);
 }
+// iOS only lets audio start inside a user gesture: unlock on every gesture until it runs
+function unlockAudio() { if (!soundOn()) return; const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
+['touchend', 'click', 'pointerup'].forEach(ev => addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 // unlock audio on the first touch (iOS needs a user gesture)
-addEventListener('pointerdown', () => { if (soundOn()) ac(); }, { once: true, capture: true });
 function haptic() { try { if (navigator.vibrate) { navigator.vibrate(12); return; } $('hap').click(); } catch (e) {} }
 
 /* ---------- icons ---------- */
@@ -112,21 +115,12 @@ const AVS = [
   '<circle cx="22" cy="37" r="10"/><circle cx="33" cy="26" r="12"/><circle cx="43" cy="36" r="10"/><rect x="13" y="34" width="39" height="15" rx="7.5"/>',
   '<rect x="11" y="17" width="42" height="32" rx="16"/>'];
 /* each mascot has its own simple face: eyes and mouth differ, all drawn with a few strokes */
-const INK = '#2b2d5c', st = 'fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
-const AVF = [
-  '<path d="M23.5 33q3-3.5 6 0M34.5 33q3-3.5 6 0" ' + st + '/><path d="M28.5 38.5q3.5 3 7 0" ' + st + '/>',
-  '<circle cx="26" cy="32" r="4.2" fill="#fff"/><circle cx="38" cy="32" r="4.2" fill="#fff"/><circle cx="26.6" cy="32.8" r="2.1" fill="' + INK + '"/><circle cx="38.6" cy="32.8" r="2.1" fill="' + INK + '"/><circle cx="32" cy="40" r="1.8" fill="' + INK + '"/>',
-  '<path d="M23 32.5h6M35 32.5h6" ' + st + '/><path d="M29.5 39q2.5 1.6 5 0" ' + st + '/>',
-  '<circle cx="27" cy="32" r="2.4" fill="' + INK + '"/><path d="M34.5 32.5q2.5-3 5 0" ' + st + '/><path d="M28 38q4 4 8 0" ' + st + '/>',
-  '<circle cx="26" cy="31" r="4.6" fill="#fff"/><circle cx="38" cy="31" r="4.6" fill="#fff"/><circle cx="26" cy="29.6" r="2.2" fill="' + INK + '"/><circle cx="38" cy="29.6" r="2.2" fill="' + INK + '"/><path d="M30 39.5h4" ' + st + '/>',
-  '<path d="M23 27.5l5 1.5M41 27.5l-5 1.5" ' + st + '/><circle cx="27" cy="33" r="2.3" fill="' + INK + '"/><circle cx="37" cy="33" r="2.3" fill="' + INK + '"/><path d="M29 40.5q3-2 6 0" ' + st + '/>',
-  '<circle cx="27.5" cy="35" r="1.9" fill="' + INK + '"/><circle cx="38.5" cy="35" r="1.9" fill="' + INK + '"/><ellipse cx="23" cy="39.5" rx="2.6" ry="1.5" fill="#ff6f8e" opacity=".45"/><ellipse cx="43" cy="39.5" rx="2.6" ry="1.5" fill="#ff6f8e" opacity=".45"/><path d="M31 39.5q2 1.6 4 0" ' + st + '/>',
-  '<path d="M23.5 34l2.75-3 2.75 3M35 34l2.75-3 2.75 3" ' + st + '/><path d="M28 37.5h8q0 4.5-4 4.5t-4-4.5z" fill="' + INK + '"/>'];
+const AVT = ['#ffe9db', '#ffe4ea', '#e6e8ff', '#dcefef', '#fdf0d3', '#efe4f8', '#e0ecfa', '#ecf4d8'];
 function avSvg(i) {
   const c = AVC[i % AVC.length];
-  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + c + '" opacity=".22"/><g fill="' + c + '" filter="url(#avblur)">' + AVS[i % AVS.length] + '</g>' + AVF[i % AVF.length] + '</svg>';
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + AVT[i % AVT.length] + '"/><g fill="' + c + '" filter="url(#avblur)">' + AVS[i % AVS.length] + '</g></svg>';
 }
-const mascot = i => '<span class="mascot">' + avSvg(i) + '</span>';
+const empty = (k, c) => '<span class="eic" style="--c:' + c + '">' + svg(k) + '</span>';
 const avOf = u => all('avatar').find(a => a.slot === u);
 function avHtml(u, cls) {
   const a = avOf(u), k = 'av ' + u + (cls ? ' ' + cls : '');
@@ -248,7 +242,7 @@ function notePv() { const v = $('npv'); if (!v) return; v.innerHTML = sticky({ i
 function noteBoard() {
   const mine = all('note').filter(n => n.from === ME).sort(byNewest), got = all('note').filter(n => n.to === ME).sort(byNewest), l = noteBox === 'in' ? got : mine;
   sheet('<h3>便利貼</h3><div class="seg"><button class="' + (noteBox === 'in' ? 'on' : '') + '" data-act="nbox" data-k="in">收到的 ' + got.length + '</button><button class="' + (noteBox === 'out' ? 'on' : '') + '" data-act="nbox" data-k="out">我貼的 ' + mine.length + '</button></div>' +
-    (l.length ? '<div class="stickies">' + l.map(n => sticky(n)).join('') + '</div>' : '<div class="empty">' + mascot(2) + (noteBox === 'in' ? '還沒收到便利貼' : '還沒貼過便利貼') + '</div>') +
+    (l.length ? '<div class="stickies">' + l.map(n => sticky(n)).join('') + '</div>' : '<div class="empty">' + empty('note', CAT.note) + (noteBox === 'in' ? '還沒收到便利貼' : '還沒貼過便利貼') + '</div>') +
     '<div class="btns"><button class="btn" style="flex:1" data-act="new-note">貼一張給 ' + esc(NAME[other(ME)]) + '</button></div>');
 }
 const heartBtn = n => (n.to === ME ? '<button class="heart' + (n.heart ? ' on' : '') + '" data-act="heart" data-id="' + n.id + '" aria-label="回一個愛心">' + svg('heart') + '</button>' : '<span class="sub">' + (n.heart ? '收到愛心' : '已送出') + '</span>');
@@ -271,15 +265,15 @@ const PAGES = {
     let h = '';
     if (!JOINED && HOME) h += '<div class="invite">' + chip('users', CAT.us) + '<div class="t"><b>等 ' + esc(NAME.b) + ' 加入</b><span>' + (ONLINE ? '配對碼 ' + esc(HOME.code) : '示範模式，資料只存在這支手機') + '</span></div>' + (ONLINE ? '<button class="btn sm soft" data-act="invite">分享</button>' : '') + '</div>';
     h += '<div class="bento"><button class="tile wide" data-go="chore"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></button>';
-    h += '<button class="tile" data-go="confirm">' + chip('star', CAT.stamp) + '<span class="lab">等你確認</span><span class="val"><span class="big">' + reqs.length + '</span><small>件</small></span><span class="mini">' + (reqs.length ? '印章、兌換' : '都處理好了') + '</span></button>';
+    h += '<button class="tile" data-go="confirm">' + chip('bell', 'var(--coral)') + '<span class="lab">等你確認</span><span class="val"><span class="big">' + reqs.length + '</span><small>件</small></span><span class="mini">' + (reqs.length ? '印章、兌換' : '都處理好了') + '</span></button>';
     h += '<button class="tile" data-go="supply">' + chip('box', CAT.supply) + '<span class="lab">快用完了</span><span class="val"><span class="big">' + low.length + '</span><small>樣</small></span><span class="mini">' + esc(low.map(s => s.t).join('、') || '都還夠') + '</span></button>';
     h += '<button class="tile" data-go="bill">' + chip('card', CAT.bill) + '<span class="lab">下一筆繳費</span>' + (bills[0] ? '<span class="val"><span class="big">' + Math.max(0, bills[0]._l) + '</span><small>天後</small></span><span class="mini">' + esc(bills[0].t) + ' $' + Number(bills[0].amt).toLocaleString() + '</span>' : '<span class="val"><span class="big">–</span></span><span class="mini">還沒有固定支出</span>') + '</button>';
     h += '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + stamps + '</span><small>枚</small></span><span class="mini">' + myCards.length + ' 張卡</span></button></div>';
     const live = all('note').filter(n => n.to === ME && noteOn(n)).sort(byNewest);
     if (live.length) h += '<h2>' + esc(NAME[other(ME)]) + ' 貼給你的 <button class="btn sm soft" data-act="notes">全部</button></h2><div class="stickies row1">' + live.map(n => sticky(n)).join('') + '</div>';
-    if (reqs.length) h += '<h2 id="confirm"><span class="hd">' + chip('star', CAT.stamp) + '等你確認</span><small>' + reqs.length + '</small></h2><div class="list">' + reqs.map(reqBox).join('') + '</div>';
-    h += '<h2><span class="hd">' + avHtml(ME, 'sm') + '我的家事</span></h2><div class="list">' + (mineC.map(choreRow).join('') || '<div class="empty">' + mascot(3) + '今天的都做完了</div>') + '</div>';
-    h += '<h2><span class="hd">' + avHtml(other(ME), 'sm') + esc(NAME[other(ME)]) + ' 的家事</span><span class="hint-ic" style="--c:' + CAT.stamp + '">' + svg('star') + '幫忙 +1 章</span></h2><div class="list">' + (hisC.map(choreRow).join('') || '<div class="empty">' + mascot(6) + '沒有要做的</div>') + '</div>';
+    if (reqs.length) h += '<h2 id="confirm"><span class="hd">' + chip('bell', 'var(--coral)') + '等你確認</span><small>' + reqs.length + '</small></h2><div class="list">' + reqs.map(reqBox).join('') + '</div>';
+    h += '<h2><span class="hd">' + avHtml(ME, 'sm') + '我的家事</span></h2><div class="list">' + (mineC.map(choreRow).join('') || '<div class="empty">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
+    h += '<h2><span class="hd">' + avHtml(other(ME), 'sm') + esc(NAME[other(ME)]) + ' 的家事</span><span class="hint-ic" style="--c:' + CAT.stamp + '">' + svg('star') + '幫忙 +1 章</span></h2><div class="list">' + (hisC.map(choreRow).join('') || '<div class="empty">' + empty('check', 'var(--ok)') + '沒有要做的</div>') + '</div>';
     h += '<div class="btns" style="margin-top:24px"><button class="btn" style="flex:1" data-act="thanks">送 ' + esc(NAME[other(ME)]) + ' 一枚感謝章</button></div>' + (ONLINE ? '' : '<p class="hint">示範模式</p>') + '';
     return h;
   },
@@ -289,11 +283,11 @@ const PAGES = {
       const F = ['全部', '我的', NAME[other(ME)], '待認領', '大掃除', '一次性'];
       h += '<div class="chips">' + F.map(f => '<button class="' + (choreF === f ? 'on' : '') + '" data-act="cf" data-k="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>';
       const l = all('chore').filter(c => choreF === '全部' || (choreF === '我的' && c.owner === ME) || (choreF === NAME[other(ME)] && c.owner === other(ME)) || (choreF === '待認領' && c.owner == null) || (choreF === '大掃除' && c.big) || (choreF === '一次性' && c.f.type === 'once')).sort((a, b) => (a.next < b.next ? -1 : 1));
-      h += '<div class="list">' + (l.map(choreRow).join('') || '<div class="empty">' + mascot(1) + '沒有符合的家事</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="chore">新增家事</button></div>';
+      h += '<div class="list">' + (l.map(choreRow).join('') || '<div class="empty">' + empty('house', CAT.chore) + '沒有符合的家事</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="chore">新增家事</button></div>';
     } else if (homeSeg === 'supply') {
-      h += '<div class="list">' + (all('supply').sort((a, b) => supLeft(a) / a.every - supLeft(b) / b.every).map(supplyRow).join('') || '<div class="empty">' + mascot(4) + '還沒有補貨項目</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="supply">新增補貨項目</button></div><p class="hint">按幾次「已補貨」之後，會依你們實際的速度自動調整天數</p>';
+      h += '<div class="list">' + (all('supply').sort((a, b) => supLeft(a) / a.every - supLeft(b) / b.every).map(supplyRow).join('') || '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="supply">新增補貨項目</button></div><p class="hint">按幾次「已補貨」之後，會依你們實際的速度自動調整天數</p>';
     } else {
-      h += '<div class="list">' + (all('bill').sort((a, b) => left(billDate(a)) - left(billDate(b))).map(billRow).join('') || '<div class="empty">' + mascot(7) + '還沒有固定支出</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="bill">新增固定支出</button></div><p class="hint">只做繳費提醒，記帳留到下一版</p>';
+      h += '<div class="list">' + (all('bill').sort((a, b) => left(billDate(a)) - left(billDate(b))).map(billRow).join('') || '<div class="empty">' + empty('card', CAT.bill) + '還沒有固定支出</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="bill">新增固定支出</button></div><p class="hint">只做繳費提醒，記帳留到下一版</p>';
     }
     return h;
   },
@@ -309,8 +303,8 @@ const PAGES = {
     const F2 = [['all', '全部'], [ME, '我的'], [other(ME), NAME[other(ME)] + ' 的'], ['us', '我們一起']];
     h += '<div class="chips">' + F2.map(([k2, l]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + (k2 === 'all' ? allCards.length : allCards.filter(c => c.owner === k2).length) + '</small></button>').join('') + '</div>';
     const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => rank(a) - rank(b));
-    if (allCards.length && !cards.length) h += '<div class="empty">' + mascot(5) + '這個分類還沒有卡片</div>';
-    if (!allCards.length) h += '<div class="empty">' + mascot(2) + '還沒有集點卡，按「新增卡片」建立第一張</div>';
+    if (allCards.length && !cards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '這個分類還沒有卡片</div>';
+    if (!allCards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '還沒有集點卡，按「新增卡片」建立第一張</div>';
     h += cards.map(c => {
       const st = c.stamps || [], n = st.length, tiers = c.tiers || [], max = tiers.length ? tiers[tiers.length - 1].n : 10, shown = Math.min(Math.max(10, Math.ceil((n + 1) / 5) * 5), Math.max(max, n));
       const tierAt = new Set(tiers.map(t => t.n));
@@ -325,9 +319,9 @@ const PAGES = {
     const cd = wk.filter(x => x.who === 'd').length, cb = wk.filter(x => x.who === 'b').length, mx = Math.max(cd, cb, 1);
     let h = '<h2 style="margin-top:8px"><span class="hd">' + chip('house', CAT.chore) + '本週分工</span><small>7 天</small></h2><div class="panel"><div class="bars">' + [['d', cd, PCOL.d], ['b', cb, PCOL.b]].map(([u, n, c]) => '<div class="bar"><span>' + avHtml(u, 'xs') + esc(NAME[u]) + '</span><div class="tr"><i style="width:' + Math.round(n / mx * 100) + '%;background:' + c + '"></i></div><b>' + n + ' 件</b></div>').join('') + '</div><div class="cap">' + (cd === cb ? (cd ? '這週剛好一樣多' : '這週還沒有紀錄') : esc(NAME[cd > cb ? 'd' : 'b']) + ' 這週多做了 ' + Math.abs(cd - cb) + ' 件，記得說聲謝謝') + '</div></div>';
     const allN = all('note').sort(byNewest), liveN = allN.filter(noteOn), notes = (liveN.length ? liveN : allN).slice(0, 4);
-    h += '<h2>便利貼 <span class="h2b">' + (allN.length ? '<button class="btn sm ghost" data-act="notes">全部 ' + allN.length + '</button>' : '') + '<button class="btn sm soft" data-act="new-note">貼一張</button></span></h2>' + (notes.length ? (liveN.length ? '' : '<p class="hint" style="margin:-6px 0 10px;text-align:left">目前沒有貼著的，這是最近收起來的</p>') + '<div class="stickies">' + notes.map(n => sticky(n)).join('') + '</div>' : '<div class="empty">' + mascot(5) + '還沒有便利貼</div>');
+    h += '<h2>便利貼 <span class="h2b">' + (allN.length ? '<button class="btn sm ghost" data-act="notes">全部 ' + allN.length + '</button>' : '') + '<button class="btn sm soft" data-act="new-note">貼一張</button></span></h2>' + (notes.length ? (liveN.length ? '' : '<p class="hint" style="margin:-6px 0 10px;text-align:left">目前沒有貼著的，這是最近收起來的</p>') + '<div class="stickies">' + notes.map(n => sticky(n)).join('') + '</div>' : '<div class="empty">' + empty('note', CAT.note) + '還沒有便利貼</div>');
     const mks = all('makeup').sort(byNewest);
-    h += '<h2>和好紀錄 <button class="btn sm soft" data-act="new-mk">新增</button></h2>' + (mks.length ? '' : '<div class="empty">' + mascot(0) + '希望這裡一直空空的</div>');
+    h += '<h2>和好紀錄 <button class="btn sm soft" data-act="new-mk">新增</button></h2>' + (mks.length ? '' : '<div class="empty">' + empty('heart', CAT.talk) + '希望這裡一直空空的</div>');
     h += mks.map(m => {
       const mine = m[ME], his = m[other(ME)];
       const stt = m.done ? '<span class="pill" style="--c:var(--ok)">和好了</span>' : !mine ? '<span class="pill" style="--c:var(--coral)">等你寫</span>' : !his ? '<span class="pill" style="--c:var(--amber)">等對方寫</span>' : '<span class="pill">可以一起看</span>';
@@ -340,7 +334,7 @@ const PAGES = {
       return b + '</div>';
     }).join('');
     const photos = all('photo').sort(byNewest);
-    h += '<h2>合照 <button class="btn sm soft" data-act="photo">加一張</button></h2>' + (photos.length ? '<div class="photos">' + photos.map(p => '<figure data-act="view-photo" data-id="' + p.id + '">' + (p.src ? '<img src="' + esc(p.src) + '" alt="">' : '<img data-path="' + esc(p.path) + '" alt="">') + '<figcaption>' + esc(p.cap) + '</figcaption></figure>').join('') + '</div>' : '<div class="empty">' + mascot(3) + '把第一張合照放進來吧</div>');
+    h += '<h2>合照 <button class="btn sm soft" data-act="photo">加一張</button></h2>' + (photos.length ? '<div class="photos">' + photos.map(p => '<figure data-act="view-photo" data-id="' + p.id + '">' + (p.src ? '<img src="' + esc(p.src) + '" alt="">' : '<img data-path="' + esc(p.path) + '" alt="">') + '<figcaption>' + esc(p.cap) + '</figcaption></figure>').join('') + '</div>' : '<div class="empty">' + empty('photo', CAT.us) + '把第一張合照放進來吧</div>');
     const hist = all('hist').sort(byNewest).slice(0, 5);
     h += '<h2>最近動態 <button class="btn sm soft" data-act="history">看全部</button></h2><div class="panel" style="padding:4px 20px">' + (hist.map(histRow).join('') || '<div class="empty" style="background:none">還沒有動態</div>') + '</div>';
     return h;
@@ -486,6 +480,10 @@ function cardForm(c) {
 function drawTiers() { $('tiers').innerHTML = TIERS.map((t, i) => '<div class="tierrow"><div class="inline" style="gap:6px"><input type="number" min="1" inputmode="numeric" value="' + t.n + '" data-tn="' + i + '" style="width:56px;padding:8px"><span class="sub">枚</span></div><input type="text" value="' + esc(t.r) + '" data-tr="' + i + '" placeholder="換什麼"><button class="x" data-act="rm-tier" data-i="' + i + '" aria-label="移除這一階">×</button></div>').join(''); }
 function syncTiers() { document.querySelectorAll('[data-tn]').forEach(e => TIERS[+e.dataset.tn].n = Math.max(1, +e.value || 1)); document.querySelectorAll('[data-tr]').forEach(e => TIERS[+e.dataset.tr].r = e.value); }
 function openSettings() {
+  if (ONLINE && !openSettings.busy) { openSettings.busy = true; refreshUser().finally(() => { openSettings.busy = false; if ($('sheet').classList.contains('on') && $('sheet').querySelector('#n1')) openSettingsNow(); }); }
+  openSettingsNow();
+}
+function openSettingsNow() {
   const s = settings(), p = myPrefs(), chev = svg('chev').replace('<svg', '<svg style="width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2"');
   const notifOn = typeof Notification !== 'undefined' && Notification.permission === 'granted';
   sheet('<h3>設定</h3><div class="glabel">頭貼</div><div class="group" style="padding:16px">' + avPicker() + '</div><div class="glabel">小窩和名字</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>小窩名稱<small>兩個人共用</small></span><input type="text" id="n0" maxlength="14" value="' + esc(s.homeName || '') + '" placeholder="我們的小窩" style="width:150px;min-height:38px"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>我</span><input type="text" id="n1" maxlength="12" value="' + esc(NAME[ME]) + '" style="width:150px;min-height:38px"></label>' + (JOINED ? '<div class="set"><span>' + esc(NAME[other(ME)]) + '<small>對方自己可以改</small></span></div>' : '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>對方</span><input type="text" id="n2" maxlength="12" value="' + esc(NAME[other(ME)]) + '" style="width:150px;min-height:38px"></label>') + '</div>' +
@@ -493,7 +491,7 @@ function openSettings() {
     sw('p-chore', '家事到期', '摘要裡列出今天要做的', p.chore) + sw('p-supply', '補貨', '剩 3 天時列在摘要裡', p.supply) + sw('p-partner', '對方的動作', '送章、申請兌換、便利貼即時通知', p.partner) + sw('p-thanks', '感謝提醒', '每週日提醒說聲謝謝', p.thanks) + sw('p-sound', '音效', '點按、完成和蓋章時的聲音', soundOn()) + '</div>' +
     '<div class="glabel">兩個人共用</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每日摘要時間</span><input type="time" id="s-digest" value="' + esc(s.digest || '20:00') + '"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>繳費提前提醒</span><select id="s-bill">' + [1, 3, 5, 7].map(n => '<option value="' + n + '"' + (Number(s.bill || 3) === n ? ' selected' : '') + '>' + n + ' 天前</option>').join('') + '</select></label></div>' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="save-set">儲存設定</button></div>' +
-    '<div class="glabel">其他</div><div class="group">' + (ONLINE ? '<div class="set"><span>配對碼<small>新手機或對方重新加入時用</small></span><b style="letter-spacing:.12em">' + esc(HOME.code || '') + '</b></div>' : '') + '<button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="ob-open"><span>重新看使用介紹</span>' + chev + '</button></div>' +
+    acctRow() + '<div class="glabel">其他</div><div class="group">' + (ONLINE ? '<div class="set"><span>配對碼<small>新手機或對方重新加入時用</small></span><b style="letter-spacing:.12em">' + esc(HOME.code || '') + '</b></div>' : '') + '<button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="ob-open"><span>重新看使用介紹</span>' + chev + '</button></div>' +
     (ONLINE ? '' : '<p class="demo">示範模式：資料只存在這支手機。接上雲端後就能兩支手機同步。</p>'));
 }
 
@@ -506,11 +504,12 @@ const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家�
 function ob() {
   const o = $('ob'), s = OB.step; let body = '', next = '下一步', back = s > 0 && s !== 7, dots = s <= 7 && s !== 3;
   if (s < 3) { const it = INTRO[s]; body = '<div class="intro"><span class="ic big-ic" style="--c:' + it[1] + '">' + svg(it[0]) + '</span><h2>' + it[2] + '</h2><p>' + it[3] + '</p></div>'; }
-  else if (s === 3) { body = '<div class="intro"><h2>開始使用</h2><p>一個人建立「我們的家」，另一個人用配對碼加入。</p><div class="choice" style="margin-top:24px"><button class="act" data-act="ob-path" data-k="create">' + chip('house', 'var(--or)') + '<b>建立我們的家</b><span>第一次使用，由我來設定</span></button><button class="act" data-act="ob-path" data-k="join">' + chip('key', 'var(--peri)') + '<b>我有配對碼</b><span>對方已經建好了，我要加入</span></button></div></div>'; next = ''; }
+  else if (s === 3) { body = '<div class="intro"><h2>開始使用</h2><p>一個人建立「我們的家」，另一個人用配對碼加入。</p><div class="choice" style="margin-top:24px"><button class="act" data-act="ob-path" data-k="create">' + chip('house', 'var(--or)') + '<b>建立我們的家</b><span>第一次使用，由我來設定</span></button><button class="act" data-act="ob-path" data-k="join">' + chip('key', 'var(--peri)') + '<b>我有配對碼</b><span>對方已經建好了，我要加入</span></button></div><button class="link" style="margin-top:18px" data-act="ob-path" data-k="login">已經綁定過 Email？登入</button></div>'; next = ''; }
   else if (s === 4) body = '<div class="step-h">幫小窩取個名字</div><p class="step-p">之後都可以在設定裡改。印章上會蓋名字的第一個字。</p><label for="o0">小窩名稱</label><input type="text" id="o0" maxlength="14" value="' + esc(OB.home) + '" placeholder="例如：我們的小窩"><label for="o1">我的名字</label><input type="text" id="o1" maxlength="12" value="' + esc(NAME.d) + '" placeholder="例如：Darcy"><label for="o2">對方的名字</label><input type="text" id="o2" maxlength="12" value="' + esc(NAME.b) + '" placeholder="例如：Brian"><div class="err">' + esc(OB.err) + '</div>';
   else if (s === 5) body = '<div class="step-h">你們家有哪些家事？</div><p class="step-p">勾選要放進來的，點名字可以換負責的人。頻率之後都能改。</p>' + TPL_C.map((t, i) => { const [k, c] = look(t[0], 'house', 'var(--or)'), x = OB.c[i]; return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + esc(freqTxt(t[1])) + (t[3] ? ' · 大掃除' : '') + '</span></div><button class="own" data-act="ob-own" data-i="' + i + '">' + (x.own ? esc(NAME[x.own]) : '誰有空') + '</button><input type="checkbox" class="cb" data-obc="' + i + '"' + (x.on ? ' checked' : '') + ' aria-label="' + t[0] + '"></div>'; }).join('');
   else if (s === 6) { body = '<div class="step-h">要提醒哪些補貨？</div><p class="step-p">先抓大概的天數，按幾次「已補貨」之後會自動學你們的速度。</p>' + TPL_S.map((t, i) => { const [k, c] = look(t[0], 'box', t[1] === '貓咪' ? 'var(--amber)' : 'var(--lilac)'); return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + t[1] + ' · 每 ' + t[2] + ' 天</span></div><input type="checkbox" class="cb" data-obs="' + i + '"' + (OB.s[i].on ? ' checked' : '') + ' aria-label="' + t[0] + '"></div>'; }).join('') + '<div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '建立中…' : '建立小窩'; }
   else if (s === 7) { body = '<div class="intro"><span class="ic big-ic" style="--c:var(--lime)">' + svg('users') + '</span><h2>邀請 ' + esc(NAME.b) + ' 加入</h2>' + (settings().homeName ? '<p style="margin-bottom:10px">小窩：' + esc(settings().homeName) + '</p>' : '') + (ONLINE ? '<p>請 ' + esc(NAME.b) + ' 用 iPhone 的 Safari 打開同一個網址，選「我有配對碼」，輸入：</p><div class="code">' + esc(HOME.code) + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="invite">' + svg('share').replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:6px"') + '傳給 ' + esc(NAME.b) + '</button></div>' : '<p>目前是示範模式，資料只存在這支手機。接上雲端之後，這裡會顯示 6 位數配對碼。</p>') + '<p style="margin-top:18px;font-size:14px">小提示：在 Safari 按「分享 → 加入主畫面」，就能像 App 一樣打開並收到通知。</p></div>'; next = '開始使用'; }
+  else if (s === 11) { body = '<div class="step-h">登入</div><p class="step-p">用綁定過的 Email 和密碼，回到原本的小窩。</p><label for="l1">Email</label><input type="email" id="l1" autocomplete="username" inputmode="email" placeholder="you@example.com"><label for="l2">密碼</label><input type="password" id="l2" autocomplete="current-password" placeholder="至少 6 個字"><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '登入中…' : '登入'; dots = false; }
   else if (s === 10) { body = '<div class="step-h">輸入配對碼</div><p class="step-p">請對方在設定裡看配對碼，或看他傳給你的訊息。</p><label for="j1">配對碼</label><input type="text" id="j1" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位數字" style="font-size:22px;letter-spacing:.2em;text-align:center"><label for="j2">我的名字</label><input type="text" id="j2" maxlength="12" placeholder="例如：Brian"><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '加入中…' : '加入'; dots = false; }
   const total = 8;
   o.innerHTML = (s < 3 ? '<button class="link skip" data-act="ob-skip">略過介紹</button>' : '<div style="min-height:36px"></div>') + '<div class="body">' + body + '</div><div class="foot"><div class="dots">' + (dots ? Array.from({ length: total }, (_, i) => '<i class="' + (i === s ? 'on' : '') + '"></i>').join('') : '') + '</div><div style="display:flex;gap:8px">' + (back ? '<button class="btn ghost" data-act="ob-back">上一步</button>' : '') + (next ? '<button class="btn" data-act="ob-next"' + (OB.busy ? ' disabled' : '') + '>' + next + '</button>' : '') + '</div></div>';
@@ -560,6 +559,30 @@ async function obJoin() {
     await enterHome({ home_id: data.home_id, slot: data.slot });
     OB.busy = false; obClose(); LS.set('ob', 1); toast('加入成功，歡迎回家'); stampFx(ini(ME), ME === 'd' ? 'var(--or)' : 'var(--peri)', '歡迎加入');
   } catch (e) { OB.busy = false; OB.err = e.message; ob(); }
+}
+async function obLogin() {
+  const em = $('l1').value.trim(), pw = $('l2').value;
+  if (!em || pw.length < 6) { OB.err = '請輸入 Email 和至少 6 個字的密碼'; ob(); $('l1').value = em; return; }
+  if (!ONLINE) { OB.err = '示範模式不能登入'; ob(); return; }
+  OB.busy = true; OB.err = ''; ob(); $('l1').value = em;
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+    if (error) throw new Error(/Invalid login/.test(error.message) ? 'Email 或密碼不對' : /not confirmed/i.test(error.message) ? '這個 Email 還沒確認，先到信箱點確認信' : error.message);
+    const { data: m } = await sb.from('members').select('home_id,slot').eq('user_id', data.user.id).maybeSingle();
+    if (!m) throw new Error('這個帳號還沒有加入小窩');
+    await enterHome(m); OB.busy = false; obClose(); LS.set('ob', 1); toast('歡迎回來');
+  } catch (e) { OB.busy = false; OB.err = e.message; ob(); $('l1').value = em; }
+}
+/* account: an anonymous session lives only in this browser's storage. Binding an email + password
+   turns the same user into a permanent one, so any phone or browser can log back into the same seat. */
+let USER = null;
+async function refreshUser() { if (!ONLINE) return null; const { data } = await sb.auth.getUser(); USER = data && data.user; return USER; }
+function acctRow() {
+  if (!ONLINE) return '';
+  const u = USER, bound = u && u.email && !u.is_anonymous, pending = u && u.new_email;
+  return '<div class="glabel">帳號</div><div class="group">' + (bound
+    ? '<div class="set"><span>' + esc(u.email) + '<small>換手機或瀏覽器時用這個登入</small></span>' + svg('check').replace('<svg', '<svg style="width:20px;height:20px;stroke:var(--ok);fill:none;stroke-width:2.2"') + '</div><button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="acct-pw"><span>更改密碼</span></button><button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0;color:var(--coral)" data-act="acct-out"><span>登出這支手機</span></button>'
+    : '<button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="acct-bind"><span>' + (pending ? '等你到信箱確認' : '綁定 Email 帳號') + '<small>' + (pending ? esc(pending) + ' · 點信裡的連結就完成' : '沒綁定的話，換手機或清掉瀏覽器資料就要重新配對') + '</small></span>' + svg('chev').replace('<svg', '<svg style="width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2"') + '</button>') + '</div>';
 }
 function obClose() { $('ob').classList.remove('on'); document.body.classList.remove('obon'); fitMode(); }
 /* Pages scroll the document itself so in-app browsers (Threads, IG) see real scrolling.
@@ -623,6 +646,19 @@ const A = {
     del(r.id);
   },
   cardf(e) { cardF = cardF === e.dataset.k && e.classList.contains('sum') ? 'all' : e.dataset.k; render(); },
+  'acct-bind'() { sheet('<h3>綁定 Email 帳號</h3><p class="sub" style="margin-top:-6px">綁定後，換手機、從主畫面或 Safari 打開，都能用 Email 和密碼回到這個小窩，資料不會變。</p><label for="b1">Email</label><input type="email" id="b1" autocomplete="username" inputmode="email" value="' + esc((USER && USER.new_email) || '') + '"><label for="b2">設定密碼</label><input type="password" id="b2" autocomplete="new-password" placeholder="至少 6 個字"><div class="btns"><button class="btn" style="flex:1" data-act="acct-save">綁定</button></div>'); },
+  async 'acct-save'() {
+    const em = $('b1').value.trim(), pw = $('b2').value; if (!/^\S+@\S+\.\S+$/.test(em)) { toast('Email 格式不對'); return; } if (pw.length < 6) { toast('密碼至少 6 個字'); return; }
+    const r1 = await sb.auth.updateUser({ email: em }, { emailRedirectTo: location.origin + location.pathname });
+    if (r1.error) { toast(/already/.test(r1.error.message) ? '這個 Email 已經被用過了' : '綁定失敗：' + r1.error.message); return; }
+    const r2 = await sb.auth.updateUser({ password: pw });
+    await refreshUser(); close();
+    if (USER && USER.email && !USER.is_anonymous && !r2.error) { sfx('reward'); toast('綁定好了，之後用 ' + em + ' 登入'); }
+    else { LS.set('pendingPw', 1); toast('已寄確認信到 ' + em + '，點連結後回來設定密碼'); }
+  },
+  'acct-pw'() { sheet('<h3>更改密碼</h3><label for="b2">新密碼</label><input type="password" id="b2" autocomplete="new-password" placeholder="至少 6 個字"><div class="btns"><button class="btn" style="flex:1" data-act="acct-pw-save">儲存</button></div>'); },
+  async 'acct-pw-save'() { const pw = $('b2').value; if (pw.length < 6) { toast('密碼至少 6 個字'); return; } const { error } = await sb.auth.updateUser({ password: pw }); if (error) { toast('沒有成功：' + error.message); return; } LS.set('pendingPw', 0); close(); toast('密碼已更新'); },
+  async 'acct-out'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.querySelector('span').textContent = '再按一次登出'; return; } await sb.auth.signOut(); LS.set('home', null); LS.set('ents', []); location.reload(); },
   slot(e) { const c = one(e.dataset.id); if (!c) return; stampSheet(c, c.owner === ME && !c.self ? 'ask' : 'give'); },
   'ask-stamp'(e) { const c = one(e.dataset.id), why = $('sw-why').value.trim(); if (!why) { toast('寫一下為什麼值得一枚章'); return; } put('req', { type: 'stamp', from: ME, to: other(ME), card: c.id, text: why }); ping(NAME[ME] + ' 想要一枚章', why); close(); haptic(); toast('已送出，等 ' + NAME[other(ME)] + ' 幫你蓋'); },
   sq(e) { $('sw-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
@@ -720,14 +756,15 @@ const A = {
   async invite() { const text = '來加入我們的 DuoNest！用 Safari 打開 ' + location.href.split('#')[0] + ' ，選「我有配對碼」，輸入 ' + HOME.code; try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); toast('已複製邀請訊息'); } catch (e) {} },
   'ob-open'() { close(); OB.step = 0; ob(); },
   'ob-skip'() { OB.step = 3; ob(); },
-  'ob-path'(e) { OB.path = e.dataset.k; OB.err = ''; OB.step = e.dataset.k === 'join' ? 10 : 4; ob(); },
-  'ob-back'() { obSave(); OB.err = ''; OB.step = OB.step === 10 || OB.step === 4 ? 3 : Math.max(0, OB.step - 1); ob(); },
+  'ob-path'(e) { OB.path = e.dataset.k; OB.err = ''; OB.step = e.dataset.k === 'join' ? 10 : e.dataset.k === 'login' ? 11 : 4; ob(); },
+  'ob-back'() { obSave(); OB.err = ''; OB.step = OB.step === 10 || OB.step === 4 || OB.step === 11 ? 3 : Math.max(0, OB.step - 1); ob(); },
   'ob-next'() {
     obSave(); OB.err = '';
     if (OB.step === 4 && (!NAME.d || !NAME.b)) { OB.err = '兩個名字都要填'; ob(); return; }
     if (OB.step === 6) { if (HOME && LS.get('ob', 0)) { OB.step = 7; ob(); return; } obCreate(); return; }
     if (OB.step === 7) { obClose(); render(); toast('準備好了，從今天開始'); return; }
     if (OB.step === 10) { obJoin(); return; }
+    if (OB.step === 11) { obLogin(); return; }
     if (OB.step === 3) return;
     if (HOME && OB.step === 2) { obClose(); return; } // replaying the intro
     OB.step++; ob();
@@ -828,6 +865,7 @@ async function enterHome(m) {
   const { data: h } = await sb.from('homes').select('code').eq('id', HOME.id).maybeSingle(); if (h) HOME.code = h.code;
   LS.set('home', HOME); LS.set('me', ME);
   await loadEnts(); await loadMembers(); subscribe(); render();
+  refreshUser().then(u => { if (u && u.email && !u.is_anonymous && LS.get('pendingPw', 0)) { toast('Email 確認好了，設定一個密碼'); A['acct-pw'](); } });
 }
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && ONLINE && HOME) { await loadEnts(); await loadMembers(); soon(); } else if (document.visibilityState === 'visible') soon(); });
 
