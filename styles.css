@@ -1221,3 +1221,14 @@ h3+.tglabel.addl{margin-top:4px}
 .pev-h::after{background:color-mix(in srgb,var(--ink) 22%,transparent)}
 .pev.rsz .pev-h::after{background:var(--or)}
 .pcal .dots i{background:var(--or)}
+
+/* v40: sticky notes — who wrote it sits on top with the time left; the foot holds the date, replies and the heart, so the name is never squeezed */
+.stickies.row1 .sticky{flex:0 0 172px}
+.sticky{padding:14px 14px 14px;gap:10px}
+.sticky .top{gap:8px;min-height:20px}
+.sticky .top .by{flex:1 1 auto;min-width:0;font-size:var(--t-cap);font-weight:700;color:rgba(43,42,51,.82)}
+.sticky .top .state{font-size:var(--t-label);color:rgba(43,42,51,.5)}
+.sticky .meta{padding-right:22px;gap:8px;min-height:22px}
+.sticky .meta .at{flex:1;min-width:0;overflow:hidden;font-size:var(--t-label);color:rgba(43,42,51,.45);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sticky.bk .top .by{color:rgba(255,255,255,.9)}
+.sticky.bk .top .state,.sticky.bk .meta .at{color:rgba(255,255,255,.55)}
