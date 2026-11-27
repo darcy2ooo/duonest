@@ -6,4 +6,4 @@
 - 後端：Supabase（資料、配對登入、即時同步、照片、推播）
 - `supabase/schema.sql`：資料表與權限
 - `supabase/functions/notify`：對方動作的即時通知
-- `supabase/functions/digest`：每日摘要（pg_cron 每 15 分鐘呼叫一次）
+- `supabase/functions/digest`：每日摘要（pg_cron 每 5 分鐘呼叫一次，含行程提醒）
