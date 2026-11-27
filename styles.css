@@ -868,3 +868,16 @@ h2 .hd .ic,.empty.sm .eic,.cb{border-radius:var(--r-xs)}
 .mk .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mkskip{display:block;margin:10px auto 0;font-size:var(--t-meta);color:var(--mut);min-height:32px}
 .hint.old{text-align:left;margin:18px 0 8px}
+
+/* v28: avatar cropping, earnable stamps on rows, add-from-list, note direction switch */
+.crop{position:relative;width:min(100%,300px);aspect-ratio:1;margin:4px auto 0;overflow:hidden;border-radius:var(--r-m);background:#111;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.crop img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.crop i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.9);pointer-events:none}
+#cz{width:100%;margin:14px 0 0;accent-color:var(--or);height:28px}
+.meta2 i.stn{display:inline-flex;align-items:center;gap:2px;color:var(--amber);font-weight:700;font-style:normal}
+.meta2 i.stn svg{width:12px;height:12px;fill:var(--amber);stroke:none}
+.link.pack{display:block;margin:12px auto 0;min-height:36px;font-size:var(--t-meta)}
+.tg small{font-size:var(--t-label);color:var(--mut);margin-left:2px}
+.seg.nseg{margin:0 0 14px}
+.mk .half .wait{border:1px dashed var(--edge);background:none}
+.btn>svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
