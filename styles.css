@@ -959,3 +959,10 @@ svg{display:block;flex:none}
 .tally b{font-weight:700;font-variant-numeric:tabular-nums}
 .meta2 i.stn.pt svg{fill:none;stroke:var(--amber);stroke-width:2.2}
 .nob svg{width:13px!important;height:13px!important;stroke-width:2.4}
+
+/* v33: no double-tap zoom anywhere; fields never trigger iOS focus zoom */
+html,body,.app,main,.sheet,button,a,label,input,select,textarea,[data-act],[data-tab],[data-go],[data-open]{touch-action:manipulation}
+.crop,.stamp-btn,.sh-top{touch-action:none}
+.swipe .row{touch-action:pan-y}
+input,textarea,select{font-size:16px!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

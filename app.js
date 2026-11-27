@@ -1008,6 +1008,9 @@ async function shrink(file, max) {
 }
 
 /* ---------- events ---------- */
+/* iOS: stop double-tap and pinch from zooming the page (quick taps on steppers used to zoom in) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+document.addEventListener('dblclick', e => e.preventDefault());
 let swp = null, justSwiped = 0, openRow = null, lp = null, lpFired = false, lastScroll = 0;
 let lastY = 0;
 addEventListener('scroll', e => { if (e.target === document) { if (scrollY === lastY) return; lastY = scrollY; } lastScroll = Date.now(); }, { passive: true, capture: true });
