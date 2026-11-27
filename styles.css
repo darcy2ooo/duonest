@@ -1187,3 +1187,22 @@ h3+.tglabel.addl{margin-top:4px}
 .stampview .sv-t{display:flex;align-items:center;gap:8px}
 .stampview .sv-t{justify-content:center}
 .stampview .sv-t .av{flex:none}
+
+/* v38: Today opens with one hero block — chores left with the ring, today's plans, and anything waiting on you */
+.hero{position:relative;display:flex;flex-direction:column;border-radius:var(--r-l);border:1px solid var(--edge);background:linear-gradient(150deg,color-mix(in srgb,var(--or) 13%,var(--card)) 0%,var(--card) 58%);box-shadow:var(--gsh);overflow:hidden}
+.hero button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer}
+.hero-a{display:flex;align-items:center;gap:16px;padding:22px 20px 20px 22px;width:100%}
+.hero-x{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.hero-x .lab{font-size:var(--t-meta);color:var(--or);font-weight:700;letter-spacing:.04em}
+.hero-h{font-size:22px;font-weight:700;line-height:1.3;letter-spacing:.01em}
+.hero-h b{font-size:34px;font-weight:700;color:var(--or);line-height:1;margin:0 2px;font-variant-numeric:tabular-nums}
+.hero-x .mini{font-size:var(--t-meta);color:var(--mut)}
+.hero .ring{width:88px;height:88px}
+.hero-p{display:flex;flex-direction:column;gap:12px;width:100%;padding:16px 20px 18px 22px;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)!important}
+.hero-f{display:flex;gap:8px;padding:0 20px 18px 22px;overflow-x:auto;scrollbar-width:none}
+.hero-f::-webkit-scrollbar{display:none}
+.hero-f button{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:var(--r-p);background:color-mix(in srgb,var(--c) 13%,var(--card));font-size:var(--t-meta);font-weight:500;white-space:nowrap}
+.hero-f button svg{width:15px;height:15px;fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero-f button b{color:var(--c);font-weight:700}
+.invite+.hero{margin-top:12px}
+.hero+h2{margin-top:32px}
