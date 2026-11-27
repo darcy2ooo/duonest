@@ -113,14 +113,15 @@ const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
 const AVC = ['#eba27a', '#e39aa8', '#9aa0d6', '#7eb0ac', '#dcb873', '#b5a2cf', '#8fafd2', '#aabd7c'];
 const AVS = [
-  '<circle cx="32" cy="33" r="20"/>',
-  '<rect x="13" y="14" width="38" height="38" rx="13"/>',
-  '<circle cx="23" cy="24" r="11"/><circle cx="41" cy="24" r="11"/><circle cx="23" cy="42" r="11"/><circle cx="41" cy="42" r="11"/>',
-  '<rect x="16" y="17" width="32" height="32" rx="7" transform="rotate(45 32 33)"/>',
-  '<polygon points="32.0,12.0 36.5,16.1 42.5,14.8 44.4,20.6 50.2,22.5 48.9,28.5 53.0,33.0 48.9,37.5 50.2,43.5 44.4,45.4 42.5,51.2 36.5,49.9 32.0,54.0 27.5,49.9 21.5,51.2 19.6,45.4 13.8,43.5 15.1,37.5 11.0,33.0 15.1,28.5 13.8,22.5 19.6,20.6 21.5,14.8 27.5,16.1"/>',
-  '<path d="M13 52V33a19 19 0 0 1 38 0v19q-4.75-4-9.5 0t-9.5 0t-9.5 0t-9.5 0z"/>',
-  '<circle cx="22" cy="37" r="10"/><circle cx="33" cy="26" r="12"/><circle cx="43" cy="36" r="10"/><rect x="13" y="34" width="39" height="15" rx="7.5"/>',
-  '<rect x="11" y="17" width="42" height="32" rx="16"/>'];
+  /* each one stacks two or three soft shapes of one colour, like the app logo: a lighter layer behind, the clear shape in front */
+  '<circle cx="37.5" cy="36.5" r="10.5" opacity=".45"/><circle cx="27.5" cy="29.5" r="10.5"/>',
+  '<path d="M32 44C19 35.5 20.5 23.5 26.8 23.5c2.9 0 4.6 2.1 5.2 3.6c.6-1.5 2.3-3.6 5.2-3.6C43.5 23.5 45 35.5 32 44z" opacity=".4" transform="translate(6 -4) scale(.82)" transform-origin="32 33"/><path d="M32 44C19 35.5 20.5 23.5 26.8 23.5c2.9 0 4.6 2.1 5.2 3.6c.6-1.5 2.3-3.6 5.2-3.6C43.5 23.5 45 35.5 32 44z" transform="translate(-2 2)"/>',
+  '<g opacity=".55"><circle cx="32" cy="23.5" r="7"/><circle cx="41.5" cy="33" r="7"/><circle cx="32" cy="42.5" r="7"/><circle cx="22.5" cy="33" r="7"/></g><circle cx="32" cy="33" r="5.5"/>',
+  '<path d="M32 19.5C42.5 24 42.5 39 32 46.5C21.5 39 21.5 24 32 19.5z" opacity=".45" transform="rotate(32 32 46)"/><path d="M32 19.5C42.5 24 42.5 39 32 46.5C21.5 39 21.5 24 32 19.5z" transform="rotate(-18 32 46)"/>',
+  '<circle cx="32" cy="33" r="15" opacity=".32"/><polygon points="32.0,20.5 35.5,28.1 43.9,29.1 37.7,34.9 39.3,43.1 32.0,39.0 24.7,43.1 26.3,34.9 20.1,29.1 28.5,28.1"/>',
+  '<circle cx="42.5" cy="25" r="3.2" opacity=".55"/><circle cx="46" cy="36" r="1.8" opacity=".4"/><path d="M36.5 20.5A13.5 13.5 0 1 0 45.5 42A11.5 11.5 0 0 1 36.5 20.5z"/>',
+  '<g opacity=".42" transform="translate(13.5 -1.5) scale(.72)"><circle cx="25.5" cy="35" r="6.5"/><circle cx="33" cy="29.5" r="8"/><circle cx="40.5" cy="35" r="6.5"/><rect x="19" y="33" width="28" height="9" rx="4.5"/></g><g transform="translate(-2.5 3)"><circle cx="25.5" cy="35" r="6.5"/><circle cx="33" cy="29.5" r="8"/><circle cx="40.5" cy="35" r="6.5"/><rect x="19" y="33" width="28" height="9" rx="4.5"/></g>',
+  '<path d="M27 45L37.3 28.5q1.700-2.700 3.400 0L51 45z" opacity=".45"/><path d="M13 45L24.3 27q1.700-2.700 3.400 0L39 45z"/>'];
 /* each mascot has its own simple face: eyes and mouth differ, all drawn with a few strokes */
 const AVT = ['#ffe9db', '#ffe4ea', '#e6e8ff', '#dcefef', '#fdf0d3', '#efe4f8', '#e0ecfa', '#ecf4d8'];
 function avSvg(i) {
