@@ -966,3 +966,30 @@ html,body,.app,main,.sheet,button,a,label,input,select,textarea,[data-act],[data
 .swipe .row{touch-action:pan-y}
 input,textarea,select{font-size:16px!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* v34: the number in a stepper looks typeable; common lengths one tap away; note replies */
+.stp input[type=number],.inline .stp input[type=number]{width:64px;min-height:36px;margin:4px 0;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-variant-numeric:tabular-nums}
+.stp input[type=number]:focus{background:color-mix(in srgb,var(--or) 12%,transparent);outline:0}
+.chips.wrap.dayp{margin:10px 0 0;gap:6px;flex-wrap:wrap;overflow:visible;padding:0}
+.chips.dayp button{min-height:32px;padding:0 12px;font-size:var(--t-meta)!important;background:var(--glass);border:1px solid var(--edge)}
+.chips.dayp button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fnrow{margin-top:12px}
+.sticky .rc{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:var(--t-label);font-weight:700;color:rgba(42,42,53,.6)}
+.sticky .rc svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sticky.bk .rc{color:rgba(255,255,255,.7)}
+.replies{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.rp{display:flex;align-items:flex-end;gap:8px;max-width:86%}
+.rp p{margin:0;padding:9px 14px;border-radius:18px 18px 18px 6px;background:var(--glass);border:1px solid var(--edge);font-size:var(--t-body);line-height:1.45;word-break:break-word}
+.rp.me{align-self:flex-end;flex-direction:row-reverse}
+.rp.me p{border-radius:18px 18px 6px 18px;background:color-mix(in srgb,var(--or) 16%,var(--glass))}
+.rp .av{flex:none;margin-bottom:2px}
+.rpbox{display:flex;align-items:center;gap:8px;margin-top:14px}
+.rpbox input{flex:1;min-height:44px;border-radius:var(--r-p);padding:0 16px}
+.rpbox .btn{min-height:44px;padding:0 18px;flex:none}
+
+/* v35: memo shown quietly at the end of a row's meta line */
+.meta2 i.memo{display:inline-flex;align-items:center;gap:3px;min-width:0;flex:0 1 auto;color:var(--mut);overflow:hidden}
+.meta2 i.memo svg{width:12px;height:12px;flex:none}
+.meta2 i.memo{white-space:nowrap;text-overflow:ellipsis}
+.meta2 i:not(.memo),.meta2 em{flex:none}
+.meta2 i.memo{flex:1 1 0}
