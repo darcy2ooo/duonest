@@ -453,3 +453,17 @@ input[type=email]:focus,input[type=password]:focus{outline:none;border-color:var
 .slot.next{position:relative}
 .slot.next .plus{position:absolute;inset:0;margin:auto;width:46%;height:46%}
 .av svg{width:100%!important;height:100%!important;margin:0!important;stroke:none!important;flex:none}
+
+/* v15: who-does-it segmented control */
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;background:var(--bg);border-radius:14px;padding:4px}
+.who button{border:0;background:none;border-radius:10px;min-height:38px;display:flex;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:13px;color:var(--mut);padding:0 4px;white-space:nowrap;transition:background .15s,color .15s}
+.who button span:last-child{overflow:hidden;text-overflow:ellipsis}
+.who button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+.who button .av{width:18px;height:18px;font-size:9px;border:0;flex:none}
+.who button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(20,20,40,.1)}
+.who button.on svg{stroke:var(--or)}
+.pick{flex-wrap:wrap;row-gap:10px}
+.pick .who{flex-basis:100%;order:3}
+.pick .cb{order:2}
+.sheet .who{background:var(--card)}
+.sheet .who button.on{background:color-mix(in srgb,var(--or) 13%,var(--card));color:var(--or);box-shadow:none}

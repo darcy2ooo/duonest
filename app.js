@@ -209,7 +209,7 @@ function choreRow(c) {
   const [k, col] = look(c.t, 'house', choreCol(c)), due = left(c.next);
   const claim = c.owner == null && due <= 1;
   const right = '<div class="end">' + (claim ? '<button class="btn sm soft" data-act="claim" data-id="' + c.id + '">我來</button>' : '<button class="chk" data-act="done" data-id="' + c.id + '" aria-label="完成 ' + esc(c.t) + '"></button>') + '</div>';
-  const ow = c.owner ? avHtml(c.owner, 'xs') + (c.rot ? svg('swap') : '') : '<span class="open">' + svg('users') + '待認領</span>';
+  const ow = c.owner === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : c.owner ? avHtml(c.owner, 'xs') + (c.rot ? svg('swap') : '') : '<span class="open">' + svg('users') + '待認領</span>';
   const row = '<div class="row" data-open="chore:' + c.id + '"' + (claim ? '' : ' data-swipe="' + c.id + '"') + '>' + chip(k, col) + '<div class="t"><b>' + esc(c.t) + '</b><span class="meta2">' + ow + '<em class="' + (due < 0 ? 'late' : due === 0 ? 'now' : '') + '">' + dueTxt(due) + '</em><i>' + esc(freqTxt(c.f)) + '</i>' + (c.big ? '<i class="tag">大掃除</i>' : '') + '</span></div>' + right + '</div>';
   return claim ? row : '<div class="swipe"><div class="under">' + svg('check') + '完成</div>' + row + '</div>';
 }
@@ -219,7 +219,7 @@ function supplyRow(s) {
 }
 function billRow(b) {
   const [k, col] = look(b.t, 'card', CAT.bill), l = left(billDate(b)), paid = b.paidMonth === ym(T0()) && l > 0;
-  return '<div class="row" data-open="bill:' + b.id + '">' + chip(k, col) + '<div class="t"><b>' + esc(b.t) + '</b><span class="meta2">' + avHtml(b.payer, 'xs') + '<em class="' + (paid ? '' : l <= 3 ? 'now' : '') + '">' + (paid ? '下次 ' + md(billDate(b)) : dueTxt(l)) + '</em><i>$' + Number(b.amt).toLocaleString() + '</i></span></div><div class="end">' + (paid ? '<span class="pill" style="--c:var(--ok)">已繳</span>' : '<button class="btn sm soft" data-act="paid" data-id="' + b.id + '">已繳</button>') + '</div></div>';
+  return '<div class="row" data-open="bill:' + b.id + '">' + chip(k, col) + '<div class="t"><b>' + esc(b.t) + '</b><span class="meta2">' + (b.payer === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>' : avHtml(b.payer, 'xs')) + '<em class="' + (paid ? '' : l <= 3 ? 'now' : '') + '">' + (paid ? '下次 ' + md(billDate(b)) : dueTxt(l)) + '</em><i>$' + Number(b.amt).toLocaleString() + '</i></span></div><div class="end">' + (paid ? '<span class="pill" style="--c:var(--ok)">已繳</span>' : '<button class="btn sm soft" data-act="paid" data-id="' + b.id + '">已繳</button>') + '</div></div>';
 }
 function reqBox(r) {
   const card = one(r.card); if (!card) return '';
@@ -256,7 +256,7 @@ const PAGES = {
     const t0 = T0();
     const reqs = all('req').filter(r => r.to === ME);
     const due = all('chore').filter(c => left(c.next) <= 0).sort((a, b) => (a.next < b.next ? -1 : 1));
-    const mineC = due.filter(c => c.owner === ME), hisC = due.filter(c => c.owner !== ME);
+    const mineC = due.filter(c => c.owner === ME), usC = due.filter(c => c.owner === 'us'), hisC = due.filter(c => c.owner !== ME && c.owner !== 'us');
     const doneToday = all('hist').filter(h => h.type === 'chore' && h.day === t0).length;
     const total = doneToday + due.length, p = total ? doneToday / total : 0;
     const low = all('supply').filter(s => supLeft(s) <= 3);
@@ -273,6 +273,7 @@ const PAGES = {
     if (live.length) h += '<h2>' + esc(NAME[other(ME)]) + ' 貼給你的 <button class="btn sm soft" data-act="notes">全部</button></h2><div class="stickies row1">' + live.map(n => sticky(n)).join('') + '</div>';
     if (reqs.length) h += '<h2 id="confirm"><span class="hd">' + chip('bell', 'var(--coral)') + '等你確認</span><small>' + reqs.length + '</small></h2><div class="list">' + reqs.map(reqBox).join('') + '</div>';
     h += '<h2><span class="hd">' + avHtml(ME, 'sm') + '我的家事</span></h2><div class="list">' + (mineC.map(choreRow).join('') || '<div class="empty">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
+    if (usC.length) h += '<h2><span class="hd"><span class="duo">' + avHtml(ME, 'sm') + avHtml(other(ME), 'sm') + '</span>一起的家事</span></h2><div class="list">' + usC.map(choreRow).join('') + '</div>';
     h += '<h2><span class="hd">' + avHtml(other(ME), 'sm') + esc(NAME[other(ME)]) + ' 的家事</span><span class="hint-ic" style="--c:' + CAT.stamp + '">' + svg('star') + '幫忙 +1 章</span></h2><div class="list">' + (hisC.map(choreRow).join('') || '<div class="empty">' + empty('check', 'var(--ok)') + '沒有要做的</div>') + '</div>';
     h += '<div class="btns" style="margin-top:24px"><button class="btn" style="flex:1" data-act="thanks">送 ' + esc(NAME[other(ME)]) + ' 一枚感謝章</button></div>' + (ONLINE ? '' : '<p class="hint">示範模式</p>') + '';
     return h;
@@ -280,9 +281,9 @@ const PAGES = {
   home() {
     let h = '<div class="seg">' + [['chore', '家事', 'house'], ['supply', '補貨', 'box'], ['bill', '帳單', 'card']].map(([k, v, i]) => '<button class="' + (homeSeg === k ? 'on' : '') + '" data-act="seg" data-k="' + k + '">' + svg(i) + v + '</button>').join('') + '</div>';
     if (homeSeg === 'chore') {
-      const F = ['全部', '我的', NAME[other(ME)], '待認領', '大掃除', '一次性'];
+      const F = ['全部', '我的', NAME[other(ME)], '一起', '待認領', '大掃除', '一次性'];
       h += '<div class="chips">' + F.map(f => '<button class="' + (choreF === f ? 'on' : '') + '" data-act="cf" data-k="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>';
-      const l = all('chore').filter(c => choreF === '全部' || (choreF === '我的' && c.owner === ME) || (choreF === NAME[other(ME)] && c.owner === other(ME)) || (choreF === '待認領' && c.owner == null) || (choreF === '大掃除' && c.big) || (choreF === '一次性' && c.f.type === 'once')).sort((a, b) => (a.next < b.next ? -1 : 1));
+      const l = all('chore').filter(c => choreF === '全部' || (choreF === '我的' && c.owner === ME) || (choreF === NAME[other(ME)] && c.owner === other(ME)) || (choreF === '一起' && c.owner === 'us') || (choreF === '待認領' && c.owner == null) || (choreF === '大掃除' && c.big) || (choreF === '一次性' && c.f.type === 'once')).sort((a, b) => (a.next < b.next ? -1 : 1));
       h += '<div class="list">' + (l.map(choreRow).join('') || '<div class="empty">' + empty('house', CAT.chore) + '沒有符合的家事</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="chore">新增家事</button></div>';
     } else if (homeSeg === 'supply') {
       h += '<div class="list">' + (all('supply').sort((a, b) => supLeft(a) / a.every - supLeft(b) / b.every).map(supplyRow).join('') || '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="new-item" data-k="supply">新增補貨項目</button></div><p class="hint">按幾次「已補貨」之後，會依你們實際的速度自動調整天數</p>';
@@ -431,7 +432,14 @@ function readFreq() {
   if (f.type === 'once') f.date = $('fdate').value || addD(T0(), 1);
   return f;
 }
-const ownerSel = (v, none, lab) => '<label for="iw">' + lab + '</label><select id="iw"><option value="' + ME + '"' + (v === ME ? ' selected' : '') + '>我</option><option value="' + other(ME) + '"' + (v === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '</option>' + (none ? '<option value=""' + (v == null ? ' selected' : '') + '>先不指定，誰有空誰認領</option>' : '') + '</select>';
+function whoSeg(key, v, none, names) {
+  const N = names || NAME, opts = [['d', N.d], ['b', N.b], ['us', '一起']].concat(none ? [['', '誰有空']] : []);
+  const cur = v == null ? '' : v;
+  return '<div class="who" data-who="' + key + '">' + opts.map(([k, l]) => '<button type="button" class="' + (cur === k ? 'on' : '') + '" data-act="who" data-k="' + k + '">' + (k === 'd' || k === 'b' ? (HOME ? avHtml(k, 'xs') : '<span class="av xs ' + k + '">' + esc(((N[k] || '?').trim()[0] || '?').toUpperCase()) + '</span>') : k === 'us' ? svg('heart') : svg('users')) + '<span>' + esc(l) + '</span></button>').join('') + '</div>';
+}
+const whoVal = key => { const b = document.querySelector('[data-who="' + key + '"] button.on'); return b ? b.dataset.k || null : null; };
+const ownerSel = (v, none, lab) => '<label>' + lab + '</label>' + whoSeg('iw', v, none);
+const ownerSelOld = (v, none, lab) => '<label for="iw">' + lab + '</label><select id="iw"><option value="' + ME + '"' + (v === ME ? ' selected' : '') + '>我</option><option value="' + other(ME) + '"' + (v === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '</option>' + (none ? '<option value=""' + (v == null ? ' selected' : '') + '>先不指定，誰有空誰認領</option>' : '') + '</select>';
 const sw = (id, label, small, on) => '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>' + label + '<small>' + small + '</small></span><input type="checkbox" class="sw" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
 function choreForm(c) {
   F = c ? JSON.parse(JSON.stringify(c.f)) : { type: 'daily' };
@@ -496,9 +504,9 @@ function openSettingsNow() {
 }
 
 /* ---------- onboarding ---------- */
-const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false], ['洗碗', { type: 'daily' }, 'd', false], ['鏟貓砂', { type: 'daily' }, 'd', false], ['洗衣服、晾衣服', { type: 'interval', n: 3 }, 'b', false], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false], ['換床單', { type: 'interval', n: 14 }, 'd', false], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true], ['整理冰箱', { type: 'interval', n: 30 }, null, true], ['擦窗戶', { type: 'interval', n: 60 }, null, true]];
+const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false], ['洗碗', { type: 'daily' }, 'd', false], ['鏟貓砂', { type: 'daily' }, 'd', false], ['洗衣服', { type: 'interval', n: 3 }, 'b', false], ['晾衣服', { type: 'interval', n: 3 }, 'd', false], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false], ['換床單', { type: 'interval', n: 14 }, 'd', false], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true], ['整理冰箱', { type: 'interval', n: 30 }, null, true], ['擦窗戶', { type: 'interval', n: 60 }, null, true]];
 const TPL_S = [['貓砂', '貓咪', 14], ['飲水機濾芯', '貓咪', 30], ['貓罐頭', '貓咪', 10], ['衛生紙', '日用品', 21], ['洗碗精', '日用品', 45], ['濾水壺濾心', '日用品', 60], ['洗衣精', '日用品', 40]];
-const OB = { step: 0, path: 'create', c: TPL_C.map((t, i) => ({ on: i < 9, own: t[2] })), s: TPL_S.map((t, i) => ({ on: i < 6 })), err: '', busy: false, home: '' };
+const OB = { step: 0, path: 'create', c: TPL_C.map((t, i) => ({ on: i < 10, own: t[2] })), s: TPL_S.map((t, i) => ({ on: i < 6 })), err: '', busy: false, home: '' };
 const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家事、週末的大掃除、貓咪和日用品補貨、每月的固定支出，都放在同一個地方，時間到了會提醒。'], ['star', 'var(--pink)', '幫忙會被看見', '做了對方負責的家事，往右一滑就完成，App 會自動請對方幫你蓋章。集滿就能換你們自己訂的獎品。'], ['heart', 'var(--peri)', '說不出口的，貼一張', '便利貼、感謝章、和好紀錄和合照，讓平常的小心意有地方放。']];
 // steps: 0-2 intro, 3 choose, create: 4 names, 5 chores, 6 supplies, 7 code ; join: 10 code entry
 function ob() {
@@ -506,7 +514,7 @@ function ob() {
   if (s < 3) { const it = INTRO[s]; body = '<div class="intro"><span class="ic big-ic" style="--c:' + it[1] + '">' + svg(it[0]) + '</span><h2>' + it[2] + '</h2><p>' + it[3] + '</p></div>'; }
   else if (s === 3) { body = '<div class="intro"><h2>開始使用</h2><p>一個人建立「我們的家」，另一個人用配對碼加入。</p><div class="choice" style="margin-top:24px"><button class="act" data-act="ob-path" data-k="create">' + chip('house', 'var(--or)') + '<b>建立我們的家</b><span>第一次使用，由我來設定</span></button><button class="act" data-act="ob-path" data-k="join">' + chip('key', 'var(--peri)') + '<b>我有配對碼</b><span>對方已經建好了，我要加入</span></button></div><button class="link" style="margin-top:18px" data-act="ob-path" data-k="login">已經綁定過 Email？登入</button></div>'; next = ''; }
   else if (s === 4) body = '<div class="step-h">幫小窩取個名字</div><p class="step-p">之後都可以在設定裡改。印章上會蓋名字的第一個字。</p><label for="o0">小窩名稱</label><input type="text" id="o0" maxlength="14" value="' + esc(OB.home) + '" placeholder="例如：我們的小窩"><label for="o1">我的名字</label><input type="text" id="o1" maxlength="12" value="' + esc(NAME.d) + '" placeholder="例如：Darcy"><label for="o2">對方的名字</label><input type="text" id="o2" maxlength="12" value="' + esc(NAME.b) + '" placeholder="例如：Brian"><div class="err">' + esc(OB.err) + '</div>';
-  else if (s === 5) body = '<div class="step-h">你們家有哪些家事？</div><p class="step-p">勾選要放進來的，點名字可以換負責的人。頻率之後都能改。</p>' + TPL_C.map((t, i) => { const [k, c] = look(t[0], 'house', 'var(--or)'), x = OB.c[i]; return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + esc(freqTxt(t[1])) + (t[3] ? ' · 大掃除' : '') + '</span></div><button class="own" data-act="ob-own" data-i="' + i + '">' + (x.own ? esc(NAME[x.own]) : '誰有空') + '</button><input type="checkbox" class="cb" data-obc="' + i + '"' + (x.on ? ' checked' : '') + ' aria-label="' + t[0] + '"></div>'; }).join('');
+  else if (s === 5) body = '<div class="step-h">你們家有哪些家事？</div><p class="step-p">勾選要放進來的，點名字可以換負責的人。頻率之後都能改。</p>' + TPL_C.map((t, i) => { const [k, c] = look(t[0], 'house', 'var(--or)'), x = OB.c[i]; return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + esc(freqTxt(t[1])) + (t[3] ? ' · 大掃除' : '') + '</span></div><input type="checkbox" class="cb" data-obc="' + i + '"' + (x.on ? ' checked' : '') + ' aria-label="' + t[0] + '">' + whoSeg('ob' + i, x.own, true) + '</div>'; }).join('');
   else if (s === 6) { body = '<div class="step-h">要提醒哪些補貨？</div><p class="step-p">先抓大概的天數，按幾次「已補貨」之後會自動學你們的速度。</p>' + TPL_S.map((t, i) => { const [k, c] = look(t[0], 'box', t[1] === '貓咪' ? 'var(--amber)' : 'var(--lilac)'); return '<div class="pick">' + chip(k, c) + '<div class="t"><b>' + t[0] + '</b><span>' + t[1] + ' · 每 ' + t[2] + ' 天</span></div><input type="checkbox" class="cb" data-obs="' + i + '"' + (OB.s[i].on ? ' checked' : '') + ' aria-label="' + t[0] + '"></div>'; }).join('') + '<div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '建立中…' : '建立小窩'; }
   else if (s === 7) { body = '<div class="intro"><span class="ic big-ic" style="--c:var(--lime)">' + svg('users') + '</span><h2>邀請 ' + esc(NAME.b) + ' 加入</h2>' + (settings().homeName ? '<p style="margin-bottom:10px">小窩：' + esc(settings().homeName) + '</p>' : '') + (ONLINE ? '<p>請 ' + esc(NAME.b) + ' 用 iPhone 的 Safari 打開同一個網址，選「我有配對碼」，輸入：</p><div class="code">' + esc(HOME.code) + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="invite">' + svg('share').replace('<svg', '<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-3px;margin-right:6px"') + '傳給 ' + esc(NAME.b) + '</button></div>' : '<p>目前是示範模式，資料只存在這支手機。接上雲端之後，這裡會顯示 6 位數配對碼。</p>') + '<p style="margin-top:18px;font-size:14px">小提示：在 Safari 按「分享 → 加入主畫面」，就能像 App 一樣打開並收到通知。</p></div>'; next = '開始使用'; }
   else if (s === 11) { body = '<div class="step-h">登入</div><p class="step-p">用綁定過的 Email 和密碼，回到原本的小窩。</p><label for="l1">Email</label><input type="email" id="l1" autocomplete="username" inputmode="email" placeholder="you@example.com"><label for="l2">密碼</label><input type="password" id="l2" autocomplete="current-password" placeholder="至少 6 個字"><div class="err">' + esc(OB.err) + '</div>'; next = OB.busy ? '登入中…' : '登入'; dots = false; }
@@ -618,13 +626,13 @@ const cardOf = (owner, t) => all('card').find(c => c.owner === owner && c.t === 
 async function completeChore(id) {
   const c = one(id); if (!c) return; sfx('done');
   const o = c.owner, nx = nextDate(c.f, T0(), false);
-  log(look(c.t, 'house', '')[0], c.t + (o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id);
-  if (nx === null) await del(c.id); else await put('chore', Object.assign({}, c, { next: nx, owner: c.rot && o ? other(o) : o, last: T0() }));
-  if (o && o !== ME) {
+  log(look(c.t, 'house', '')[0], c.t + (o === 'us' ? '（一起的）' : o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id);
+  if (nx === null) await del(c.id); else await put('chore', Object.assign({}, c, { next: nx, owner: c.rot && o && o !== 'us' ? other(o) : o, last: T0() }));
+  if (o && o !== ME && o !== 'us') {
     const card = cardOf(ME, '家事幫手卡');
     if (card) { await put('req', { type: 'stamp', from: ME, to: o, card: card.id, text: '幫你' + c.t }); ping(NAME[ME] + ' 幫你做了' + c.t, '打開 DuoNest 幫他蓋一枚章'); }
     toast('完成！已請 ' + NAME[o] + ' 幫你蓋章');
-  } else toast(nx === null ? '完成，這件一次性的家事結束了' : '完成，下次是 ' + md(nx) + (c.rot && o ? '，換 ' + NAME[other(o)] : ''));
+  } else toast(nx === null ? '完成，這件一次性的家事結束了' : '完成，下次是 ' + md(nx) + (c.rot && o && o !== 'us' ? '，換 ' + NAME[other(o)] : ''));
   haptic();
 }
 const A = {
@@ -659,6 +667,7 @@ const A = {
   'acct-pw'() { sheet('<h3>更改密碼</h3><label for="b2">新密碼</label><input type="password" id="b2" autocomplete="new-password" placeholder="至少 6 個字"><div class="btns"><button class="btn" style="flex:1" data-act="acct-pw-save">儲存</button></div>'); },
   async 'acct-pw-save'() { const pw = $('b2').value; if (pw.length < 6) { toast('密碼至少 6 個字'); return; } const { error } = await sb.auth.updateUser({ password: pw }); if (error) { toast('沒有成功：' + error.message); return; } LS.set('pendingPw', 0); close(); toast('密碼已更新'); },
   async 'acct-out'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.querySelector('span').textContent = '再按一次登出'; return; } await sb.auth.signOut(); LS.set('home', null); LS.set('ents', []); location.reload(); },
+  who(e) { const g = e.closest('[data-who]'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); const k = g.dataset.who; if (k.startsWith('ob')) OB.c[+k.slice(2)].own = e.dataset.k || null; haptic(); },
   slot(e) { const c = one(e.dataset.id); if (!c) return; stampSheet(c, c.owner === ME && !c.self ? 'ask' : 'give'); },
   'ask-stamp'(e) { const c = one(e.dataset.id), why = $('sw-why').value.trim(); if (!why) { toast('寫一下為什麼值得一枚章'); return; } put('req', { type: 'stamp', from: ME, to: other(ME), card: c.id, text: why }); ping(NAME[ME] + ' 想要一枚章', why); close(); haptic(); toast('已送出，等 ' + NAME[other(ME)] + ' 幫你蓋'); },
   sq(e) { $('sw-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
@@ -676,14 +685,14 @@ const A = {
     if (k === 'chore') {
       const f = readFreq(), old = id ? one(id) : null, c = old || { by: ME };
       const changed = !old || JSON.stringify(old.f) !== JSON.stringify(f);
-      Object.assign(c, { t, f, owner: $('iw').value || null, rot: $('irot').checked, big: $('ibig').checked });
+      Object.assign(c, { t, f, owner: whoVal('iw'), rot: $('irot').checked, big: $('ibig').checked });
       if (changed) c.next = nextDate(f, T0(), true);
       put('chore', c); if (!old) { log(look(t, 'house', '')[0], '新增家事：' + t, 'add'); ping(NAME[ME] + ' 新增了家事', t + ' · ' + freqTxt(f)); }
     } else if (k === 'supply') {
       const s = (id ? one(id) : null) || { dates: [] }, every = Math.max(1, +$('ie').value || 1), l = Math.max(0, +$('il').value || 0);
       Object.assign(s, { t, g: $('ig').value, every, lastAt: addD(T0(), l - every), auto: $('iauto').checked }); put('supply', s);
     } else {
-      const b = (id ? one(id) : null) || {}; Object.assign(b, { t, amt: +$('ia').value || 0, day: Math.min(31, Math.max(1, +$('id2').value || 1)), payer: $('iw').value }); put('bill', b);
+      const b = (id ? one(id) : null) || {}; Object.assign(b, { t, amt: +$('ia').value || 0, day: Math.min(31, Math.max(1, +$('id2').value || 1)), payer: whoVal('iw') || ME }); put('bill', b);
     }
     close(); tab = 'home'; homeSeg = k; toast(id ? '已儲存' : '已新增：' + t); render();
   },
@@ -769,7 +778,7 @@ const A = {
     if (HOME && OB.step === 2) { obClose(); return; } // replaying the intro
     OB.step++; ob();
   },
-  'ob-own'(e) { const x = OB.c[+e.dataset.i]; x.own = x.own === 'd' ? 'b' : x.own === 'b' ? null : 'd'; e.textContent = x.own ? NAME[x.own] : '誰有空'; }
+  'ob-own'() {}
 };
 let PENDING = null;
 async function shrinkSquare(file, size) {
