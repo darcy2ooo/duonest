@@ -648,3 +648,7 @@ h2.first{margin-top:6px}
 .sticky .by{flex:1;min-width:0}
 .sticky .by>span:last-child{overflow:hidden;text-overflow:ellipsis}
 .sticky .hearted{flex:none;display:inline-flex;margin-right:6px}
+
+/* v19: soft low-saturation palette – same category logic, quieter tones */
+:root{--or:#ea8656;--amber:#d9b166;--pink:#e09aa8;--peri:#9299cc;--teal:#7eb0ac;--coral:#d97f78;--lilac:#b09dcb;--sky:#89a9cc;--lime:#a7ba78;--ok:#72ae8e;--pd:#de9684;--pb:#8aa0d0}
+nav .plus span{box-shadow:0 6px 14px color-mix(in srgb,var(--or) 38%,transparent)}

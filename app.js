@@ -107,7 +107,7 @@ let cardF = 'all';
 let tab = 'today', homeSeg = 'chore', choreF = '全部', noteColor = 0, cardColor = 0;
 const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
-const AVC = ['#ff9a4d', '#ff8a9e', '#8a92ff', '#5fb0b4', '#f5b332', '#b78be0', '#6fa9e6', '#9cc43c'];
+const AVC = ['#eba27a', '#e39aa8', '#9aa0d6', '#7eb0ac', '#dcb873', '#b5a2cf', '#8fafd2', '#aabd7c'];
 const AVS = [
   '<circle cx="32" cy="33" r="20"/>',
   '<rect x="13" y="14" width="38" height="38" rx="13"/>',
