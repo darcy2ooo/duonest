@@ -65,6 +65,40 @@ const ENTS = new Map();     // id -> row
 let tab = 'today', homeSeg = 'chore', choreF = '全部', noteColor = 0, cardColor = 0;
 const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
+const AVC = ['#ff9a4d', '#ff8a9e', '#8a92ff', '#5fb0b4', '#f5b332', '#b78be0', '#6fa9e6', '#9cc43c'];
+const AVS = [
+  '<circle cx="32" cy="34" r="19"/>',
+  '<rect x="13" y="15" width="38" height="38" rx="13"/>',
+  '<circle cx="24" cy="26" r="11"/><circle cx="40" cy="26" r="11"/><circle cx="24" cy="42" r="11"/><circle cx="40" cy="42" r="11"/>',
+  '<rect x="17" y="19" width="30" height="30" rx="8" transform="rotate(45 32 34)"/>',
+  '<path d="M32 11l5 7 8-3 1 8 8 2-4 7 5 6-7 4 1 8-8-1-3 8-6-5-6 5-3-8-8 1 1-8-7-4 5-6-4-7 8-2 1-8 8 3z"/>',
+  '<path d="M14 55V32a18 18 0 0 1 36 0v23z"/>',
+  '<circle cx="22" cy="36" r="10"/><circle cx="32" cy="27" r="12"/><circle cx="43" cy="36" r="10"/><rect x="18" y="32" width="28" height="14" rx="7"/>',
+  '<rect x="10" y="21" width="44" height="26" rx="13"/>'];
+function avSvg(i) {
+  const c = AVC[i % AVC.length];
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + c + '" opacity=".22"/><g fill="' + c + '" filter="url(#avblur)">' + AVS[i % AVS.length] + '</g><circle cx="26.5" cy="32" r="2.6" fill="#2b2d5c"/><circle cx="37.5" cy="32" r="2.6" fill="#2b2d5c"/><path d="M29.5 39.5q2.5 2 5 0" fill="none" stroke="#2b2d5c" stroke-width="1.8" stroke-linecap="round"/></svg>';
+}
+const avOf = u => all('avatar').find(a => a.slot === u);
+function avHtml(u, cls) {
+  const a = avOf(u), k = 'av ' + u + (cls ? ' ' + cls : '');
+  if (a && a.path) { const src = a.src || URLS.get(a.path); if (src) return '<span class="' + k + ' pic"><img src="' + esc(src) + '" alt=""></span>'; needAv(a.path); }
+  if (a && a.preset != null) return '<span class="' + k + ' pic">' + avSvg(a.preset) + '</span>';
+  return '<span class="' + k + '">' + esc(ini(u)) + '</span>';
+}
+const AVQ = new Set(); let avT = 0;
+function needAv(path) {
+  if (!ONLINE || URLS.has(path) || AVQ.has(path)) return; AVQ.add(path);
+  clearTimeout(avT); avT = setTimeout(async () => { const ps = [...AVQ]; AVQ.clear(); const { data } = await sb.storage.from('photos').createSignedUrls(ps, 3600); (data || []).forEach(x => x.signedUrl && URLS.set(x.path, x.signedUrl)); soon(); }, 30);
+}
+async function setAvatar(v) {
+  const a = avOf(ME); const o = Object.assign(a ? { id: a.id } : {}, { slot: ME, preset: null, path: null, src: null }, v);
+  await put('avatar', o); render(); if ($('avpick')) $('avpick').outerHTML = avPicker();
+}
+function avPicker() {
+  const a = avOf(ME) || {};
+  return '<div id="avpick"><div class="avrow">' + avHtml(ME, 'lg') + '<div class="t"><b>我的頭貼</b><span>選一個，或上傳自己的照片</span></div></div><div class="avgrid">' + AVS.map((_, i) => '<button data-act="av-pre" data-i="' + i + '" class="' + (a.preset === i ? 'on' : '') + '" aria-label="頭貼 ' + (i + 1) + '">' + avSvg(i) + '</button>').join('') + '</div><div class="btns" style="margin-top:12px"><button class="btn soft" style="flex:1" data-act="av-up">上傳照片</button>' + (a.preset != null || a.path ? '<button class="btn ghost" data-act="av-none">用名字</button>' : '') + '</div></div>';
+}
 const who = o => (o === ME ? '我' : esc(NAME[o]));
 
 const all = k => [...ENTS.values()].filter(e => e.kind === k && !e.deleted).map(e => Object.assign({ id: e.id }, e.data));
@@ -169,7 +203,7 @@ const PAGES = {
     const myCards = all('card').filter(c => c.owner === ME), stamps = myCards.reduce((a, c) => a + (c.stamps || []).length, 0);
     let h = '';
     if (!JOINED && HOME) h += '<div class="invite">' + chip('users', 'var(--lime)') + '<div class="t"><b>等 ' + esc(NAME.b) + ' 加入</b><span>' + (ONLINE ? '配對碼 ' + esc(HOME.code) : '示範模式，資料只存在這支手機') + '</span></div>' + (ONLINE ? '<button class="btn sm soft" data-act="invite">分享</button>' : '') + '</div>';
-    h += '<div class="bento"><div class="tile wide"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></div>';
+    h += '<div class="bento"><button class="tile wide" data-go="chore"><div style="flex:1"><div class="lab">今天的家事</div><div class="big" style="margin:10px 0 8px">' + doneToday + '<small>/ ' + total + ' 件</small></div><div class="mini">' + (due.length ? '還有 ' + due.length + ' 件，' + mineC.length + ' 件是你的' : total ? '今天全部完成了' : '今天沒有排家事') + '</div></div><div class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</div></button>';
     h += '<button class="tile" data-go="confirm">' + chip('star', 'var(--pink)') + '<span class="lab">等你確認</span><span class="val"><span class="big">' + reqs.length + '</span><small>件</small></span><span class="mini">' + (reqs.length ? '印章和兌換申請' : '都處理好了') + '</span></button>';
     h += '<button class="tile" data-go="supply">' + chip('box', 'var(--amber)') + '<span class="lab">快用完了</span><span class="val"><span class="big">' + low.length + '</span><small>樣</small></span><span class="mini">' + esc(low.map(s => s.t).join('、') || '都還夠') + '</span></button>';
     h += '<button class="tile" data-go="bill">' + chip('card', 'var(--peri)') + '<span class="lab">下一筆繳費</span>' + (bills[0] ? '<span class="val"><span class="big">' + Math.max(0, bills[0]._l) + '</span><small>天後</small></span><span class="mini">' + esc(bills[0].t) + ' $' + Number(bills[0].amt).toLocaleString() + '</span>' : '<span class="val"><span class="big">–</span></span><span class="mini">還沒有固定支出</span>') + '</button>';
@@ -248,10 +282,10 @@ function render() {
   const d = new Date();
   $('title').textContent = tab === 'today' ? 'Hi, ' + NAME[ME] : TITLE[tab];
   $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + WD[d.getDay()];
-  $('who').innerHTML = '<span class="av ' + ME + '">' + esc(ini(ME)) + '</span><span class="av ' + other(ME) + '">' + esc(ini(other(ME))) + '</span>' + svg('chev');
+  $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('chev');
   const y = scrollY;
   main.innerHTML = PAGES[tab]();
-  if (tab !== lastTab) { main.classList.remove('enter-r', 'enter-l'); void main.offsetWidth; main.classList.add(TABS.indexOf(tab) > TABS.indexOf(lastTab) ? 'enter-r' : 'enter-l'); lastTab = tab; document.documentElement.classList.remove('fs'); scrollTo(0, 0); } else scrollTo(0, y);
+  if (tab !== lastTab) { main.classList.remove('enter-r', 'enter-l'); void main.offsetWidth; main.classList.add(TABS.indexOf(tab) > TABS.indexOf(lastTab) ? 'enter-r' : 'enter-l'); lastTab = tab; dock(true); document.documentElement.classList.remove('fs'); scrollTo(0, 0); } else scrollTo(0, y);
   fitMode();
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
@@ -326,7 +360,7 @@ function syncTiers() { document.querySelectorAll('[data-tn]').forEach(e => TIERS
 function openSettings() {
   const s = settings(), p = myPrefs(), chev = svg('chev').replace('<svg', '<svg style="width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:2"');
   const notifOn = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-  sheet('<h3>設定</h3><div class="glabel">小窩和名字</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>小窩名稱<small>兩個人共用</small></span><input type="text" id="n0" maxlength="14" value="' + esc(s.homeName || '') + '" placeholder="我們的小窩" style="width:150px;min-height:38px"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>我</span><input type="text" id="n1" maxlength="12" value="' + esc(NAME[ME]) + '" style="width:150px;min-height:38px"></label>' + (JOINED ? '<div class="set"><span>' + esc(NAME[other(ME)]) + '<small>對方自己可以改</small></span></div>' : '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>對方</span><input type="text" id="n2" maxlength="12" value="' + esc(NAME[other(ME)]) + '" style="width:150px;min-height:38px"></label>') + '</div>' +
+  sheet('<h3>設定</h3><div class="glabel">頭貼</div><div class="group" style="padding:16px">' + avPicker() + '</div><div class="glabel">小窩和名字</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>小窩名稱<small>兩個人共用</small></span><input type="text" id="n0" maxlength="14" value="' + esc(s.homeName || '') + '" placeholder="我們的小窩" style="width:150px;min-height:38px"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>我</span><input type="text" id="n1" maxlength="12" value="' + esc(NAME[ME]) + '" style="width:150px;min-height:38px"></label>' + (JOINED ? '<div class="set"><span>' + esc(NAME[other(ME)]) + '<small>對方自己可以改</small></span></div>' : '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>對方</span><input type="text" id="n2" maxlength="12" value="' + esc(NAME[other(ME)]) + '" style="width:150px;min-height:38px"></label>') + '</div>' +
     '<div class="glabel">這支手機的通知</div><div class="group"><button class="set" style="width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left;padding:0" data-act="push"><span>' + (notifOn ? '通知已開啟' : '開啟通知') + '<small>' + (notifOn ? '重新連結這支手機' : '要先加到主畫面，iOS 16.4 以上') + '</small></span>' + chev + '</button>' +
     sw('p-chore', '家事到期', '摘要裡列出今天要做的', p.chore) + sw('p-supply', '補貨', '剩 3 天時列在摘要裡', p.supply) + sw('p-partner', '對方的動作', '送章、申請兌換、便利貼即時通知', p.partner) + sw('p-thanks', '感謝提醒', '每週日提醒說聲謝謝', p.thanks) + '</div>' +
     '<div class="glabel">兩個人共用</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每日摘要時間</span><input type="time" id="s-digest" value="' + esc(s.digest || '20:00') + '"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>繳費提前提醒</span><select id="s-bill">' + [1, 3, 5, 7].map(n => '<option value="' + n + '"' + (Number(s.bill || 3) === n ? ' selected' : '') + '>' + n + ' 天前</option>').join('') + '</select></label></div>' +
@@ -409,6 +443,21 @@ function fitMode() {
 }
 addEventListener('scroll', () => { if (document.documentElement.classList.contains('fs') && scrollY < 1) scrollTo(0, 1); }, { passive: true });
 addEventListener('resize', () => fitMode());
+/* docks: hide on scroll down, show on scroll up (or near the top / bottom) */
+let dockY = scrollY, dockAcc = 0, dockQ = 0;
+function dock(on) { document.body.classList.toggle('dock-off', !on); }
+addEventListener('scroll', () => {
+  if (dockQ) return;
+  dockQ = requestAnimationFrame(() => {
+    dockQ = 0; const y = Math.max(0, scrollY), d = y - dockY; dockY = y;
+    if (document.body.classList.contains('obon') || $('sheet').classList.contains('on')) return;
+    dockAcc = (d > 0) === (dockAcc > 0) ? dockAcc + d : d;
+    const end = y + innerHeight >= document.documentElement.scrollHeight - 4;
+    if (y < 40) dock(true);
+    else if (dockAcc > 14) dock(false);
+    else if (dockAcc < -10 && !end) dock(true);
+  });
+}, { passive: true });
 function afterEnter() { LS.set('ob', 1); }
 
 /* ---------- actions ---------- */
@@ -490,6 +539,9 @@ const A = {
   thanks() { sheet('<h3>謝謝 ' + esc(NAME[other(ME)]) + '</h3><div class="chips wrap">' + THX.map(q => '<button data-act="tq" data-k="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><label for="tt">想謝謝什麼</label><input type="text" id="tt" maxlength="40" placeholder="例如：謝謝你幫我吹頭髮"><div class="btns"><button class="btn" style="flex:1" data-act="send-thx">蓋一枚感謝章</button></div><p class="hint">感謝章不用對方確認，直接蓋在對方的感謝卡上</p>'); },
   async 'send-thx'() { const t = $('tt').value.trim() || '謝謝你', c = cardOf(other(ME), '感謝卡'); close(); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: t, day: T0() }]; await put('card', c); stampFx(ini(ME), c.c, '謝謝你'); } put('note', { from: ME, to: other(ME), text: t, color: 1, heart: false, day: T0(), at: nowIso() }); log('heart', '送 ' + NAME[other(ME)] + ' 一枚感謝章', 'stamp'); ping(NAME[ME] + ' 送你一枚感謝章', t); },
   photo() { $('file').click(); },
+  'av-pre'(e) { haptic(); setAvatar({ preset: +e.dataset.i }); },
+  'av-none'() { setAvatar({}); },
+  'av-up'() { $('afile').click(); },
   'view-photo'(e) { const p = one(e.dataset.id); if (!p) return; const src = p.src || URLS.get(p.path) || ''; sheet('<div class="viewer"><img src="' + esc(src) + '" alt=""></div><h3 style="margin-top:14px">' + esc(p.cap) + '</h3><p class="sub" style="margin-top:-8px">' + esc(NAME[p.by] || '') + ' · ' + ago(p.day) + '</p><div class="btns"><button class="btn ghost danger" style="flex:1" data-act="del-photo" data-id="' + p.id + '">刪除這張</button></div>'); },
   'del-photo'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.textContent = '再按一次確定刪除'; return; } const p = one(e.dataset.id); if (ONLINE && p && p.path) sb.storage.from('photos').remove([p.path]); del(e.dataset.id); close(); toast('已刪除'); },
   async 'save-photo'() {
@@ -544,6 +596,13 @@ const A = {
   'ob-own'(e) { const x = OB.c[+e.dataset.i]; x.own = x.own === 'd' ? 'b' : x.own === 'b' ? null : 'd'; e.textContent = x.own ? NAME[x.own] : '誰有空'; }
 };
 let PENDING = null;
+async function shrinkSquare(file, size) {
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  const m = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = size;
+  cv.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size); URL.revokeObjectURL(url);
+  return new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+}
 async function shrink(file, max) {
   const url = URL.createObjectURL(file);
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
@@ -571,7 +630,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-act],[data-go],[data-open]'); if (!t) return;
   if (t.dataset.act) { const f = A[t.dataset.act]; if (f) f(t); return; }
   if (t.dataset.tab) { tab = t.dataset.tab; close(); render(); return; }
-  if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else toast('目前沒有要確認的'); return; } tab = 'home'; homeSeg = g; render(); return; }
+  if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else { tab = 'cards'; render(); } return; } tab = 'home'; homeSeg = g; render(); return; }
   if (t.dataset.open) { const [k, id] = t.dataset.open.split(':'); if (k === 'card') openCard(id); else openItem(k, id); }
 });
 $('bg').addEventListener('click', close);
@@ -581,6 +640,16 @@ $('file').addEventListener('change', async e => {
   try { PENDING = await shrink(f, ONLINE ? 1600 : 900); } catch (_) { toast('這張照片打不開'); return; }
   const url = URL.createObjectURL(PENDING);
   sheet('<h3>加一張合照</h3><img class="preview" src="' + url + '" alt=""><label for="pc">寫一句話</label><input type="text" id="pc" maxlength="24" placeholder="例如：第一次一起煮火鍋"><div class="btns"><button class="btn" style="flex:1" data-act="save-photo">存到合照</button></div>');
+});
+
+$('afile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let blob; try { blob = await shrinkSquare(f, 320); } catch (_) { toast('這張照片打不開'); return; }
+  try {
+    if (ONLINE) { const path = HOME.id + '/avatar-' + ME + '-' + uuid() + '.jpg'; const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error; URLS.set(path, URL.createObjectURL(blob)); await setAvatar({ path }); }
+    else { const src = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); await setAvatar({ src, path: 'local' }); }
+    toast('頭貼換好了');
+  } catch (err) { toast('上傳失敗，再試一次'); }
 });
 
 /* ---------- sync ---------- */

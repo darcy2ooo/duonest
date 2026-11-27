@@ -292,3 +292,24 @@ body.obon .app>header,body.obon main,body.obon nav{display:none}
 html.fs{height:calc(100% + 1px)}
 html.fs body{position:fixed;inset:0;overflow:hidden}
 .ring b.rest{font-size:15px;font-weight:700;color:var(--mut)}
+
+/* v8: avatars */
+.av.pic{padding:0;overflow:hidden;background:var(--card)}
+.av.pic img,.av.pic svg{width:100%;height:100%;display:block;object-fit:cover}
+.av.lg{width:64px;height:64px;font-size:26px;border-width:3px}
+.avrow{display:flex;align-items:center;gap:14px}
+.avrow .t b{display:block;font-weight:700}
+.avrow .t span{font-size:13px;color:var(--mut)}
+.avgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.avgrid button{aspect-ratio:1;border:0;padding:0;border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:inset 0 0 0 2px transparent;position:relative}
+.avgrid button svg{width:100%;height:100%;display:block}
+.avgrid button.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--or)}
+.tile.wide{width:100%;font:inherit;color:inherit}
+
+/* v9: docks hide on scroll down, come back on scroll up */
+header{position:sticky;top:0;z-index:6;background:var(--bg);transition:transform .26s cubic-bezier(.4,0,1,1),opacity .2s ease;will-change:transform}
+nav{transition:transform .26s cubic-bezier(.4,0,1,1),opacity .2s ease;will-change:transform}
+body.dock-off header{transform:translateY(calc(-100% - 12px));opacity:0;pointer-events:none}
+body.dock-off nav{transform:translate(-50%,calc(100% + 60px + env(safe-area-inset-bottom,0px)));opacity:0;pointer-events:none}
+body:not(.dock-off) header,body:not(.dock-off) nav{transition:transform .42s cubic-bezier(.34,1.45,.64,1),opacity .22s ease}
+@media (prefers-reduced-motion:reduce){header,nav{transition:none!important}}
