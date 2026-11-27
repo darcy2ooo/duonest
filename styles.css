@@ -881,3 +881,27 @@ h2 .hd .ic,.empty.sm .eic,.cb{border-radius:var(--r-xs)}
 .seg.nseg{margin:0 0 14px}
 .mk .half .wait{border:1px dashed var(--edge);background:none}
 .btn>svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* v29: group + sort bar on every list; nothing shows through under the dock; cleaner "unclaimed" mark */
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.tools button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--edge);border-radius:var(--r-p);background:var(--glass);box-shadow:var(--gsh);font:inherit;font-size:var(--t-meta);color:var(--mut);white-space:nowrap;overflow:hidden}
+.tools button svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tools button b{flex:1;text-align:right;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+.grp+.grp{margin-top:20px}
+.gh{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 4px;margin:0 0 8px;border:0;background:none;font:inherit;color:var(--ink);text-align:left}
+.gh b{font-size:var(--t-body);font-weight:700}
+.gh small{font-size:var(--t-cap);font-weight:700;color:var(--mut);background:color-mix(in srgb,var(--ink) 7%,transparent);border-radius:var(--r-p);padding:1px 8px}
+.gh svg{width:16px;height:16px;margin-left:auto;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(90deg);transition:transform .2s}
+.grp.off .gh svg{transform:none}
+.grp.off .gh{margin-bottom:0}
+.menu.opt button{justify-content:space-between}
+.menu.opt button.on{font-weight:700}
+.menu.opt button.on svg{stroke:var(--or);stroke-width:2.6}
+nav{bottom:max(12px,calc(env(safe-area-inset-bottom,0px) - 8px))}
+.app::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(72px + max(12px,calc(env(safe-area-inset-bottom,0px) - 8px)));z-index:5;pointer-events:none;background:linear-gradient(to top,var(--bg) 0,var(--bg) 42%,transparent);transition:opacity .25s}
+body.dock-off .app::after,body.obon .app::after{opacity:0}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+.nob{border:0;background:color-mix(in srgb,var(--or) 16%,var(--card))}
+.row .t b{display:flex;align-items:center;gap:6px}
+.row .t b .tag{flex:none}
+nav{z-index:7}
