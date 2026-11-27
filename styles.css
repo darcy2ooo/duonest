@@ -730,3 +730,53 @@ h2 .btn.sm.ghost{background:var(--ink);color:var(--bg);box-shadow:0 6px 14px -8p
 body.thud main{animation:thud .26s ease-out}
 @keyframes thud{0%{transform:translateY(0)}25%{transform:translateY(5px)}60%{transform:translateY(-2px)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){.cf{display:none}body.thud main{animation:none}.stamper,.rip{display:none}.seal{animation:none;opacity:1}}
+
+/* v23: note row lines up with the cards, notes are written on the note itself */
+.stickies.row1{scroll-padding-left:24px;scroll-padding-right:24px}
+.stickies.row1::after{content:"";flex:0 0 12px}
+.stickies.row1 .sticky.addn{flex:1 1 auto;min-height:120px;flex-direction:row}
+h2 .btn.sm{display:inline-flex;align-items:center;gap:4px}
+h2 .btn.sm svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.sticky.edit{min-height:190px;cursor:text}
+.sticky.edit textarea#nt{flex:1;width:100%;min-height:92px;border:0;border-radius:0;background:none;box-shadow:none;resize:none;padding:0;font:inherit;font-size:19px;font-weight:500;line-height:1.55;color:inherit}
+.sticky.edit textarea#nt::placeholder{color:rgba(43,42,51,.38)}
+.sticky.bk.edit textarea#nt::placeholder{color:rgba(255,255,255,.45)}
+.sticky.edit textarea#nt:focus{outline:none;box-shadow:none}
+.sticky.edit textarea#nt.bad{box-shadow:none!important}
+.fx .cap{padding:0 32px}
+/* swipe-left actions: the row keeps its size and slides; small round buttons sit on the page behind it */
+.swipe.swon .under,.swipe.swon .lact{visibility:visible}
+.swipe.l .under{visibility:hidden}
+.swipe:not(.l) .lact{visibility:hidden}
+.swipe.swon .row{background:var(--card)}
+.swipe .lact{gap:2px;padding:0 2px 0 10px;align-items:center}
+.swipe .lact button{width:54px;height:auto;border-radius:0;background:none;color:var(--mut);gap:4px;font-size:11px;font-weight:500}
+.swipe .lact button svg{width:42px;height:42px;padding:11px;border-radius:50%;background:var(--u);stroke:#fff;box-sizing:border-box}
+.swipe .lact button b{font-weight:500;color:var(--mut)}
+.swipe .lact button:active{filter:none}
+.swipe .lact button:active svg{transform:scale(.9)}
+
+/* v24: tap a stamp to see it and revoke it; history rows never overlap */
+button.slot{-webkit-appearance:none;appearance:none;font:inherit;padding:0;cursor:pointer;transition:transform .14s ease}
+button.slot.on{border:0}
+button.slot:active{transform:scale(.9)}
+.hist.tap{cursor:pointer}
+.hist.tap>svg{width:16px;height:16px;fill:none;stroke:var(--mut);stroke-width:2;flex:none}
+.hist p.two{display:block;white-space:normal;overflow:hidden}
+.hist p.two b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist p.two span{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--mut);white-space:nowrap}
+.stampview{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:8px 0 4px}
+.stampview>b{font-size:18px;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+.stampview>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.seal.still{position:relative;inset:auto;width:128px;height:128px;margin:6px 0 12px;opacity:1;animation:none;transform:rotate(-8deg)}
+.seal.still b{font-size:48px}
+
+/* v25: a heart button right on notes you received */
+.sticky .hbtn{flex:none;width:34px;height:34px;margin:-9px 0 -9px 0;border:0;border-radius:50%;background:rgba(255,255,255,.6);display:grid;place-items:center;padding:0;cursor:pointer;transition:transform .14s ease,background .15s}
+.sticky .hbtn svg{width:17px;height:17px;fill:none;stroke:var(--coral);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sticky .hbtn.on{background:#fff}
+.sticky .hbtn.on svg{fill:var(--coral);animation:chkpop .35s ease}
+.sticky .hbtn:active{transform:scale(.86)}
+.sticky.bk .hbtn{background:rgba(255,255,255,.16)}
+.sticky.bk .hbtn.on{background:rgba(255,255,255,.9)}
+.sticky .meta{align-items:center}
