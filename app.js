@@ -512,7 +512,7 @@ function stampSheet(c, mode, req, thx) {
   const target = c.owner === 'us' ? '我們' : c.owner === ME ? '自己' : NAME[c.owner];
   const reasons = thx ? THX : [...new Set([c.rule, ...(c.owner === 'us' ? ['一起完成大掃除', '一起運動', '好好溝通了'] : ['幫我做家事', '煮飯給我吃', '陪我', '說到做到'])].filter(Boolean))];
   const pre = req ? req.text : '';
-  sheet('<h3>' + (thx ? '送 ' + esc(target) + ' 一枚感謝章' : mode === 'ask' ? '請 ' + esc(NAME[other(ME)]) + ' 幫我蓋一枚' : '幫 ' + esc(target) + ' 蓋一枚章') + '</h3><p class="sub" style="margin-top:-8px">' + (thx ? '蓋在 ' + esc(target) + ' 的「' + esc(c.t) + '」 · 第 ' + (st.length + 1) + ' 枚' : esc(c.t) + ' · 第 ' + (st.length + 1) + ' 枚') + (req ? ' · ' + esc(NAME[req.from]) + ' 的申請' : '') + '</p>' +
+  sheet('<h3>' + (thx ? '送 ' + esc(target) + ' 一枚感謝章' : mode === 'ask' ? '請 ' + esc(NAME[other(ME)]) + ' 幫我蓋一枚' : '幫 ' + esc(target) + ' 蓋一枚章') + '</h3><p class="sub" style="margin-top:-8px">' + (thx ? '蓋在 ' + esc(target) + ' 的「' + esc(c.t) + '」 · 第 ' + (st.length + 1) + ' 枚' : esc(c.t) + ' · 第 ' + (st.length + 1) + ' 枚') + (req ? ' · ' + esc(NAME[req.from]) + (req.direct ? ' 做的' : ' 的申請') : '') + '</p>' +
     '<label for="sw-why">' + (thx ? '想謝謝什麼' : mode === 'ask' ? '為什麼值得一枚章' : '蓋章的原因') + '</label><div class="chips wrap">' + reasons.map(q => '<button data-act="sq" data-k="' + esc(q) + '"' + (q === pre ? ' class="on"' : '') + '>' + esc(q) + '</button>').join('') + '</div><input type="text" id="sw-why" maxlength="30" value="' + esc(pre) + '" placeholder="或自己寫">' +
     (mode === 'ask' ? '<div class="btns"><button class="btn" style="flex:1" data-act="ask-stamp" data-id="' + c.id + '">送出申請</button></div>'
       : '<div class="press" style="--c:' + c.c + '"><button class="stamp-btn" id="stampBtn" data-card="' + c.id + '"' + (req ? ' data-req="' + req.id + '"' : '') + ' aria-label="按住蓋章"><span class="face">' + esc(ini(ME)) + '</span></button><p>按住印章，圈圈滿了就蓋上去</p></div>'));
@@ -598,7 +598,7 @@ function longPress(kind, id) {
   let pday = ''; if (kind === 'plan') [id, pday] = id.split('@');
   const it = kind === 'reply' ? {} : one(id); if (!it) return;
   const ed = k => ['row-edit', 'tune', '編輯', id, ' data-k="' + k + '"'], rm = ['row-del', 'trash', '刪除', id, '', 1];
-  if (kind === 'chore') menu(it.t, freqTxt(it.f) + ' · ' + dueTxt(left(it.next)), [it.owner == null ? ['m-claim', 'users', '我來做', id] : ['m-done', 'check', '完成', id], ['snooze', 'clock', '明天再做', id], it.owner === 'd' || it.owner === 'b' ? ['handover', 'swap', '交給 ' + NAME[other(it.owner)], id] : null, ed('chore'), rm]);
+  if (kind === 'chore') menu(it.t, freqTxt(it.f) + ' · ' + dueTxt(left(it.next)), [it.owner == null ? ['m-claim', 'users', '我來做', id] : ['m-done', 'check', '完成', id], JOINED || !ONLINE ? ['m-for', 'star', NAME[other(ME)] + (pEarns(it, other(ME)) ? ' 做的，直接蓋章' : ' 做完了'), id] : null, ['snooze', 'clock', '明天再做', id], it.owner === 'd' || it.owner === 'b' ? ['handover', 'swap', '交給 ' + NAME[other(it.owner)], id] : null, ed('chore'), rm]);
   else if (kind === 'supply') menu(it.t, '每 ' + it.every + ' 天', [['m-restock', 'check', '已補貨', id], ['shop-add', 'cal', '加進週日採買', id], ed('supply'), rm]);
   else if (kind === 'bill') menu(it.t, '每月 ' + it.day + ' 號 · $' + Number(it.amt).toLocaleString(), [['m-paid', 'check', '已繳', id], ed('bill'), rm]);
   else if (kind === 'note') menu('便利貼', it.text, [it.to === ME ? ['m-heart', 'heart', it.heart ? '收回愛心' : '回一個愛心', id] : null, it.from === ME ? ['repost', 'pin', noteOn(it) ? '再貼久一點' : '再貼一次', id] : null, ['view-note', 'note', '打開', id], ['del-note', 'trash', '撕掉', id, '', 1]]);
@@ -899,8 +899,29 @@ async function completeChore(id) {
   } else toast(nx === null ? '完成，這件一次性的家事結束了' : '完成，下次是 ' + md(nx) + (c.rot && o && o !== 'us' ? '，換 ' + NAME[other(o)] : ''), undo);
   haptic();
 }
+/* the partner did it and told me out loud: I tick it off in their name and stamp right away, no request from them needed */
+const pEarns = (c, P) => chRw(c) !== 'no' && c.owner !== 'us' && (c.owner == null || c.owner !== P || c.claimed === P);
+async function completeFor(id) {
+  const c = one(id); if (!c) return; sfx('done');
+  const P = other(ME), s0 = snap(id), made = [], o = c.owner, nx = nextDate(c.f, T0(), false), help = o && o !== P && o !== 'us', earns = pEarns(c, P), rw = chRw(c), n = chSt(c);
+  const hid = uuid(); await put('hist', { id: hid, who: P, ic: look(c.t, 'house', '')[0], text: c.t + (o === 'us' ? '（一起的）' : help ? '（' + NAME[o] + ' 的）' : ''), type: 'chore', ref: c.id, day: T0(), at: nowIso() }); made.push(hid);
+  if (nx === null) await del(c.id); else { const c2 = Object.assign({}, c, { next: nx, owner: c.claimed === P && o === P ? null : c.rot && o && o !== 'us' ? other(o) : o, last: T0() }); delete c2.claimed; await put('chore', c2); }
+  const card = cardOf(P, '家事幫手卡'); let rid = null, msg = '記下了：' + NAME[P] + ' 做了' + c.t, t0 = null, tid = null;
+  if (earns && rw === 'st' && card) rid = await put('req', { type: 'stamp', direct: true, from: P, to: ME, card: card.id, n, text: (help ? '幫你' : '認領做了') + c.t });
+  else if (earns && rw === 'pt') {
+    const N = easyN(), t = all('tally').find(x => x.who === P), k = ((t && +t.n) || 0) + 1, full = k >= N; t0 = t ? snap(t.id) : null;
+    tid = await put('tally', Object.assign({}, t || { who: P }, { n: full ? k - N : k }));
+    if (full && card) rid = await put('req', { type: 'stamp', direct: true, from: P, to: ME, card: card.id, n: 1, text: '做滿 ' + N + ' 件輕鬆家事' }); else msg += '，累積 ' + k + '/' + N;
+  }
+  if (rid) made.push(rid);
+  const undo = () => { unsnap(s0); made.forEach(x => del(x)); if (t0) unsnap(t0); else if (tid) del(tid); setTimeout(render, 50); };
+  ping(NAME[ME] + ' 幫你記下：' + c.t + ' 做完了', rid ? '也會幫你蓋章' : '');
+  haptic(); render();
+  if (rid) { const r = one(rid), cd = one(r.card); if (cd) stampSheet(cd, 'give', r); } else toast(msg, undo);
+}
 const A = {
   close() { close(); },
+  'm-for'(e) { close(); completeFor(e.dataset.id); },
   'row-edit'(e) { closeRow(); openItem(e.dataset.k, e.dataset.id); },
   'row-del'(e) { closeRow(); A.del(e); },
   'm-done'(e) { close(); completeChore(e.dataset.id); },
