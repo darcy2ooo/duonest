@@ -1271,7 +1271,10 @@ h3+.tglabel.addl{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.seg-i{transition:none}.tick-u,.tick-d,.row:not(.prow) .chk.done svg path{animation:none;stroke-dashoffset:0}}
 
 /* v50: pick the chore right on the stamp sheet */
-.chpick{max-height:136px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+/* v51: no height cap, the whole list shows and the sheet itself scrolls */
 .chpick button{display:inline-flex;align-items:center;gap:6px}
 .chpick button svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 .tally + .tally,.tally + .nxban{margin-top:10px}
+
+.sheet .chips.wrap.chpick{max-height:none;overflow:visible}
+.sheet .chips.wrap.chpick+label+input{margin-top:0}
