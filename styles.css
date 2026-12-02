@@ -1640,3 +1640,64 @@ h2 .hd{font-size:17px;font-weight:600;letter-spacing:.06em;margin:0}
 .sheet .who button.on svg{stroke:#fff}
 .sheet .fold,.sheet .set{min-height:64px}
 .btns .btn,.btns.stick .btn{min-height:54px;font-size:16px;letter-spacing:.1em;font-weight:600}
+
+/* ===================================================================
+   Type system (v92). Latin letters and numbers in Montserrat, Chinese
+   in the system CJK face. Every piece of text takes one of these roles;
+   nothing else sets its own size or weight.
+     display  26 / 600   page greeting & page titles
+     title    17 / 600   section titles, sheet titles, card names
+     item     16 / 600   row & tile titles, hero line
+     body     15 / 400   ordinary text, inputs, buttons (500)
+     meta     13 / 400   secondary lines, counts, dates (muted)
+     micro    11 / 500   tiny labels, units
+     number   light 300  big figures (counts, %, NT$)
+   =================================================================== */
+@font-face{font-family:"Montserrat";font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/montserrat-latin-wght-normal.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--ff:"Montserrat","Noto Sans TC","PingFang TC",-apple-system,sans-serif;
+  --fs-display:26px;--fs-title:17px;--fs-item:16px;--fs-body:15px;--fs-meta:13px;--fs-micro:11px}
+html,body,button,input,select,textarea{font-family:var(--ff)!important}
+
+/* base: everything regular unless it has a role below */
+body *{font-weight:400!important}
+
+/* display */
+header h1,header h1.greet,#title{font-size:var(--fs-display)!important;font-weight:600!important;letter-spacing:.02em!important;line-height:1.25}
+/* title */
+h2,h2 .hd,.sheet h3,.sc h3,.tk-name,.sheet label,.sheet .glabel,#mini b,#mini span{font-size:var(--fs-title)!important;font-weight:600!important}
+.sheet label,.sheet .glabel{font-size:var(--fs-body)!important}
+/* item */
+.row .t b,.tile .lab,.hero-h,.hero-p b,.pc-h b,.tkmid b,.tier .tr-n,.req .t b,.mk b,.hist .two b,.tally span,.invite b,.ticket b,.dep b,.tk.big .tk-name{font-size:var(--fs-item)!important;font-weight:600!important}
+.hero-h{font-size:22px!important}
+.tk.big .tk-name{font-size:22px!important}
+/* body-weight 500: things you press or that are picked */
+.btn,.btn *,.seg button,.chips button,.fchips button,.who button,nav button span,.vsel span,.pill,.cq-cancel,.link,.tkadd,.tkmore summary,.hero-x .lab,.tier .n,.tkn b,.cnt2,.tk-due,.sticky .by,.sticky .by *{font-weight:500!important}
+.btn,.seg button,.chips button,.who button{font-size:var(--fs-body)}
+.btn.sm,.chips button,.fchips button,.sheet .chips.wrap.dayp button{font-size:var(--fs-meta)!important}
+/* meta */
+.row .t>span,.meta2,.sub,.hint,.tile .mini,.hero-x .mini,.tier .tv,.tkmid small,.tk-exp,.tk-from,.tk-how,h2 small,.vbar small,.sticky .top,.sticky .meta,.cdef p{font-size:var(--fs-meta)!important}
+.cdef p{font-size:14px!important}
+/* micro */
+nav button,.tkn small,.tk-val small,.lab,.glabel small{font-size:var(--fs-micro)}
+nav button{font-size:var(--fs-micro)!important}
+/* numbers: light, Montserrat */
+.big,.cnt,.sc .cnt,.hero-h b,.ring b,.ring span,.pct,.tk-val,.bars b,.tile .val .big,.tkn b{font-family:"Montserrat",var(--ff)!important;font-weight:300!important;letter-spacing:0!important}
+.tk-val,.bars b{font-weight:500!important}
+.tkn b{font-weight:600!important}
+
+/* card rewards (v92): one tidy row each — tinted icon, name over detail, stamps or 兌換 on the right */
+.sc .tiers{border-top:0!important;margin-top:18px;padding-top:0;display:flex;flex-direction:column;gap:8px}
+.tiers-h{font-size:var(--fs-meta);color:var(--mut);letter-spacing:.06em;margin:0 2px 2px}
+.tw{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--c) 6%,var(--card))}
+.tw-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,var(--card))}
+.tw-ic svg{width:20px;height:20px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tw-t b{font-size:var(--fs-body)!important;font-weight:600!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tw-t small{font-size:12px!important;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}
+.tw-n{flex:none;display:inline-flex;align-items:baseline;gap:3px;min-width:56px;justify-content:flex-end;font-size:var(--fs-micro);color:var(--mut);padding-right:4px}
+.tw-n b{font-family:"Montserrat",var(--ff)!important;font-size:20px;font-weight:500!important;color:var(--c);letter-spacing:0}
+.tw-st{flex:none;font-size:12px;font-weight:500!important;color:var(--mut);padding:6px 12px;border-radius:99px;background:var(--card)}
+.tw.ready{background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.tw .btn.sm{min-height:36px;padding:0 16px;background:var(--c);color:#fff}
+.sc .tier{display:none}
