@@ -1168,7 +1168,7 @@ function applyTkt(cardIds) {
   const ks = tktList();
   [...new Set(cardIds)].forEach(id => { const c = one(id); if (!c) return; const tiers = ks.filter(k => (k.cards || []).includes(id)).map(k => ({ tk: k.id, n: +k.n, r: k.r, ic: tkIc(k), val: +k.val || 0, how: k.how || '', mo: +k.mo || 0, got: false })); if (JSON.stringify(tiers) !== JSON.stringify(c.tiers || [])) put('card', Object.assign(c, { tiers })); });
 }
-let KIC_SET = false;
+let KIC_SET = false, WK_FIRST = null;
 function tktForm(k, back) {
   TKT_BACK = back || null; KIC = tkIc(k); KIC_SET = !!(k && k.ic);
   const cards = all('card'), on = new Set(k ? k.cards || [] : back && back.id ? [back.id] : []), mo = k ? +k.mo || 0 : 2;
@@ -1591,12 +1591,32 @@ const A = {
   },
   'snd-play'(e) { const k = e.dataset.k, was = soundOn(); if (!was) LS.set('sound', true); sfx(k); if (k === 'intro') introDemo(); if (!was) LS.set('sound', false); e.classList.remove('nope'); void e.offsetWidth; e.classList.add('played'); setTimeout(() => e.classList.remove('played'), 600); },
   'week-log'(e) {
+    WK_FIRST = (e && e.dataset && e.dataset.k) || WK_FIRST || ME;
     const from = addD(T0(), -6), wk = all('hist').filter(x => x.type === 'chore' && x.day >= from).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : String(b.at || '').localeCompare(String(a.at || ''))));
-    const first = e.dataset.k || ME, order = [first, first === 'd' ? 'b' : 'd'];
+    const first = WK_FIRST, order = [first, first === 'd' ? 'b' : 'd'];
     const day = d => { const x = parse(d); return md(d) + ' 週' + WD[x.getDay()]; };
-    sheet('<h3>本週分工</h3><p class="sub" style="margin-top:-8px">' + md(from) + ' – ' + md(T0()) + '，誰做了什麼</p>' + order.map(u => { const xs = wk.filter(x => x.who === u);
-      return '<div class="glabel">' + avHtml(u, 'xs') + ' ' + esc(u === ME ? '我' : NAME[u]) + ' · ' + xs.length + ' 件</div><div class="group">' + (xs.map(x => '<div class="hist">' + chip(x.ic || look(x.text, 'house', '')[0], CAT.chore) + '<p>' + esc(x.text) + '</p><small class="wk-d">' + day(x.day) + '</small></div>').join('') || '<p class="sub" style="padding:14px 16px">這週還沒有</p>') + '</div>'; }).join(''));
+    sheet('<h3>本週分工</h3><p class="sub" style="margin-top:-8px">' + md(from) + ' – ' + md(T0()) + '，點一筆可以改日期或撤銷</p>' + order.map(u => { const xs = wk.filter(x => x.who === u);
+      return '<div class="glabel">' + avHtml(u, 'xs') + ' ' + esc(u === ME ? '我' : NAME[u]) + ' · ' + xs.length + ' 件</div><div class="group">' + (xs.map(x => '<button class="hist tap wkrow" data-act="wk-row" data-id="' + x.id + '">' + chip(x.ic || look(x.text, 'house', '')[0], CAT.chore) + '<p>' + esc(x.text) + '</p><small class="wk-d">' + day(x.day) + '</small>' + svg('chev') + '</button>').join('') || '<p class="sub" style="padding:14px 16px">這週還沒有</p>') + '</div>'; }).join(''));
   },
+  'wk-row'(e) {
+    const h = one(e.dataset.id); if (!h) return;
+    sheet('<h3>' + esc(h.text) + '</h3><p class="sub" style="margin-top:-8px">' + esc(NAME[h.who] || '') + ' · ' + md(h.day) + ' 週' + WD[parse(h.day).getDay()] + '</p><div class="menu">' +
+      '<button data-act="wk-date" data-id="' + h.id + '">' + svg('cal') + '<span>改成別天做的</span></button>' +
+      (h.ref ? '<button data-act="wk-undo" data-id="' + h.id + '">' + svg('swap') + '<span>撤銷這次完成<small>回到沒做的狀態，還沒蓋的章也收回</small></span></button>' : '') +
+      '</div><div class="btns"><button class="btn ghost" style="flex:1" data-act="week-log">返回本週分工</button></div>');
+  },
+  'wk-date'(e) {
+    const h = one(e.dataset.id); if (!h) return;
+    sheet('<h3>改成哪一天</h3><p class="sub" style="margin-top:-8px">' + esc(h.text) + '</p><label>做的日期</label>' + calGrid('wkd', h.day > T0() ? T0() : h.day, null, true) + '<div class="btns stick"><button class="btn ghost" style="flex:1" data-act="wk-row" data-id="' + h.id + '">返回</button><button class="btn" style="flex:1" data-act="wk-date-save" data-id="' + h.id + '">儲存</button></div>');
+  },
+  'wk-date-save'(e) {
+    const h = one(e.dataset.id), nd = $('wkd') && $('wkd').value; if (!h || !nd) return; const od = h.day; if (nd === od) { A['week-log'](); return; }
+    const undo = [snap(h.id)]; h.day = nd; put('hist', h);
+    const rq = all('req').find(r => r.type === 'stamp' && r.chore === h.ref && r.day === od); if (rq) { undo.push(snap(rq.id)); rq.day = nd; put('req', rq); }
+    const c = h.ref && one(h.ref); if (c && c.last === od) { undo.push(snap(c.id)); c.last = nd; try { const nx = nextDate(c.f, nd, false); if (nx) c.next = nx; } catch (_) {} put('chore', c); }
+    toast('改成 ' + md(nd) + ' 做的', () => { undo.forEach(unsnap); setTimeout(() => { render(); }, 50); }); render(); A['week-log']();
+  },
+  'wk-undo'(e) { A['hist-undo'](e); setTimeout(() => A['week-log'](), 60); },
   'coach-x'() { LS.set('swiped', 1); document.querySelectorAll('.coach').forEach(c => { c.classList.add('bye'); setTimeout(() => c.remove(), 250); }); },
   'gift-new'() { giftForm(null); },
   'gift-pick'(e) { const w = $('g-w') ? $('g-w').value : ''; giftForm(e.dataset.id); if (w) $('g-w').value = w; },

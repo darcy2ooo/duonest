@@ -2036,3 +2036,6 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.sh-body::-webkit-scrollbar,#shb
 .tk.big.hop{animation:tkHop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes tkHop{40%{transform:translateY(-6px) rotate(-1.5deg)}}
 .wk-d{flex:none;font-size:12px;color:var(--mut);white-space:nowrap}
+.wkrow{width:100%;border:0;background:none;text-align:left;font:inherit;color:inherit}
+.wkrow>svg:last-child{width:16px;height:16px;flex:none;fill:none;stroke:var(--mut);stroke-width:2}
+.menu button span small{display:block;margin-top:2px;font-size:12px;color:var(--mut);font-weight:500}
