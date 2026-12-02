@@ -305,7 +305,7 @@ const PAGES = {
     const headline = due.length ? '還有 <b>' + due.length + '</b> 件家事' : total ? '今天的家事都做完了' : '今天沒有排家事';
     const sub = due.length ? [mineC.length ? '你的 ' + mineC.length : '沒有你的', usC.length ? '一起 ' + usC.length : '', freeC.length ? '待認領 ' + freeC.length : ''].filter(Boolean).join(' · ') : total ? '完成 ' + doneToday + ' 件，好好休息' : '可以排點想做的事';
     const flags = [low.length ? ['supply', 'box', CAT.supply, '快用完', low.length] : null, bills[0] && bills[0]._l <= 3 ? ['bill', 'card', CAT.bill, esc(bills[0].t) + (bills[0]._l <= 0 ? ' 今天繳' : ' ' + bills[0]._l + ' 天後'), ''] : null].filter(Boolean);
-    h += '<section class="hero"><button class="hero-a" data-go="chore"><span class="hero-x"><span class="lab">今天</span><span class="hero-h">' + headline + '</span><span class="mini">' + sub + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
+    h += '<section class="hero"><button class="hero-a" data-act="due-list"><span class="hero-x"><span class="lab">今天</span><span class="hero-h">' + headline + '</span><span class="mini">' + sub + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
       '<button class="hero-p" data-act="go-plan"><span class="pc-h">' + chip('cal', CAT.plan) + '<b>今天行程</b><em>' + (tp.length ? tp.length + ' 項' : '') + '</em><i>' + (tp.length ? '看全部' : '排行程') + svg('chev') + '</i></span>' + (tp.length ? '<span class="pc-l">' + tp.slice(0, 3).map(p => '<span class="' + (p === np ? 'nx' : '') + '"><u>' + pad(Math.floor(p.s / 60)) + ':' + pad(p.s % 60) + '</u><b>' + esc(p.t) + '</b></span>').join('') + '</span>' : '<span class="pc-e">' + (plans(t0).length ? '今天的行程都完成了' : '') + '</span>') + (tm.length ? '<span class="pc-tm"><u>明天</u><b>' + esc(tm.slice(0, 2).map(p => hm(p.s) + ' ' + p.t).join('　')) + (tm.length > 2 ? '　+' + (tm.length - 2) : '') + '</b></span>' : '') + '</button>' +
       (flags.length ? '<div class="hero-f">' + flags.map(f => '<button data-go="' + f[0] + '" style="--c:' + f[2] + '">' + svg(f[1]) + '<span>' + f[3] + '</span>' + (f[4] !== '' ? '<b>' + f[4] + '</b>' : '') + '</button>').join('') + '</div>' : '') + '</section>';
     const myDo = [...mineC, ...usC, ...freeC];
@@ -451,6 +451,7 @@ function render() {
   fitMode();
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
+  if ($('sheet').classList.contains('on') && $('shb') && $('shb').querySelector('.duesh')) { const st = $('shb').scrollTop; A['due-list'](); $('shb').scrollTop = st; }
   checkEnjoy(); motion();
   if (!LS.get('swiped', 0) && !LS.get('nudged', 0)) { const r = main.querySelector('.swipe .row'); if (r) { LS.set('nudged', 1); setTimeout(() => r.classList.add('nudge'), 600); } }
 }
@@ -945,6 +946,14 @@ async function completeFor(id) {
 }
 const A = {
   'ask-undo'(e) { const r = one(e.dataset.id); if (!r) return; del(r.id); toast('收回了：' + r.text, () => undel(r.id)); haptic(); },
+  'due-list'() {
+    const t0 = T0(), due = all('chore').filter(c => left(c.next) <= 0).sort((a, b) => (a.next < b.next ? -1 : 1)), P = other(ME);
+    const done = all('hist').filter(x => x.type === 'chore' && x.day === t0).sort(byNewest);
+    const grp = [['你的', due.filter(c => c.owner === ME)], ['一起', due.filter(c => c.owner === 'us')], ['待認領', due.filter(c => c.owner !== ME && c.owner !== 'us' && c.owner !== P)], [NAME[P] + ' 的', due.filter(c => c.owner === P)]].filter(g => g[1].length);
+    const body = grp.map(g => '<div class="glabel">' + esc(g[0]) + ' · ' + g[1].length + '</div><div class="list">' + g[1].map(choreRow).join('') + '</div>').join('') +
+      (done.length ? '<div class="glabel">今天做完的 · ' + done.length + '</div><div class="group">' + done.map(histRow).join('') + '</div>' : '');
+    sheet('<h3>今天的家事</h3><div class="duesh">' + (body || '<div class="empty" style="background:none">今天沒有排家事</div>') + '</div><div class="btns"><button class="btn ghost" style="flex:1" data-go="chore">看全部家事</button></div>');
+  },
   'his-open'() { hisOpen = !hisOpen; render(); },
   close() { close(); },
   'm-for'(e) { close(); completeFor(e.dataset.id); },
@@ -1249,7 +1258,7 @@ document.addEventListener('click', e => {
   sfx(t.dataset.act ? (SND[t.dataset.act] || 'tap') : t.dataset.open ? 'open' : 'tab');
   if (t.dataset.act) { const f = A[t.dataset.act]; if (f) f(t); return; }
   if (t.dataset.tab) { if (t.dataset.tab === tab && t.closest('nav') && !$('sheet').classList.contains('on')) { scrollTo({ top: 0, behavior: 'smooth' }); dock(true); return; } tab = t.dataset.tab; close(); render(); return; }
-  if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else { tab = 'cards'; render(); } return; } tab = 'home'; homeSeg = g; render(); return; }
+  if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else { tab = 'cards'; render(); } return; } tab = 'home'; homeSeg = g; close(); render(); return; }
   if (t.dataset.open) { const [k, id] = t.dataset.open.split(':'); if (k === 'card') openCard(id); else openItem(k, id); }
 });
 $('bg').addEventListener('click', () => { if (lpFired) { lpFired = false; return; } close(); });
