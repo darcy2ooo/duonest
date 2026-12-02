@@ -106,7 +106,7 @@ const NOTECOL = ['var(--amber)', 'var(--pink)', 'var(--sky)', 'var(--lime)', 'va
 let HOME = null;            // {id, code}
 let ME = 'd';
 const NAME = { d: '', b: '' };
-let JOINED = false;         // has the partner joined?
+let JOINED = !!LS.get('joined', false); // has the partner joined? (remembered so a cold start doesn't flash 等 … 加入)
 const ENTS = new Map();     // id -> row
 let cardF = null; // null = not picked yet: open on my own cards
 let hisOpen = false;
@@ -1593,9 +1593,10 @@ async function cropSave(btn) {
 
 /* ---------- sync ---------- */
 async function loadMembers() {
-  const { data } = await sb.from('members').select('slot,name').eq('home_id', HOME.id);
+  const { data, error } = await sb.from('members').select('slot,name').eq('home_id', HOME.id);
+  if (error || !data) return; // offline: keep what we knew
   const s = settings(); NAME.b = s.partnerName || NAME.b || '另一半'; JOINED = false;
-  (data || []).forEach(m => { NAME[m.slot] = m.name; if (m.slot === 'b') JOINED = true; });
+  (data || []).forEach(m => { NAME[m.slot] = m.name; if (m.slot === 'b') JOINED = true; }); LS.set('joined', JOINED);
 }
 let chan = null;
 function subscribe() {
