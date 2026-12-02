@@ -952,7 +952,7 @@ const CARD_IC = ['star', 'heart', 'house', 'gift', 'check', 'cat', 'paw', 'dish'
 // ticket icons, and a first guess from the ticket's name
 const TK_IC = ['gift', 'hand', 'bowl', 'coffee', 'cake', 'mail', 'heart', 'plane', 'mountain', 'spark', 'crown', 'bag', 'film', 'music', 'game', 'wine',
   'kiss', 'lips', 'flame', 'bed', 'bath', 'candle', 'mask', 'feather', 'cuffs', 'peach', 'eggplant', 'moon'];
-const tkGuess = r => { r = String(r || ''); return /吻|親親/.test(r) ? 'kiss' : /泡澡|洗澡|共浴/.test(r) ? 'bath' : /床|今晚|過夜/.test(r) ? 'bed' : /蠟燭|浪漫/.test(r) ? 'candle' : /按摩/.test(r) ? 'hand' : /信/.test(r) ? 'mail' : /晚餐|請客|吃|飯/.test(r) ? 'bowl' : /肉桂|甜|蛋糕/.test(r) ? 'cake' : /飲|咖啡|小確幸/.test(r) ? 'coffee' : /日本|泰國|出國|機/.test(r) ? 'plane' : /旅行|旅遊|露營|爬山/.test(r) ? 'mountain' : /驚喜/.test(r) ? 'spark' : /願望/.test(r) ? 'crown' : /電影/.test(r) ? 'film' : 'gift'; };
+const tkGuess = r => { r = String(r || ''); return /屌|雞雞|肉棒|口交|吹/.test(r) ? 'eggplant' : /舔|奶|胸/.test(r) ? 'lips' : /屁股|臀/.test(r) ? 'peach' : /做愛|愛愛|性愛|嘿咻/.test(r) ? 'flame' : /綁|手銬|束縛/.test(r) ? 'cuffs' : /眼罩|矇眼/.test(r) ? 'mask' : /挑逗|撩/.test(r) ? 'feather' : /吻|親親/.test(r) ? 'kiss' : /泡澡|洗澡|共浴/.test(r) ? 'bath' : /床|今晚|過夜/.test(r) ? 'bed' : /蠟燭|浪漫/.test(r) ? 'candle' : /按摩/.test(r) ? 'hand' : /信/.test(r) ? 'mail' : /晚餐|請客|吃|飯/.test(r) ? 'bowl' : /肉桂|甜|蛋糕/.test(r) ? 'cake' : /飲|咖啡|小確幸/.test(r) ? 'coffee' : /日本|泰國|出國|機/.test(r) ? 'plane' : /旅行|旅遊|露營|爬山/.test(r) ? 'mountain' : /驚喜/.test(r) ? 'spark' : /願望/.test(r) ? 'crown' : /電影/.test(r) ? 'film' : 'gift'; };
 const tkIc = k => (k && k.ic) || tkGuess(k && k.r);
 const cardIc = c => c.ic || (String(c.t).includes('感謝') ? 'heart' : c.owner === 'us' ? 'star' : 'house');
 let cardIcon = 'star';
