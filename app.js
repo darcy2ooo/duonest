@@ -946,8 +946,18 @@ function tktForm(k, back) {
     (k ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="tkt-del" data-id="' + k.id + '">刪除這個票券類型</button></div>' : ''));
 }
 function tktManage() {
-  const ks = tktList();
-  sheet('<h3>票券類型</h3><p class="sub" style="margin-top:-8px">每種票券要幾枚章、價值多少、可以在哪些卡上兌換</p><div class="group">' + (ks.map(k => '<button class="hist tap tkrowbtn" data-act="tkt-edit" data-id="' + k.id + '">' + chip('gift', CAT.stamp) + '<p class="two"><b>' + k.n + ' 枚 · ' + esc(k.r) + '</b><span>' + esc(tktMeta(k)) + ' · ' + ((k.cards || []).length ? (k.cards || []).map(id => { const c = one(id); return c ? c.t + (c.owner === 'us' ? '' : '（' + (c.owner === ME ? '我' : NAME[c.owner]) + '）') : ''; }).filter(Boolean).join('、') : '沒有套用') + '</span></p>' + svg('chev') + '</button>').join('') || '<div class="empty" style="background:none">還沒有票券類型</div>') + '</div><div class="btns"><button class="btn" style="flex:1" data-act="tkt-new">＋ 新增票券類型</button></div>');
+  const ks = tktList(), cards = all('card');
+  // Group by card kind (cards sharing a name, e.g. both 感謝卡), in the order the cards are shown
+  const order = ['感謝卡', '家事幫手卡'], names = [...new Set(cards.map(c => c.t))].sort((x, y) => (order.indexOf(x) + 1 || 9) - (order.indexOf(y) + 1 || 9));
+  const whoOf = c => c.owner === 'us' ? '' : c.owner === ME ? '我' : NAME[c.owner];
+  const row = (k, grp) => { const on = grp ? grp.filter(c => (k.cards || []).includes(c.id)) : [], part = grp && on.length < grp.length && grp.length > 1 ? on.map(whoOf).filter(Boolean).join('、') + ' 的卡' : '';
+    return '<button class="hist tap tkrowbtn" data-act="tkt-edit" data-id="' + k.id + '">' + chip(grp ? cardIc(grp[0]) : 'gift', grp ? grp[0].c : CAT.stamp) + '<p class="two"><b>' + k.n + ' 枚 · ' + esc(k.r) + '</b><span>' + esc([tktMeta(k), part].filter(Boolean).join(' · ')) + '</span></p>' + svg('chev') + '</button>'; };
+  let h = '';
+  names.forEach(n => { const grp = cards.filter(c => c.t === n), ids = new Set(grp.map(c => c.id)), xs = ks.filter(k => (k.cards || []).some(id => ids.has(id)));
+    h += '<div class="glabel">' + esc(n) + ' · ' + xs.length + '</div><div class="group">' + (xs.map(k => row(k, grp)).join('') || '<p class="sub" style="padding:12px 16px">這張卡還沒有票券</p>') + '</div>'; });
+  const none = ks.filter(k => !(k.cards || []).some(id => one(id)));
+  if (none.length) h += '<div class="glabel">沒有套用到卡片 · ' + none.length + '</div><div class="group">' + none.map(k => row(k, null)).join('') + '</div>';
+  sheet('<h3>票券類型</h3><p class="sub" style="margin-top:-8px">每種票券要幾枚章、價值多少、可以在哪些卡上兌換</p>' + (h || '<div class="empty">還沒有票券類型</div>') + '<div class="btns"><button class="btn" style="flex:1" data-act="tkt-new">＋ 新增票券類型</button></div>');
 }
 function openSettings() {
   if (ONLINE && !openSettings.busy) { openSettings.busy = true; refreshUser().finally(() => { openSettings.busy = false; if ($('sheet').classList.contains('on') && $('sheet').querySelector('#n1')) openSettingsNow(); }); }
