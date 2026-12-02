@@ -1003,7 +1003,7 @@ function cardForm(c0, draft) {
   CF = { id: c0 ? c0.id : '', sel: draft ? draft.sel : new Set(c0 ? (c0.tiers || []).map(t => t.tk).filter(Boolean) : []) };
   cardColor = draft ? draft.ci : c ? Math.max(0, PAL.indexOf(c.c)) : 0; cardIcon = draft ? draft.ic : c ? cardIc(c) : 'star';
   const ow = c ? c.owner : ME, P = other(ME), dl = c ? c.daily || 0 : 0;
-  const owOpt = [[ME, '我', NAME[P] + ' 幫我蓋'], [P, NAME[P], '我幫' + NAME[P] + '蓋'], ['us', '我們', '兩人一起集']];
+  const owOpt = [[ME, '我', NAME[P] + ' 幫我蓋'], [P, NAME[P], '我幫 ' + NAME[P] + ' 蓋'], ['us', '我們', '兩人一起集']];
   sheet('<h3>' + (c0 ? '修改集點卡' : '新增集點卡') + '</h3>' +
     '<div class="cprev" id="cprev"></div>' +
     '<label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡">' +
@@ -1156,7 +1156,7 @@ async function earn(who, ch) {
 }
 const earnMsg = e => e.got ? '自動蓋上 ' + e.got + ' 枚章，現在 ' + e.idx + ' 枚' + (e.tier ? '，可以換「' + e.tier.r + '」了' : e.part ? '，還累積 ' + frac(e.part) : '') : '+' + frac(e.u) + ' 枚，累積 ' + frac(e.part) + '，再 ' + frac(12 - e.part) + ' 滿一枚';
 const OB = { step: 0, path: 'create', c: TPL_C.map(t => ({ on: t[0] !== '擦窗戶', own: t[2] })), s: TPL_S.map(t => ({ on: true })), err: '', busy: false, home: '', cc: [], sc: [] };
-const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家事、週末的大掃除、貓咪和日用品補貨、每月的固定支出，都放在同一個地方，時間到了會提醒。'], ['star', 'var(--pink)', '幫忙會被看見', '做了對方負責的家事，往右一滑就完成，App 會自動請對方幫你蓋章。集滿就能換你們自己訂的獎品。'], ['heart', 'var(--peri)', '說不出口的，貼一張', '便利貼、感謝章、和好紀錄和合照，讓平常的小心意有地方放。']];
+const INTRO = [['house', 'var(--or)', '一起把家顧好', '每天各自的家事、週末的大掃除、貓咪和日用品補貨、每月的固定支出，都放在同一個地方，時間到了會提醒。'], ['star', 'var(--pink)', '幫忙會被看見', '不分誰負責，誰有空誰做。做完往右一滑，App 會自動請對方幫你蓋章，集滿就能換成票券。'], ['heart', 'var(--peri)', '說不出口的，貼一張', '便利貼、感謝卡、票券夾和和好紀錄，讓平常的小心意有地方放。']];
 // steps: 0-2 intro, 3 choose, create: 4 names, 5 chores, 6 supplies, 7 code ; join: 10 code entry
 function ob() {
   const o = $('ob'), s = OB.step; let body = '', next = '下一步', back = s > 0 && s !== 7, dots = s <= 7 && s !== 3;
