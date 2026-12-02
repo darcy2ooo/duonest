@@ -285,8 +285,17 @@ const stampAv = (c, st) => avHtml(c.owner === 'us' ? st.by : c.owner, 'xs');
 const histRow = h => '<div class="hist" data-lp="hist:' + h.id + '">' + chip(h.ic, HCAT[h.type] || CAT.chore) + '<p>' + avHtml(h.who, 'xs') + ' ' + esc(h.text) + '</p><time>' + ago(h.day) + '</time></div>';
 const byNewest = (a, b) => (a.at < b.at ? 1 : -1);
 
+function askItems(r) {
+  if (r.items && r.items.length) return r.items;
+  const m = /做滿 (\d+) 件輕鬆家事/.exec(r.text || ''); if (!m || r.chore) return null;
+  const N = +m[1], e = ENTS.get(r.id), u0 = e && e.updated_at ? new Date(e.updated_at).getTime() : NaN, until = isNaN(u0) ? Date.now() : u0 + 2000, them = NAME[other(r.from)];
+  const l = all('hist').filter(h => h.type === 'chore' && h.who === r.from && h.at && new Date(h.at).getTime() <= until && (h.text || '').indexOf('（' + them + ' 的）') > 0 && (() => { const c = h.ref && one(h.ref); return !c || chEasy(c); })())
+    .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, N).reverse();
+  return l.length ? l.map(h => ({ t: h.text, u: Math.round(12 / N), day: h.day, guess: true })) : null;
+}
+const itemList = l => '<div class="group">' + l.map(it => '<div class="brow"><span>' + esc(it.t) + '</span><small>' + (it.day ? md(it.day) : '') + '</small><b>' + svg('star') + frac(it.u) + '</b></div>').join('') + '</div>';
 const label2 = o => o === 'us' ? '我們一起' : o === ME ? '我的' : NAME[o] + ' 的';
-const stampSrc = st => st.src && st.src.length ? '<div class="glabel">這枚章是這些家事湊的</div><div class="group">' + st.src.map(it => '<div class="brow"><span>' + esc(it.t) + '</span><small>' + (it.day ? md(it.day) : '') + '</small><b>' + svg('star') + frac(it.u) + '</b></div>').join('') + '</div>' : /累積滿|輕鬆家事/.test(st.why || '') ? '<p class="hint">這枚是舊版累積的，當時沒有記下是哪幾件家事。之後湊滿的章都會留下明細。</p>' : '';
+const stampSrc = st => st.src && st.src.length ? '<div class="glabel">這枚章是這些家事湊的</div>' + itemList(st.src) : /累積滿|輕鬆家事/.test(st.why || '') ? '<p class="hint">這枚是舊版累積的，當時沒有記下是哪幾件家事。之後湊滿的章都會留下明細。</p>' : '';
 /* ---------- pages ---------- */
 const PAGES = {
   today() {
@@ -440,8 +449,8 @@ function potsOf(c) {
   if (+c.part > 0) { const d = denOf(+c.part); P[d] = P[d] || { u: 0, items: [] }; P[d].u += +c.part; P[d].items.unshift({ t: '之前累積的', u: +c.part, day: '' }); }
   return P;
 }
-function addU(c, u, why, by, auto) {
-  const add = [], mk = (w, src) => { const st = { id: uuid(), by: by || ME, why: w, day: T0() }; if (auto) st.auto = true; if (src) st.src = src; add.push(st); };
+function addU(c, u, why, by, auto, src0) {
+  const add = [], mk = (w, src = src0) => { const st = { id: uuid(), by: by || ME, why: w, day: T0() }; if (auto) st.auto = true; if (src) st.src = src; add.push(st); };
   for (let i = 0; i < Math.floor(u / 12); i++) mk(why);
   const r = u % 12, P = potsOf(c);
   if (r) {
@@ -582,7 +591,7 @@ async function giveBatch() {
   const rs = stampReqs(); if (!rs.length) { close(); return; }
   const by = new Map(); rs.forEach(r => { if (!by.has(r.card)) by.set(r.card, []); by.get(r.card).push(r); });
   const done = []; let total = 0, totU = 0; const allU = [];
-  by.forEach((list, cid) => { const s0 = snap(cid), c = one(cid), add = []; list.forEach(r => { totU += reqU(r); allU.push(reqU(r)); add.push(...addU(c, reqU(r), r.text || c.rule || '謝謝你')); }); total += add.length; done.push({ c, add, list, s0 }); });
+  by.forEach((list, cid) => { const s0 = snap(cid), c = one(cid), add = []; list.forEach(r => { totU += reqU(r); allU.push(reqU(r)); add.push(...addU(c, reqU(r), r.text || c.rule || '謝謝你', null, false, askItems(r) || undefined)); }); total += add.length; done.push({ c, add, list, s0 }); });
   const f = done[0]; close(); if (total) await ritual(ini(ME), f.c.c, f.c.stamps.length);
   for (const d of done) { await put('card', d.c); d.list.forEach(r => del(r.id)); }
   const hid = log('star', '一次幫 ' + NAME[other(ME)] + ' 蓋了 ' + uSum(allU), 'stamp');
@@ -607,7 +616,7 @@ async function markFor(c) {
 async function giveStamp(cid, rid, chid) {
   const c = one(cid); if (!c) return; const s0 = snap(cid);
   const ch = chid && one(chid), rq = rid && one(rid), why = ch ? ch.t : ($('sw-why') && $('sw-why').value.trim()) || (rq && rq.text) || c.rule || '謝謝你';
-  const u = ch ? chV(ch) || 12 : rq ? reqU(rq) : 12, add = addU(c, u, why), n = add.length, idx = c.stamps.length;
+  const u = ch ? chV(ch) || 12 : rq ? reqU(rq) : 12, add = addU(c, u, why, null, false, (rq && askItems(rq)) || undefined), n = add.length, idx = c.stamps.length;
   close(); if (n) await ritual(ini(ME), c.c, idx); await put('card', c); if (rid) del(rid);
   const chUndo = ch ? await markFor(ch) : null;
   const to = c.owner === 'us' ? null : c.owner;
@@ -1026,7 +1035,7 @@ const A = {
     if (ch) rows.push(['家事', ch.t + ' · ' + freqTxt(ch.f)]);
     sheet('<h3>' + esc(r.text) + '</h3><div class="group kv">' + rows.map(x => '<div class="kvr"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
       (d ? '<p class="hint">這件是 1/' + d + ' 枚，蓋了之後和其他 1/' + d + ' 的家事一起湊，不會跟其他分數混在一起。' + (pot ? '目前 1/' + d + ' 那組已有 ' + pot.k + ' 件，再 ' + pot.left + ' 件滿一枚。' : '') + '</p>' : '') +
-      (legacy ? '<p class="hint">這是舊版的「輕鬆家事累積」：每做滿 3 件輕鬆家事換 1 枚章。舊版沒有記下是哪 3 件，所以這裡看不到明細；之後湊滿的章都會留下明細。</p>' : '') +
+      (legacy ? (askItems(r) ? '<div class="glabel">換這枚章的 ' + askItems(r).length + ' 件輕鬆家事</div>' + itemList(askItems(r)) + (askItems(r)[0].guess ? '<p class="hint">舊版沒有直接存這份清單，這是照家事紀錄找出來的。</p>' : '') : '<p class="hint">這是舊版的「輕鬆家事累積」，找不到對應的家事紀錄。</p>') : '') +
       (mine ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="ask-undo2" data-id="' + r.id + '">收回這個請求</button></div>' : ''));
   },
   'ask-undo2'(e) { close(); A['ask-undo'](e); },
