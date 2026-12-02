@@ -2049,3 +2049,15 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.sh-body::-webkit-scrollbar,#shb
 .row .meta2{flex-wrap:wrap;row-gap:2px;overflow:visible!important;white-space:normal!important}
 .row .meta2>*{white-space:nowrap}
 body:has(#coach) #totop{bottom:calc(196px + env(safe-area-inset-bottom,0px))}
+/* a row's meta line stays on one line: tighter gaps, no wrapping */
+.row .meta2{flex-wrap:nowrap!important;gap:8px!important;white-space:nowrap!important;min-width:0}
+.row .meta2 .stn{font-variant-numeric:normal;letter-spacing:0}
+/* progress line follows the finger exactly: no easing, no fading in and out */
+#scrollp i,.sh-top .shp i{transition:none!important}
+#scrollp.idle i{opacity:1}
+/* app, not a web page: long-press never selects text or the background (only fields you type in stay selectable) */
+html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+img,svg{-webkit-user-drag:none}
+/* when a line must wrap, break between words/phrases instead of in the middle of one (倒垃|圾) */
+.hist p,.hist p.two b,.tw-t b,.tkmid b,.row .t b,.tk-name,.coach .co-t b{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
