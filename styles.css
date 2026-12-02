@@ -1778,3 +1778,6 @@ input.sw:checked{background:var(--or)!important}
 .tkwhy{margin:16px 12px 0;text-align:center;font-size:var(--fs-body);color:var(--ink);line-height:1.6;letter-spacing:.05em}
 .icpick.tkic{grid-template-columns:repeat(7,minmax(0,1fr))}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield}
+/* one-line ticket descriptions everywhere */
+.tk-how{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk.big .tk-how{white-space:normal}

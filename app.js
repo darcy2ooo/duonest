@@ -782,7 +782,8 @@ const ymd = s => { const d = parse(s); return d.getFullYear() + '/' + (d.getMont
 const tkSort = (a, b) => (tkState(a) === 'ok' ? 0 : 1) - (tkState(b) === 'ok' ? 0 : 1) || tkLeft(a) - tkLeft(b);
 function ticket(t, big) {
   const st = tkState(t), l = tkLeft(t), c = t.c || 'var(--or)';
-  const due = st === 'used' ? '已使用 · ' + md(t.used) : st === 'exp' ? '已過期' : l === Infinity ? '沒有期限' : l === 0 ? '今天到期' : '剩 ' + l + ' 天';
+  const ag = t.who === 'us' ? (t.agree || {}) : {}, half = st === 'ok' && (ag.d || ag.b);
+  const due = half ? (ag[ME] ? '等 ' + NAME[other(ME)] + ' 同意' : NAME[other(ME)] + ' 想使用') : st === 'used' ? '已使用 · ' + md(t.used) : st === 'exp' ? '已過期' : l === Infinity ? '沒有期限' : l === 0 ? '今天到期' : '剩 ' + l + ' 天';
   return '<div class="tk ' + st + (big ? ' big' : '') + (st === 'ok' && l <= 7 ? ' soon' : '') + '" style="--c:' + c + '"' + (big ? '' : ' data-act="tk-open" data-id="' + t.id + '"') + '>' +
     '<div class="tk-top"><span class="tk-ic">' + svg(tkIc(t)) + '</span><span class="tk-from">' + esc(t.from || '集點卡') + '</span><b class="tk-name">' + esc(t.r) + '</b>' + (t.how ? '<span class="tk-how">' + esc(t.how) + '</span>' : '') + '</div>' +
     '<div class="tk-cut"></div>' +
@@ -791,8 +792,9 @@ function ticket(t, big) {
 }
 function tkSheet(id) {
   const t = one(id); if (!t) return; const st = tkState(t), mine = tkMine(t);
-  sheet('<div class="tkview">' + ticket(t, true) + '</div>' + (t.why ? '<p class="tkwhy">「' + esc(t.why) + '」</p>' : '') + '<p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + (t.gift ? ' ' + esc(NAME[t.by] || '') + ' 送的' : ' 兌換') : '') + (t.n ? ' · 用了 ' + t.n + ' 枚章' : '') + (t.who === 'us' ? ' · 兩個人一起用' : !mine ? ' · ' + esc(NAME[t.who]) + ' 的票券' : '') + '</p>' +
-    (st === 'ok' && mine ? '<div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">現在使用</button></div>' : '') +
+  sheet('<div class="tkview">' + ticket(t, true) + '</div>' + (t.why ? '<p class="tkwhy">「' + esc(t.why) + '」</p>' : '') + '<p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + (t.gift ? ' ' + esc(NAME[t.by] || '') + ' 送的' : t.sys ? ' 兩人集齊兌換' : ' 兌換') : '') + (t.n ? ' · 用了 ' + t.n + ' 枚章' : '') + (t.who === 'us' ? ' · 兩個人一起用' : !mine ? ' · ' + esc(NAME[t.who]) + ' 的票券' : '') + '</p>' +
+    (st === 'ok' && t.who === 'us' ? ((t.agree || {})[ME] ? '<p class="tkwhy" style="color:var(--mut)">你已同意，等 ' + esc(NAME[other(ME)]) + ' 也同意才會用掉</p>' : '<p class="tkwhy" style="color:var(--mut)">兩人共同持有：兩個人都同意才會用掉' + ((t.agree || {})[other(ME)] ? '，' + esc(NAME[other(ME)]) + ' 已經同意了' : '') + '</p><div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">同意使用</button></div>') :
+     st === 'ok' && mine ? '<div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">現在使用</button></div>' : '') +
     (st !== 'used' ? '<div class="btns"><button class="btn soft" style="flex:1" data-act="tk-edit" data-id="' + t.id + '">編輯票券</button></div>' : ''));
 }
 function tkEdit(id) {
@@ -820,10 +822,10 @@ function giftForm(pre) {
     '<div class="btns"><button class="btn" style="flex:1" data-act="gift-send">送給 ' + esc(NAME[P2]) + '</button></div>');
 }
 function tkAll(k) {
-  const a = all('enjoy'), mine = a.filter(tkMine).sort(tkSort), his = a.filter(t => t.who === other(ME)).sort(tkSort);
+  const a = all('enjoy'), ours = a.filter(t => t.who === 'us').sort(tkSort), mine = a.filter(t => t.who === ME).sort(tkSort), his = a.filter(t => t.who === other(ME)).sort(tkSort);
   const sec = (l, xs) => xs.length ? '<div class="glabel">' + l + ' · ' + xs.length + '</div><div class="tkgrid">' + xs.map(t => ticket(t)).join('') + '</div>' : '';
-  const live = mine.filter(t => tkState(t) === 'ok').length;
-  sheet('<h3>票券夾</h3><p class="sub" style="margin-top:-8px">' + (live ? '有 ' + live + ' 張可以用' : '集滿章兌換後，票券會收在這裡') + '</p>' + (sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">' + empty('gift', CAT.stamp) + '還沒有票券</div>') + '<div class="btns"><button class="btn" style="flex:1" data-act="gift-new">' + svg('gift') + '送 ' + esc(NAME[other(ME)]) + ' 一張票券</button></div><div class="btns"><button class="btn soft" style="flex:1" data-act="tkt-manage">票券類型設定</button></div>');
+  const live = [...ours, ...mine].filter(t => tkState(t) === 'ok').length;
+  sheet('<h3>票券夾</h3><p class="sub" style="margin-top:-8px">' + (live ? '有 ' + live + ' 張可以用' : '集滿章兌換後，票券會收在這裡') + '</p>' + (sec('我們的票券', ours) + sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">' + empty('gift', CAT.stamp) + '還沒有票券</div>') + '<div class="btns"><button class="btn" style="flex:1" data-act="gift-new">' + svg('gift') + '送 ' + esc(NAME[other(ME)]) + ' 一張票券</button></div><div class="btns"><button class="btn soft" style="flex:1" data-act="tkt-manage">票券類型設定</button></div>');
 }
 /* gifts the partner approved for me: celebrate each one once, wherever it first shows up */
 function checkEnjoy() {
@@ -1371,8 +1373,19 @@ const A = {
   'sq-ch'(e) { const x = one(e.dataset.id), sb = $('stampBtn') || $('askBtn'); if (!x || !sb) return; if (sb.dataset.chore === x.id) { delete sb.dataset.chore; $('sw-why').value = ''; e.classList.remove('on'); return; } $('sw-why').value = x.t; sb.dataset.chore = x.id; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); haptic(); },
   'for-stamp'() { const c = cardOf(other(ME), '家事幫手卡'); if (!c) { toast('先幫 ' + NAME[other(ME)] + ' 建一張「家事幫手卡」'); return; } stampSheet(c, 'give'); },
   decline(e) { const id = e.dataset.id; del(id); toast('已略過', () => undel(id)); },
-  redeem(e) { const c = one(e.dataset.id), i = +e.dataset.i; put('req', { type: 'redeem', from: ME, to: other(ME), card: c.id, tier: i, tk: c.tiers[i].tk || null, text: '想換：' + c.tiers[i].r }); ping(NAME[ME] + ' 想兌換獎品', c.tiers[i].r); toast('已送出，等 ' + NAME[other(ME)] + ' 核准'); },
-  used(e) { const t = one(e.dataset.id); if (!t) return; const prev = Object.assign({}, t); put('enjoy', Object.assign(t, { used: T0() })); close(); toast('用掉了，好好享受', () => put('enjoy', prev)); haptic(); },
+  redeem(e) { const c = one(e.dataset.id), i = +e.dataset.i;
+    // A card the two of you fill together needs no approval: whoever taps 兌換, the app hands you both the ticket
+    if (c.owner === 'us') { const t = Object.assign({}, c.tiers[i]), k = t.tk && one(t.tk); spendTier(c, t); put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]);
+      put('enjoy', { id: eid, r: t.r, who: 'us', from: c.t + ' · 兩人集齊', sys: true, by: ME, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', why: (k && k.why) || '', ic: tkIc(t), tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2) });
+      log('gift', '兩人集齊，換到「' + t.r + '」', 'redeem'); ping('你們集齊了 ' + t.n + ' 枚', '換到「' + t.r + '」，收在票券夾'); celebrate('換到了：' + t.r, c.c); return; }
+    put('req', { type: 'redeem', from: ME, to: other(ME), card: c.id, tier: i, tk: c.tiers[i].tk || null, text: '想換：' + c.tiers[i].r }); ping(NAME[ME] + ' 想兌換獎品', c.tiers[i].r); toast('已送出，等 ' + NAME[other(ME)] + ' 核准'); },
+  used(e) { const t = one(e.dataset.id); if (!t) return; const prev = JSON.parse(JSON.stringify(t));
+    // tickets the two of you hold together are only used once both have agreed
+    if (t.who === 'us') { const ag = Object.assign({}, t.agree, { [ME]: T0() }), both = ag.d && ag.b;
+      put('enjoy', Object.assign(t, { agree: ag }, both ? { used: T0() } : {})); close(); haptic();
+      if (both) { toast('兩個人都同意了，「' + t.r + '」用掉了', () => put('enjoy', prev)); ping('「' + t.r + '」兩人都同意了', '這張票券用掉了，好好享受'); }
+      else { toast('你同意了，等 ' + NAME[other(ME)] + ' 也同意', () => put('enjoy', prev)); ping(NAME[ME] + ' 想用「' + t.r + '」', '你也同意的話就會用掉'); }
+      return; } put('enjoy', Object.assign(t, { used: T0() })); close(); toast('用掉了，好好享受', () => put('enjoy', prev)); haptic(); },
   'tk-open'(e) { tkSheet(e.dataset.id); },
   'tk-edit'(e) { tkEdit(e.dataset.id); },
   'tk-save'(e) { const t = one(e.dataset.id); if (!t) return; const r = $('tk-r').value.trim(); if (!r) { bad('tk-r', '票券名稱不能空白'); return; } const exp = $('tk-exp').value || ''; put('enjoy', Object.assign(t, { r, how: $('tk-how').value.trim(), exp })); tkSheet(t.id); toast('票券更新了'); },
@@ -1383,8 +1396,8 @@ const A = {
   async 'gift-send'() {
     const r = $('g-r').value.trim(); if (!r) { bad('g-r', '先填票券名稱'); return; }
     const why = $('g-w').value.trim(); if (!why) { bad('g-w', '寫一下為什麼送這張'); return; }
-    const P2 = other(ME), mo = +$('g-m').value || 0, k = GIFT.from ? one(GIFT.from) : null;
-    await put('enjoy', { r, who: P2, from: NAME[ME] + ' 送的', gift: true, by: ME, why, c: 'var(--pink)', val: Math.max(0, Math.round(+$('g-v').value || 0)), how: $('g-h').value.trim(), ic: GIFT.ic, tk: k ? k.id : null, at: T0(), exp: mo ? tkExp(T0(), mo) : '' });
+    const P2 = other(ME), mo = +$('g-m').value || 0, k = GIFT.from ? one(GIFT.from) : null, kc = k && (k.cards || []).map(one).find(Boolean);
+    await put('enjoy', { r, who: P2, from: NAME[ME] + ' 送的', gift: true, by: ME, why, c: kc ? kc.c : 'var(--pink)', val: Math.max(0, Math.round(+$('g-v').value || 0)), how: $('g-h').value.trim(), ic: GIFT.ic, tk: k ? k.id : null, at: T0(), exp: mo ? tkExp(T0(), mo) : '' });
     log('gift', '送 ' + NAME[P2] + ' 一張「' + r + '」', 'redeem'); ping(NAME[ME] + ' 送你一張票券', r + '：' + why);
     close(); celebrate('送出了：' + r, 'var(--pink)'); haptic();
   },
