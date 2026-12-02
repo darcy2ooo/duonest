@@ -1404,3 +1404,62 @@ main{padding-top:20px!important}
 .csearch input:focus{box-shadow:none;border:0}
 .cq-cancel{border:0;background:none;color:var(--or);font:inherit;font-size:var(--t-meta);font-weight:600;padding:0 4px;min-height:44px;flex:none}
 .csearch input::-webkit-search-cancel-button{display:none}
+
+/* card rewards: value under the name */
+.tier .r{line-height:1.3;min-width:0}
+.tier .tv{display:block;color:var(--mut);font-size:var(--t-cap);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* card form: pick ticket types */
+.tkpick{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tkpick:last-child{border-bottom:0}
+.tkchk{width:28px;height:28px;flex:none;border-radius:9px;border:1.5px solid var(--edge);background:var(--card);display:grid;place-items:center}
+.tkchk svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.tkpick.on .tkchk{background:var(--or);border-color:var(--or)}
+.tkpick.on .tkchk svg{opacity:1}
+.tkinfo{flex:1;min-width:0;text-align:left;border:0;background:none;padding:2px 0;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.tkinfo b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkinfo small{font-size:var(--t-cap);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkpick:not(.on) .tkinfo b{color:var(--mut);font-weight:500}
+.tkedit{width:38px;height:38px;flex:none;border:0;background:none;display:grid;place-items:center;border-radius:99px}
+.tkedit svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round}
+.tkcard small{display:block;color:var(--mut);font-size:var(--t-cap)}
+.tkrowbtn{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left}
+
+/* 票券夾: vertical tickets with a tear line */
+.tkrow{display:flex;gap:12px;overflow-x:auto;margin:0 -24px;padding:6px 24px 18px;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-padding:0 24px}
+.tkrow::-webkit-scrollbar{display:none}
+.tkrow::after{content:"";flex:0 0 12px}
+.tkrow .tk{flex:0 0 150px;scroll-snap-align:start}
+.tkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:8px}
+.tk{--r:11px;--cut:142px;position:relative;display:flex;flex-direction:column;min-height:228px;border-radius:18px;background:var(--card);color:var(--ink);overflow:hidden;cursor:pointer;
+  -webkit-mask:radial-gradient(circle var(--r) at 0 var(--cut),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--r) at 100% var(--cut),#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle var(--r) at 0 var(--cut),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--r) at 100% var(--cut),#0000 98%,#000) right/51% 100% no-repeat}
+.tkrow,.tkgrid{filter:drop-shadow(0 6px 10px light-dark(rgba(60,40,20,.13),rgba(0,0,0,.5)))}
+.tk-top{flex:0 0 var(--cut);height:var(--cut);overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:14px 14px 12px;background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.tk-ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--c);margin-bottom:6px}
+.tk-ic svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tk-from{font-size:11px;letter-spacing:.04em;color:var(--mut)}
+.tk-name{font-size:17px;line-height:1.25;font-weight:800;word-break:break-word}
+.tk-how{font-size:12px;color:var(--mut);line-height:1.35}
+.tk-cut{height:0;margin:0 14px;border-top:2px dashed color-mix(in srgb,var(--c) 40%,transparent)}
+.tk-bot{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:10px 14px 14px}
+.tk-val{font-size:20px;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums;line-height:1.1}
+.tk-val small{font-size:11px;font-weight:700;margin-right:2px}
+.tk-exp{font-size:11px;color:var(--mut)}
+.tk-due{font-size:12px;font-weight:700}
+.tk.soon .tk-due{color:#d0564b}
+.tk.used,.tk.exp{opacity:.55}
+.tk.used .tk-top,.tk.exp .tk-top{filter:grayscale(1)}
+.tk-stamp{position:absolute;right:10px;top:40%;transform:rotate(-14deg);border:2px solid currentColor;color:var(--mut);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:800;letter-spacing:.1em;background:var(--card)}
+.tkview{filter:drop-shadow(0 10px 22px light-dark(rgba(60,40,20,.18),rgba(0,0,0,.55)))}
+.tk.big{--r:16px;--cut:210px;width:230px;min-height:340px;margin:4px auto 0;cursor:default}
+.tk.big .tk-top{padding:22px 20px 16px}
+.tk.big .tk-ic{width:40px;height:40px;border-radius:13px}
+.tk.big .tk-name{font-size:24px}
+.tk.big .tk-how{font-size:14px}
+.tk.big .tk-cut{margin:0 20px}
+.tk.big .tk-bot{padding:14px 20px 20px}
+.tk.big .tk-val{font-size:30px}
+.tk.big .tk-exp{font-size:13px}
+.tk.big .tk-due{font-size:14px}
+input[type=date]{width:100%;font-size:16px;border:1px solid var(--edge);background:var(--glass2);border-radius:var(--r-s);padding:10px 14px;min-height:46px;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
