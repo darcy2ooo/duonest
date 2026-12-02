@@ -1526,3 +1526,61 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 .tier .tr-n{font-weight:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icpick.tkic{grid-template-columns:repeat(8,minmax(0,1fr))}
 .icpick button.on svg{stroke:var(--or)}
+
+/* ===================================================================
+   Calm theme (v89): warm paper background, flat white cards, pill
+   controls, one dusty-blue accent and soft pastel category colours.
+   Inspired by quiet habit-tracker UIs; this layer only restyles —
+   layout and structure stay ours.
+   =================================================================== */
+:root{
+  --bg:light-dark(#efefeb,#131416);--card:light-dark(#ffffff,#1e1f22);
+  --ink:light-dark(#2e2e2c,#f1f1ef);--mut:light-dark(#8e8d88,#9b9b98);--line:light-dark(#efeee9,#2b2c30);
+  --glass:var(--card);--glass2:var(--card);--edge:transparent;--gsh:none;
+  /* accent (buttons, selected states) */
+  --or:#6b93c3;
+  /* categories: soft pastels that still read as icons on white */
+  --peach:#efae6c;--amber:#e3bf4f;--pink:#e99bb5;--lime:#8fc184;--lilac:#a99ce0;--sky:#7dbcd8;--teal:#7dbdae;--peri:#8f9cd9;
+  --coral:#e07d7d;--ok:#76b38d;--pd:#e79c8a;--pb:#7d9fcf;
+  --r-m:24px;--r-l:30px;--r-s:16px
+}
+body,html{background:var(--bg)!important}
+.app::before{display:none!important}
+header,#mini{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+#mini{border-bottom:1px solid var(--line)}
+
+/* cards: flat white, generous radius, no borders or shadows */
+.tile,.sc,.panel,.group,.mk,.req,.invite,.empty,.act,.sum,.pick,.code,.who,.sk,.row,.hero,.tg,.pair{background:var(--card)!important;border:0!important;box-shadow:none!important}
+.hero{background:var(--card)!important}
+.row{min-height:76px;padding:16px 18px;border-radius:var(--r-m)}
+.list{gap:12px}
+h2{margin:40px 0 14px}
+#main > h2:first-child,#main > .seg:first-child + h2{margin-top:8px}
+
+/* pills: segmented controls become separate white pills, the picked one solid accent */
+.seg{background:none!important;box-shadow:none!important;border:0!important;padding:0;gap:10px}
+.seg button{background:var(--card);border-radius:99px;min-height:44px;color:var(--ink);font-weight:500}
+.seg button.on{background:var(--or);color:#fff;font-weight:600;box-shadow:none}
+.seg button svg{opacity:.7}.seg button.on svg{opacity:1}
+.chips button,.fchips button{background:var(--card)!important;border:0!important;box-shadow:none!important;color:var(--ink)}
+.chips button.on,.fchips button.on{background:var(--or)!important;color:#fff!important}
+.btn{border-radius:99px;box-shadow:none!important}
+.btn.soft{background:color-mix(in srgb,var(--or) 12%,var(--card));color:var(--or)}
+.btn.add{background:none;border:1.5px dashed color-mix(in srgb,var(--or) 40%,transparent);color:var(--or)}
+.vsel,.cq-btn{background:var(--card)!important;border:0!important}
+.csearch{background:var(--card)!important;border:0!important}
+input[type=text],input[type=number],input[type=email],input[type=password],input[type=date],input[type=search],textarea,select{background:var(--bg)!important;border:0!important;box-shadow:none!important;border-radius:var(--r-s)!important}
+.csearch input{background:none!important}
+
+/* bottom bar and sheets: solid, light shadow, no blur */
+nav{background:var(--card)!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 10px 30px -12px rgba(40,40,30,.18)!important}
+nav button.on{color:var(--or);background:color-mix(in srgb,var(--or) 10%,var(--card))}
+nav .plus span{background:var(--or);box-shadow:0 8px 18px -6px color-mix(in srgb,var(--or) 60%,transparent)}
+.sheet{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:0!important}
+.sheet .group,.sheet .panel{background:var(--card)!important}
+.btns.stick{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.btns.stick::before{display:none}
+.toast{background:color-mix(in srgb,var(--ink) 88%,transparent)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* icon chips: pastel tint behind the line icon */
+.ic,.chip{box-shadow:none!important}

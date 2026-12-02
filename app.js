@@ -115,15 +115,15 @@ const svg = k => '<svg viewBox="0 0 24 24">' + (P[k] || P.house) + '</svg>';
 const KW = [['Bong', 'drop', 'var(--sky)'], ['吸拖', 'mop', 'var(--teal)'], ['風扇', 'air', 'var(--sky)'], ['頭髮', 'spark', 'var(--lilac)'], ['牙', 'spark', 'var(--sky)'], ['紙巾', 'roll', 'var(--pink)'], ['Paper', 'roll', 'var(--amber)'], ['濾嘴', 'roll', 'var(--amber)'], ['瓶', 'drop', ''], ['煙', 'can', ''], ['菸', 'can', ''], ['垃圾', 'trash', 'var(--teal)'], ['回收', 'trash', 'var(--teal)'], ['碗', 'dish', 'var(--sky)'], ['貓砂', 'cat', 'var(--amber)'], ['貓', 'cat', 'var(--amber)'], ['衣', 'laundry', 'var(--peri)'], ['拖地', 'mop', 'var(--teal)'], ['吸地', 'mop', 'var(--teal)'], ['床', 'bed', 'var(--lilac)'], ['冷氣', 'air', 'var(--sky)'], ['冰箱', 'fridge', 'var(--lime)'], ['浴', 'bath', 'var(--sky)'], ['廁所', 'bath', 'var(--sky)'], ['窗', 'window', 'var(--sky)'], ['修', 'tool', 'var(--coral)'], ['濾', 'drop', 'var(--sky)'], ['衛生紙', 'roll', 'var(--pink)'], ['罐', 'can', 'var(--coral)'], ['房租', 'house', 'var(--or)'], ['網路', 'wifi', 'var(--peri)'], ['電', 'bolt', 'var(--amber)'], ['水費', 'drop', 'var(--sky)'], ['Netflix', 'tv', 'var(--coral)'], ['Spotify', 'tv', 'var(--lime)'], ['精', 'drop', 'var(--lime)']];
 /* color logic: every icon is colored by WHAT it is (category); people get their own two colors */
 /* Colour system: one colour per kind of thing, never per person (avatars say whose).
-   orange = 家事 / 家事幫手卡 · pink = 心意 (便利貼, 感謝卡, 心意券) · lilac = 我們 (就愛卡)
+   peach = 家事 / 家事幫手卡 (dusty blue --or is the UI accent only) · pink = 心意 (便利貼, 感謝卡, 心意券) · lilac = 我們 (就愛卡)
    amber = 集點 in general · teal = 補貨 · periwinkle = 帳單 · lime = 行程 · sky = 和好
    coral = needs you now (等你處理, 存旅行基金) · green = done */
-const CAT = { chore: 'var(--or)', supply: 'var(--teal)', bill: 'var(--peri)', stamp: 'var(--amber)', note: 'var(--pink)', us: 'var(--lilac)', talk: 'var(--sky)', plan: 'var(--lime)' };
+const CAT = { chore: 'var(--peach)', supply: 'var(--teal)', bill: 'var(--peri)', stamp: 'var(--amber)', note: 'var(--pink)', us: 'var(--lilac)', talk: 'var(--sky)', plan: 'var(--lime)' };
 const PCOL = { d: 'var(--pd)', b: 'var(--pb)' };
 const HCAT = { chore: CAT.chore, add: CAT.chore, supply: CAT.supply, bill: CAT.bill, stamp: CAT.stamp, redeem: CAT.stamp, note: CAT.note, makeup: CAT.talk, photo: CAT.us };
 const look = (t, def, c) => { const k = KW.find(x => String(t).includes(x[0])); return [k ? k[1] : def, c]; };
 const chip = (k, c) => '<span class="ic" style="--c:' + c + '">' + svg(k) + '</span>';
-const PAL = ['var(--or)', 'var(--pink)', 'var(--amber)', 'var(--peri)', 'var(--teal)', 'var(--sky)', 'var(--lime)', 'var(--lilac)'];
+const PAL = ['var(--peach)', 'var(--pink)', 'var(--amber)', 'var(--peri)', 'var(--teal)', 'var(--sky)', 'var(--lime)', 'var(--lilac)'];
 const NOTECOL = ['var(--amber)', 'var(--pink)', 'var(--sky)', 'var(--lime)', 'var(--lilac)', '#ffffff', '#2b2b31'];
 
 /* ---------- state ---------- */
@@ -1103,7 +1103,7 @@ async function obCreate() {
     for (const x of OB.cc) if (x.on) await put('chore', { t: x.t, f: { type: 'weekly', days: [6] }, owner: null, rot: false, big: false, next: nextDate({ type: 'weekly', days: [6] }, t0, true), by: 'd' });
     for (const x of OB.sc) if (x.on) await put('supply', { t: x.t, g: '日用品', every: 30, lastAt: t0, dates: [], auto: true });
     for (let i = 0; i < TPL_S.length; i++) { const t = TPL_S[i]; if (!OB.s[i].on) continue; await put('supply', { t: t[0], g: t[1], every: t[2], lastAt: t0, dates: [], auto: true }); }
-    const CARDS = [['家事幫手卡', 'd', 'var(--or)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--or)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--pink)', [[10, '一封手寫信']]], ['就愛卡', 'us', 'var(--lilac)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
+    const CARDS = [['家事幫手卡', 'd', 'var(--peach)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--peach)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--pink)', [[10, '一封手寫信']]], ['就愛卡', 'us', 'var(--lilac)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
     for (const c of CARDS) await put('card', { t: c[0], owner: c[1], c: c[2], tiers: c[3].map(([n, r]) => ({ n, r, got: false })), stamps: [] });
     OB.busy = false; OB.step = 7; ob();
     afterEnter();
@@ -1682,7 +1682,7 @@ Object.assign(P, {
   walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2-6-2-3 1-4 4 2 3 1M11 15l4 2 1 4"/>'
 });
 TITLE.plan = '行程規劃';
-const PT = { meal: ['bowl', 'var(--amber)', '吃飯'], chore: ['house', 'var(--or)', '家事'], out: ['walk', 'var(--teal)', '出門'], other: ['spark', 'var(--peri)', '其他'] };
+const PT = { meal: ['bowl', 'var(--amber)', '吃飯'], chore: ['house', 'var(--peach)', '家事'], out: ['walk', 'var(--teal)', '出門'], other: ['spark', 'var(--peri)', '其他'] };
 const PQ = [['早餐', 'meal', 30], ['午餐', 'meal', 60], ['晚餐', 'meal', 60], ['下午茶', 'meal', 45], ['出門', 'out', 120], ['採買', 'out', 60], ['散步', 'out', 45], ['休息', 'other', 60]];
 const PDUR = [[15, '15 分'], [30, '30 分'], [45, '45 分'], [60, '1 小時'], [90, '1.5 小時'], [120, '2 小時'], [180, '3 小時']];
 const H0 = 6, H1 = 24, HH = 56, SNAP = 15;
