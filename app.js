@@ -82,6 +82,7 @@ const P = {
   house: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>', wifi: '<path d="M2.5 9a14 14 0 0119 0M5.5 12.5a9.5 9.5 0 0113 0M9 16a4.5 4.5 0 016 0"/><circle cx="12" cy="19" r=".8"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', card: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>',
   swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', tune: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>',
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>', heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
   photo: '<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-2h4l2 2"/>', talk: '<path d="M4 5h11v8H8l-4 3z"/><path d="M15 9h5v8l-3-2h-6v-2"/>',
@@ -109,6 +110,7 @@ let JOINED = false;         // has the partner joined?
 const ENTS = new Map();     // id -> row
 let cardF = null; // null = not picked yet: open on my own cards
 let hisOpen = false;
+let choreW = null, choreQ = ''; // chores list: whose (null = not picked yet: open on mine) and search text
 let tab = 'today', homeSeg = 'chore', choreF = '全部', noteColor = 0, cardColor = 0;
 const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
@@ -341,7 +343,7 @@ const PAGES = {
       
       if (nxStale().length) h += '<button class="tally nxl" data-act="nx-fix">' + svg('clock') + '<span style="flex:1">' + nxStale().length + ' 件長週期家事排在今天，最近做過就改日期</span>' + svg('chev') + '</button>';
       if (all('chore').length && cardOf(other(ME), '家事幫手卡')) h += '<button class="tally forb" data-act="for-stamp">' + svg('star') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 做了家事，幫他蓋章</span>' + svg('chev') + '</button>';
-      h += listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + '';
+      h += choreTools() + '<div id="chList">' + choreList() + '</div><div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + '';
     } else if (homeSeg === 'supply') {
       const lowS = all('supply').filter(x => supLeft(x) <= 3);
       if (lowS.length) h += '<button class="tally shopb" data-act="shop-low">' + svg('cal') + '<span style="flex:1">把快用完的 ' + lowS.length + ' 樣加進週日採買</span>' + svg('chev') + '</button>';
@@ -416,6 +418,23 @@ const VIEWS = {
 };
 const VIEW = Object.assign({ chore: 'due', supply: 'left', bill: 'due' }, LS.get('view2', null) || {}), FOLD = {};
 const curView = k => VIEWS[k].find(v => v[0] === VIEW[k]) || VIEWS[k][0];
+function choreTools() {
+  const cs = all('chore'); if (!cs.length) return '';
+  if (choreW === null) choreW = ME;
+  const n = w => cs.filter(c => w === 'all' || (w === 'none' ? c.owner !== ME && c.owner !== 'us' && c.owner !== other(ME) : c.owner === w)).length;
+  const W = [['all', '全部'], [ME, '我'], [other(ME), NAME[other(ME)]], ['us', '一起']].concat(n('none') ? [['none', '待認領']] : []);
+  return '<label class="csearch">' + svg('search') + '<input type="search" id="chq" enterkeyhint="search" autocomplete="off" placeholder="找家事" aria-label="找家事" value="' + esc(choreQ) + '"><button class="cq-x' + (choreQ ? '' : ' hide') + '" data-act="chq-x" aria-label="清除">' + svg('plus') + '</button></label>' +
+    '<div class="seg cseg chw' + (choreQ ? ' dim' : '') + '">' + W.map(([k, l]) => '<button class="' + (choreW === k ? 'on' : '') + '" data-act="chw" data-k="' + esc(k) + '">' + esc(l) + ' <small>' + n(k) + '</small></button>').join('') + '</div>';
+}
+// Typing searches every chore, whoever does it; with no text the 我/Brian/一起 filter applies.
+function choreList() {
+  const q = choreQ.trim().toLowerCase(), w = choreW || ME;
+  const pick = q ? c => String(c.t).toLowerCase().includes(q) : w === 'all' ? null : w === 'none' ? c => c.owner !== ME && c.owner !== 'us' && c.owner !== other(ME) : c => c.owner === w;
+  return listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>', pick, q ? '找不到「' + esc(choreQ.trim()) + '」' : null);
+}
+function chqRefresh() { const l = $('chList'); if (l) l.innerHTML = choreList(); const x = document.querySelector('.cq-x'); if (x) x.classList.toggle('hide', !choreQ); const g = document.querySelector('.chw'); if (g) g.classList.toggle('dim', !!choreQ); }
+document.addEventListener('input', e => { if (e.target && e.target.id === 'chq') { choreQ = e.target.value; chqRefresh(); } });
+document.addEventListener('keydown', e => { if (e.target && e.target.id === 'chq' && e.key === 'Enter') e.target.blur(); });
 const whoG = o => o === ME ? [0, '我的'] : o === other(ME) ? [1, NAME[other(ME)] + ' 的'] : o === 'us' ? [2, '一起'] : [3, '待認領'];
 const VGRP = {
   chore: { owner: c => whoG(c.owner), lv: c => { const l = +c.lv || 1; return [3 - l, LV[l - 1][1]]; }, freq: c => c.f.type === 'daily' ? [0, '每天'] : c.f.type === 'once' ? [4, '一次性'] : c.f.type === 'weekly' || (c.f.type === 'interval' && c.f.n <= 7) ? [1, '每週內'] : c.f.type === 'interval' && c.f.n <= 31 ? [2, '每月內'] : [3, '久久一次'], due: c => { const d = left(c.next); return d < 0 ? [0, '過期了'] : d === 0 ? [1, '今天'] : d <= 7 ? [2, '這週內'] : [3, '之後']; } },
@@ -429,11 +448,11 @@ const VSORT = {
   supply: { left: (a, b) => supLeft(a) / a.every - supLeft(b) / b.every, name: byName, every: (a, b) => a.every - b.every || byName(a, b) },
   bill: { due: (a, b) => left(billDate(a)) - left(billDate(b)), amt: (a, b) => (+b.amt || 0) - (+a.amt || 0), name: byName }
 };
-function listView(kind, rowFn, emptyHtml) {
-  const v = curView(kind), src = all(kind), items = (v[4] ? src.filter(v[4]) : src).sort(VSORT[kind][v[3]]);
+function listView(kind, rowFn, emptyHtml, pick, none) {
+  const v = curView(kind), src = all(kind), items = (v[4] ? src.filter(v[4]) : src).filter(pick || (() => true)).sort(VSORT[kind][v[3]]);
   let h = '<div class="vbar"><button class="vsel" data-act="vw-menu" data-k="' + kind + '">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><small>' + src.length + ' 項</small></div>';
   if (!src.length) return h + '<div class="list">' + emptyHtml + '</div>';
-  if (!items.length) return h + '<div class="list"><div class="empty sm">' + empty('check', 'var(--ok)') + '這裡目前沒有項目</div></div>';
+  if (!items.length) return h + '<div class="list"><div class="empty sm">' + empty('check', 'var(--ok)') + (none || '這裡目前沒有項目') + '</div></div>';
   const gf = VGRP[kind][v[2]]; if (!gf) return h + '<div class="list">' + items.map(rowFn).join('') + '</div>';
   const G = new Map(); items.forEach(it => { const [o, l] = gf(it); if (!G.has(l)) G.set(l, { o, l, a: [] }); G.get(l).a.push(it); });
   return h + [...G.values()].sort((a, b) => a.o - b.o).map(g => { const key = kind + ':' + v[2] + ':' + g.l, off = !!FOLD[key]; return '<section class="grp' + (off ? ' off' : '') + '"><button class="gh" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + !off + '"><b>' + esc(g.l) + '</b><small>' + g.a.length + '</small>' + svg('chev') + '</button>' + (off ? '' : '<div class="list">' + g.a.map(rowFn).join('') + '</div>') + '</section>'; }).join('');
@@ -1169,6 +1188,8 @@ const A = {
   heart(e) { const n = one(e.dataset.id); n.heart = !n.heart; put('note', n); if ($('sheet').classList.contains('on')) A['view-note']({ dataset: { id: n.id } }); if (n.heart) { haptic(); ping(NAME[ME] + ' 回了你一個愛心', n.text); } },
   seg(e) { homeSeg = e.dataset.k; render(); },
   cf(e) { choreF = e.dataset.k; render(); },
+  chw(e) { choreW = choreW === e.dataset.k && e.dataset.k !== 'all' ? 'all' : e.dataset.k; choreQ = ''; render(); },
+  'chq-x'() { choreQ = ''; const i = $('chq'); if (i) { i.value = ''; i.focus(); } chqRefresh(); },
   'fold-tg'(e) { const f = e.parentElement, b = f.querySelector('.fold-b'), open = b.hidden; f.parentElement.querySelectorAll('.fold.open').forEach(o => { if (o !== f) { o.classList.remove('open'); o.querySelector('.fold-b').hidden = true; } }); b.hidden = !open; f.classList.toggle('open', open); if (open) setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); haptic(); },
   'nx-q'(e) { const k = e.dataset.k, d = k === 'f' ? (nextDate(readFreq(), T0(), false) || T0()) : addD(T0(), +k); $('inx-box').outerHTML = calGrid('inx', d); e.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); haptic(); },
   'nx-fix'() { const l = nxStale(); if (!l.length) { close(); render(); return; } sheet('<h3>調整下次日期</h3><p class="sub" style="margin-top:-6px">這些長週期的家事還沒做過紀錄，所以排在今天。最近做過的，選下次什麼時候再做。</p>' + l.map(c => '<div class="nxrow"><b>' + esc(c.t) + '</b><small>' + esc(freqTxt(c.f)) + '</small><div class="chips wrap dayp">' + [['7', '一週後'], ['30', '一個月後'], ['f', '剛做過（' + md(nextDate(c.f, T0(), false) || T0()) + '）']].map(o => '<button type="button" data-act="nx-set" data-id="' + c.id + '" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>').join('') + '<div class="btns stick"><button class="btn" style="flex:1" data-act="close">好了</button></div>'); },
