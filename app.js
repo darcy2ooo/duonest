@@ -133,11 +133,14 @@ function introDemo() { const a = ac(); if (!a) return; const t = a.currentTime, 
   [[-0.7, 400, 1200], [0.7, 450, 1300]].forEach(([x, f1, f2]) => { swish(a, t + 0.05, 0.68, 0.045 * V, f1, f2, 2); });
   [[392, 0, 0.05], [587, 0.03, 0.035], [784, 0, 0.015]].forEach(([f, d, v]) => tone(a, f, t + 0.73 + d, f === 784 ? 0.25 : 0.85, 'sine', v * V));
   [1568, 2093].forEach((f, i) => tone(a, f, t + 0.95 + i * 0.08, 0.45, 'sine', 0.022 * V)); }
-function introSound() {
+let INTRO_OK = false;
+function introSound(base) {
+  base = base || 0;
   if (!soundOn() || !document.getElementById('intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const a = ac(); if (!a) return;
   const go = () => {
-    const el = performance.now() / 1000; if (el > 1.1) return; // too late to line up with the picture
+    const el = performance.now() / 1000 - base; if (el > 1.1) return; // too late to line up with the picture
+    INTRO_OK = true;
     const t0 = a.currentTime - el + 0.02, V = 0.6, pan = (x, node) => { if (!a.createStereoPanner) return node; const p = a.createStereoPanner(); p.pan.value = x; node.connect(p); return p; };
     const breath = (x, f1, f2, at, dur, vol) => { const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(f1, at); f.frequency.exponentialRampToValueAtTime(f2, at + dur);
@@ -2145,6 +2148,21 @@ async function boot() {
   await enterHome(m);
 }
 introSound();
+/* iPhone only lets a page make sound after it has been touched. So:
+   - opened cold: if the opening sound was blocked, the first touch in the first few seconds plays the "two circles meet" chord;
+   - coming back to the app after a few minutes: the logo animation plays again with its sound, which works because the page was already touched. */
+(() => {
+  const t0 = Date.now();
+  const first = () => { removeEventListener('pointerdown', first, true); if (!INTRO_OK && Date.now() - t0 < 6000 && soundOn()) { const a = ac(); if (a) { const t = a.currentTime + 0.03, V = 0.6; tone(a, 392, t, 0.9, 'sine', 0.05 * V); tone(a, 587, t + 0.03, 0.8, 'sine', 0.035 * V); [1568, 2093].forEach((f, i) => tone(a, f, t + 0.22 + i * 0.08, 0.45, 'sine', 0.022 * V)); INTRO_OK = true; } } };
+  addEventListener('pointerdown', first, true);
+  let hidAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hidAt = Date.now(); return; }
+    if (!hidAt || Date.now() - hidAt < 3 * 60 * 1000 || document.getElementById('intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const d = document.createElement('div'); d.id = 'intro'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<div class="ib"><i class="c1"></i><i class="c2"></i></div>'; document.body.prepend(d);
+    introSound(performance.now() / 1000); setTimeout(() => d.remove(), 2000);
+  });
+})();
 boot();
 setInterval(() => { if (HOME) soon(); }, 60000);
 setInterval(async () => { if (ONLINE && HOME && !JOINED && document.visibilityState === 'visible') { await loadMembers(); if (JOINED) { await loadEnts(); soon(); toast(NAME.b + ' 加入了'); } } }, 8000);
