@@ -1278,3 +1278,28 @@ h3+.tglabel.addl{margin-top:4px}
 
 .sheet .chips.wrap.chpick{max-height:none;overflow:visible}
 .sheet .chips.wrap.chpick+label+input{margin-top:0}
+/* v52 chore stamps: parts of a stamp pile up and stamp themselves */
+.tally .pbar{flex:1;height:8px;border-radius:99px;background:color-mix(in srgb,var(--amber) 22%,transparent);overflow:hidden;min-width:40px}
+.tally .pbar em{display:block;height:100%;border-radius:inherit;background:var(--amber);transition:width .5s cubic-bezier(.3,1.2,.45,1)}
+.tally.in{gap:8px}
+.tally.in>span:nth-child(2){min-width:44px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px}
+.pgrid{display:grid;gap:8px}
+.rules{margin:-4px 0 4px;padding:0 0 0 18px;font-size:var(--t-meta);color:var(--mut);line-height:1.6}
+.rules li{margin:2px 0}
+.rules b{color:var(--ink);font-weight:600}
+.cvlist{display:flex;flex-direction:column;gap:6px}
+.cvrow{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border-radius:14px;background:var(--card)}
+.cvrow>span{flex:1;min-width:0;font-size:var(--t-meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.mini{margin:0;padding:3px;gap:2px;flex:none;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.seg.mini button{min-height:30px;min-width:32px;padding:0 6px;font-size:13px;flex:none;font-variant-numeric:tabular-nums}
+#iv button{font-variant-numeric:tabular-nums}
+.chpick button small.cv{font-size:11px;font-weight:700;color:var(--amber);margin-left:2px}
+.chpick button.on small.cv{color:inherit;opacity:.85}
+.sc .rule.part{color:var(--ink)}
+.sc .rule.part svg{fill:var(--amber);stroke:none}
+.slot.next.part{background:conic-gradient(color-mix(in srgb,var(--c) 55%,var(--card)) calc(var(--fp) * 1turn),color-mix(in srgb,var(--c) 12%,var(--card)) 0)}
+.pgrid .tally{margin:0}
+.tally.in .av{flex:none}
+.tally .av svg{width:100%;height:100%;fill:initial}
+.lhint{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
+.tally.in>.av{display:inline-grid;place-items:center;gap:0;width:24px;height:24px;font-size:11px}
