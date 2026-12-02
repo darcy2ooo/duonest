@@ -587,6 +587,22 @@ function sdSync() {
   g.querySelectorAll('button').forEach(b => b.classList.toggle('on', k != null ? b.dataset.k === String(k) : b.dataset.k === 'x'));
   const x = g.querySelector('[data-k="x"]'); if (x) x.textContent = k != null ? '更早…' : md(v) + ' 週' + WD[parse(v).getDay()];
 }
+function adSync(v) {
+  const k = [0, 1, 2].find(n => addD(T0(), -n) === v), g = document.querySelector('.adq'); if (!g) return;
+  g.querySelectorAll('button').forEach(b => b.classList.toggle('on', k != null ? b.dataset.k === String(k) : b.dataset.k === 'x'));
+  const x = g.querySelector('[data-k="x"]'); if (x) x.textContent = k != null ? '更早…' : md(v) + ' 週' + WD[parse(v).getDay()];
+}
+/* change the day on a stamp ask; the chore record of that day and, if it was the latest one, the chore's schedule follow */
+async function setAskDay(rid, day) {
+  const r = one(rid); if (!r) return; const old = r.day || T0(); if (old === day) { adSync(day); return; }
+  r.day = day; await put('req', r);
+  if (r.chore) {
+    const h = all('hist').find(x => x.type === 'chore' && x.ref === r.chore && x.day === old && x.who === r.from); if (h) { h.day = day; await put('hist', h); }
+    const c = one(r.chore);
+    if (c && c.last === old) { const nx = nextDate(c.f, day, false); if (nx) { c.last = day; c.next = nx; await put('chore', c); } }
+  }
+  haptic(); toast('日期改成 ' + md(day)); A['ask-info']({ dataset: { id: rid } }); render();
+}
 function holdToStamp(b) {
   let t0 = 0, raf = 0, done = false; const DUR = 700;
   const tick = now => { const p = Math.min(1, (now - t0) / DUR); b.style.setProperty('--p', p); if (p >= 1) { finish(); return; } raf = requestAnimationFrame(tick); };
@@ -1058,13 +1074,17 @@ const A = {
     const r = one(e.dataset.id); if (!r) return; const u = reqU(r), ch = r.chore && one(r.chore), card = one(r.card), mine = r.from === ME, r12 = u % 12, d = r12 ? denOf(r12) : 0;
     const legacy = !r.chore && /輕鬆家事/.test(r.text || '');
     const pot = d && card ? potList(card).find(p => p.d === d) : null;
-    const rows = [['想要', frac(u) + ' 枚章'], ['日期', r.day ? md(r.day) + '（' + ago(r.day) + '）' : '—'], ['誰做的', NAME[r.from]], ['蓋在', card ? card.t + '（' + label2(card.owner) + '）' : '—']];
+    const rows = [['想要', frac(u) + ' 枚章'], ['誰做的', NAME[r.from]], ['蓋在', card ? card.t + '（' + label2(card.owner) + '）' : '—']];
     if (ch) rows.push(['家事', ch.t + ' · ' + freqTxt(ch.f)]);
-    sheet('<h3>' + esc(r.text) + '</h3><div class="group kv">' + rows.map(x => '<div class="kvr"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+    const dv = r.day || T0();
+    const dayEd = '<label>什麼時候做的<small class="lhint">點一下就改好</small></label><div class="chips wrap dayp adq" data-id="' + r.id + '">' + [[0, '今天'], [1, '昨天'], [2, '前天'], ['x', '更早…']].map(o => '<button type="button" data-act="ad-q" data-id="' + r.id + '" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><div id="adcal"' + (dv < addD(T0(), -2) ? '' : ' hidden') + '>' + calGrid('ad', dv, null, true) + '</div>';
+    sheet('<h3>' + esc(r.text) + '</h3><div class="group kv">' + rows.map(x => '<div class="kvr"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' + dayEd +
       (d ? '<p class="hint">這件是 1/' + d + ' 枚，蓋了之後和其他 1/' + d + ' 的家事一起湊，不會跟其他分數混在一起。' + (pot ? '目前 1/' + d + ' 那組已有 ' + pot.k + ' 件，再 ' + pot.left + ' 件滿一枚。' : '') + '</p>' : '') +
       (legacy ? (askItems(r) ? '<div class="glabel">換這枚章的 ' + askItems(r).length + ' 件輕鬆家事</div>' + itemList(askItems(r)) + (askItems(r)[0].guess ? '<p class="hint">舊版沒有直接存這份清單，這是照家事紀錄找出來的。</p>' : '') : '<p class="hint">這是舊版的「輕鬆家事累積」，找不到對應的家事紀錄。</p>') : '') +
       (mine ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="ask-undo2" data-id="' + r.id + '">收回這個請求</button></div>' : ''));
+    adSync(dv);
   },
+  'ad-q'(e) { const k = e.dataset.k; if (k === 'x') { $('adcal').hidden = !$('adcal').hidden; return; } setAskDay(e.dataset.id, addD(T0(), -k)); },
   'ask-undo2'(e) { close(); A['ask-undo'](e); },
   'pot-info'(e) {
     const c = one(e.dataset.id); if (!c) return; const l = potList(c);
@@ -1162,7 +1182,7 @@ const A = {
   fold(e) { FOLD[e.dataset.k] = !FOLD[e.dataset.k]; render(); },
   'new-item'(e) { const k = e.dataset && e.dataset.k; if (k) { openItem(k); return; } sheet('<h3>新增家務</h3><div class="acts c3">' + [['chore', 'house', 'var(--or)', '家事', '頻率、輪流'], ['supply', 'box', CAT.supply, '補貨', '多久換一次'], ['bill', 'card', 'var(--peri)', '固定支出', '每月幾號繳']].map(a => '<button class="act" data-act="new-item" data-k="' + a[0] + '">' + chip(a[1], a[2]) + '<b>' + a[3] + '</b><span>' + a[4] + '</span></button>').join('') + '</div>'); },
   dpick(e) { const g = e.parentElement, id = g.dataset.for; $(id).value = e.dataset.k; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); $(id + '-n').textContent = dayNote(e.dataset.k); haptic(); },
-  'cal-pick'(e) { const box = e.closest('.calbox'), id = box.dataset.for, past = !!box.dataset.past; box.outerHTML = calGrid(id, e.dataset.k, null, past); if (id === 'sd') sdSync(); haptic(); },
+  'cal-pick'(e) { const box = e.closest('.calbox'), id = box.dataset.for, past = !!box.dataset.past; box.outerHTML = calGrid(id, e.dataset.k, null, past); if (id === 'sd') sdSync(); if (id === 'ad') { const q = document.querySelector('.adq'); if (q) setAskDay(q.dataset.id, e.dataset.k); } haptic(); },
   'cal-nav'(e) { const box = e.closest('.calbox'), id = box.dataset.for; box.outerHTML = calGrid(id, $(id).value, e.dataset.k, !!box.dataset.past); },
   vopt(e) { const g = $('iv'); if (!g) return; g.outerHTML = vPick(+e.dataset.k); },
   vw(e) { const g = $('iv'); if (!g) return; const [, f] = vParts(g.dataset.v), v = +e.dataset.k * 12 + f; g.dataset.v = v; $('ivw').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); $('ivt').textContent = vTot(v); haptic(); },
