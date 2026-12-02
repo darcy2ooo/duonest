@@ -1727,3 +1727,45 @@ nav button{font-size:var(--fs-micro)!important}
 .seg button{white-space:nowrap;letter-spacing:.04em}
 .sheet .seg button{font-size:14px;padding:0 6px}
 .sheet .stp input[type=number],.stp input[type=number]{background:none!important;min-height:44px!important;height:44px;padding:0!important;border-radius:0!important;width:56px;box-shadow:none!important}
+
+/* ===================================================================
+   v96 — one field system and heavier type.
+   Fields: every text input, select, date and time is 52px, radius 16.
+   Rows: every switch / setting row 64px, no extra label margins.
+   Weights: body 500, meta 500 (muted colour does the quieting),
+   items 600, titles 700. Nothing below 500 except placeholders.
+   =================================================================== */
+body *{font-weight:500!important}
+header h1,header h1.greet,#title{font-weight:700!important}
+h2,h2 .hd,.sheet h3,.sc h3,.tk-name,#mini b,#mini span{font-weight:700!important}
+.row .t b,.tile .lab,.hero-h,.hero-p b,.pc-h b,.tkmid b,.tier .tr-n,.req .t b,.mk b,.hist .two b,.tally span,.invite b,.dep b,.tw-t b,#setbox .set>span:not(.set-ic),#setbox .setrow>span:not(.set-ic),.sheet label,.sheet .glabel,.tkcard>span,.fold-h b,.tk.big .tk-name{font-weight:600!important}
+.hero-h{font-weight:700!important}
+.hero-h b,.sc .cnt,.cnt,.ring b,.ring span,.tile .val .big,.big,.tk-val,.tw-n b,.tkn b{font-weight:600!important}
+::placeholder{font-weight:400!important;color:color-mix(in srgb,var(--mut) 80%,transparent)}
+
+/* section labels inside sheets: same size and spacing everywhere */
+.sheet .glabel{font-size:var(--fs-body)!important;margin:28px 4px 10px!important}
+.sheet .group>label:not(.set),.sheet .group.pad>label:not(.set),.sheet>label,.sheet .sh-body>label,.sheet label[for]{font-size:14px!important;color:var(--ink);margin:18px 2px 8px!important;letter-spacing:.05em}
+.sheet .group.pad{padding:4px 18px 18px!important}
+.sheet .group.pad>label:first-child{margin-top:16px!important}
+
+/* fields */
+.sheet input[type=text],.sheet input[type=number]:not(.stp input),.sheet input[type=date],.sheet input[type=time],.sheet input[type=search],.sheet input[type=email],.sheet input[type=password],.sheet select{min-height:52px!important;height:52px;padding:0 18px!important;font-size:16px!important;border-radius:16px!important;line-height:52px}
+.sheet textarea{border-radius:16px!important;padding:14px 18px!important;font-size:16px!important}
+.sheet select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8d88' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:18px!important;padding-right:42px!important}
+.sheet .group input:not(.sw),.sheet .group select{background-color:var(--bg)!important}
+.sheet .set select,.sheet .set input[type=time]{height:40px;min-height:40px!important;line-height:40px;width:auto;padding:0 36px 0 14px!important;font-size:15px!important;border-radius:12px!important}
+.sheet .set input[type=time]{padding:0 12px!important}
+#setbox .set input[type=text]{height:44px;min-height:44px!important;line-height:44px;border-radius:14px!important;max-width:150px}
+
+/* rows with a switch or a value: one height, no stray margins */
+.sheet label.set,.sheet .set,.sheet .tkcard{margin:0!important;min-height:64px;padding:10px 0!important;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line)}
+.sheet .group>.set:last-child,.sheet .group>label.set:last-child{border-bottom:0}
+.sheet .set>span small,.sheet .tkcard small{font-size:12px!important;color:var(--mut);margin-top:2px;display:block;font-weight:500!important}
+#setbox .set,#setbox .setrow{min-height:72px;padding:12px 18px!important;border-bottom:0!important}
+
+/* switches keep their colours inside groups */
+.sheet .group input.sw,input.sw{background:var(--line)!important;height:30px;min-height:0!important;width:50px;padding:0!important;border-radius:99px!important}
+input.sw:checked{background:var(--or)!important}
+.sheet .group input.sw:checked,.sheet input.sw:checked,input.sw:checked{background:var(--or)!important}
+.sheet .group select,.sheet .set select,.sheet select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8d88' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:18px!important}
