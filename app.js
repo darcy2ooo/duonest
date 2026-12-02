@@ -799,7 +799,7 @@ function openItem(kind, id) {
 function openCard(id) {
   const c = one(id); if (!c) return;
   const st = [...(c.stamps || [])].reverse();
-  sheet('<h3>' + esc(c.t) + '</h3><p class="sub" style="margin-top:-8px">' + st.length + ' 枚章，點一枚看詳細</p><div class="group" style="margin-top:12px">' + (st.map((s, j) => '<div class="hist tap" data-act="stamp-info" data-id="' + c.id + '" data-i="' + (st.length - 1 - j) + '">' + chip('star', c.c) + '<p class="two"><b>' + esc(stampWhy(c, s)) + '</b><span>' + esc(stampBy(c, s)) + ' · ' + ago(s.day) + '</span></p>' + svg('chev') + '</div>').join('') || '<div class="empty" style="background:none">還沒有章</div>') + '</div><div class="btns"><button class="btn soft" style="flex:1" data-act="edit-card" data-id="' + c.id + '">修改卡片和獎品</button></div>');
+  sheet('<h3>' + esc(c.t) + '</h3><p class="sub" style="margin-top:-8px">' + st.length + ' 枚章，點一枚看詳細</p><div class="group" style="margin-top:12px">' + (st.map((s, j) => '<div class="hist tap" data-act="stamp-info" data-id="' + c.id + '" data-i="' + (st.length - 1 - j) + '">' + chip('star', c.c) + '<p class="two"><b>' + esc(stampWhy(c, s)) + '</b><span>' + esc(stampBy(c, s)) + ' · ' + ago(s.day) + '</span></p>' + svg('chev') + '</div>').join('') || '<div class="empty" style="background:none">還沒有章</div>') + '</div>' + ((c.spent || []).length ? '<div class="glabel">兌換用掉的 ' + c.spent.length + ' 枚</div><div class="group">' + [...c.spent].reverse().map(s => '<div class="hist">' + chip('gift', c.c) + '<p class="two"><b>' + esc(stampWhy(c, s)) + '</b><span>換了「' + esc(s.for || '') + '」 · ' + ago(s.day) + '</span></p></div>').join('') + '</div>' : '') + '<div class="btns"><button class="btn soft" style="flex:1" data-act="edit-card" data-id="' + c.id + '">修改卡片和獎品</button></div>');
 }
 let TIERS = [];
 function nextLine(c, n) {
@@ -818,7 +818,7 @@ function cardForm(c) {
   sheet('<h3>' + (c ? '修改集點卡' : '新增集點卡') + '</h3>' +
     '<div class="glabel">基本</div><div class="group pad"><label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡"><label for="co">集給誰</label><select id="co"><option value="' + ME + '"' + (ow === ME ? ' selected' : '') + '>我（對方幫我蓋）</option><option value="' + other(ME) + '"' + (ow === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '（我幫對方蓋）</option><option value="us"' + (ow === 'us' ? ' selected' : '') + '>我們一起（誰都能蓋）</option></select><label for="crule">怎麼得到一枚章</label><input type="text" id="crule" maxlength="30" value="' + (c ? esc(c.rule || '') : '') + '" placeholder="例如：幫對方做一件家事"></div>' +
     '<div class="glabel">外觀</div><div class="group pad"><label>顏色</label><div class="colors">' + PAL.map((p, i) => '<button data-act="cc" data-i="' + i + '" class="' + (i === cardColor ? 'on' : '') + '" style="background:' + p + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>卡片圖示</label><div class="icpick">' + CARD_IC.map(k => '<button data-act="ci" data-k="' + k + '" class="' + (k === cardIcon ? 'on' : '') + '" aria-label="' + k + '">' + svg(k) + '</button>').join('') + '</div></div>' +
-    '<div class="glabel">規則</div><div class="group">' + sw('cself', '不用對方確認', '集給自己的卡，自己就能直接蓋', c && c.self) + sw('cloop', '換完最後一個獎品後重新開始', '章歸零，獎品可以再換一輪', !c || c.loop !== false) +
+    '<div class="glabel">規則</div><div class="group">' + sw('cself', '不用對方確認', '集給自己的卡，自己就能直接蓋', c && c.self) +
     '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每天最多蓋幾枚<small>避免一天集太快</small></span><select id="cdaily" style="width:auto">' + [[0, '不限'], [1, '1 枚'], [2, '2 枚'], [3, '3 枚'], [5, '5 枚']].map(([v, t]) => '<option value="' + v + '"' + ((c ? c.daily || 0 : 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>' +
     '<div class="glabel">獎品階段</div><div class="group pad"><div id="tiers"></div><button class="link" data-act="add-tier">＋ 再加一階</button></div>' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="save-card" data-id="' + (c ? c.id : '') + '">' + (c ? '儲存' : '建立') + '</button></div>' + (c ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="del-card" data-id="' + c.id + '">刪除這張卡</button></div>' : ''));
@@ -1120,7 +1120,7 @@ const A = {
   async approve(e) {
     const r = one(e.dataset.id), c = one(r.card); if (!c) { del(r.id); return; }
     if (r.type === 'stamp') { stampSheet(c, 'give', r); return; }
-    else { const t = c.tiers[r.tier]; t.got = true; if (c.loop !== false && c.tiers.every(x => x.got)) { c.stamps = []; c.tiers.forEach(x => x.got = false); c.rounds = (c.rounds || 0) + 1; } await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
+    else { const t = Object.assign({}, c.tiers[r.tier]); spendTier(c, t); await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
     del(r.id);
   },
   cardf(e) { cardF = cardF === e.dataset.k ? 'all' : e.dataset.k; render(); },
@@ -1216,7 +1216,7 @@ const A = {
   'save-card'(e) {
     syncTiers(); const t = $('cn').value.trim(); if (!t) { bad('cn', '先填卡片名稱'); return; }
     const tiers = TIERS.filter(x => x.r.trim()).map(x => ({ n: x.n, r: x.r.trim(), got: !!x.got })).sort((a, b) => a.n - b.n); if (!tiers.length) { toast('至少填一個獎品'); return; }
-    const c = (e.dataset.id ? one(e.dataset.id) : null) || { stamps: [] }; Object.assign(c, { t, owner: $('co').value, c: PAL[cardColor], tiers, ic: cardIcon, rule: $('crule').value.trim(), self: $('cself').checked, loop: $('cloop').checked, daily: +$('cdaily').value || 0 }); put('card', c);
+    const c = (e.dataset.id ? one(e.dataset.id) : null) || { stamps: [] }; Object.assign(c, { t, owner: $('co').value, c: PAL[cardColor], tiers, ic: cardIcon, rule: $('crule').value.trim(), self: $('cself').checked, daily: +$('cdaily').value || 0 }); put('card', c);
     close(); tab = 'cards'; toast('集點卡已儲存'); render();
   },
   'del-card'(e) { A.del(e); },
@@ -1456,6 +1456,16 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: 'home_id=eq.' + HOME.id }, async () => { await loadMembers(); soon(); })
     .subscribe();
 }
+// Redeeming a reward spends that many stamps (oldest first); the card counts again from what is left.
+function spendTier(c, t) {
+  const st = c.stamps || [], k = Math.min(t.n, st.length);
+  c.spent = (c.spent || []).concat(st.slice(0, k).map(x => Object.assign({}, x, { for: t.r })));
+  c.stamps = st.slice(k); (c.tiers || []).forEach(x => x.got = false); c.rounds = (c.rounds || 0) + 1;
+}
+// Cards redeemed before stamps were spent still show the reward as 已換 with every stamp kept: spend them now.
+function settleCards() {
+  all('card').forEach(c => { const got = (c.tiers || []).filter(t => t.got); if (!got.length) return; got.forEach(t => spendTier(c, Object.assign({}, t))); put('card', c); });
+}
 async function loadEnts() {
   const { data, error } = await sb.from('entities').select('*').eq('home_id', HOME.id);
   if (error) { toast('讀取失敗，顯示上次的資料'); return; }
@@ -1465,10 +1475,10 @@ async function enterHome(m) {
   ME = m.slot; HOME = { id: m.home_id, code: (LS.get('home', {}) || {}).code };
   const { data: h } = await sb.from('homes').select('code').eq('id', HOME.id).maybeSingle(); if (h) HOME.code = h.code;
   LS.set('home', HOME); LS.set('me', ME);
-  await loadEnts(); await loadMembers(); subscribe(); render();
+  await loadEnts(); settleCards(); await loadMembers(); subscribe(); render();
   refreshUser().then(u => { if (u && u.email && !u.is_anonymous && LS.get('pendingPw', 0)) { toast('Email 確認好了，設定一個密碼'); A['acct-pw'](); } });
 }
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && ONLINE && HOME) { await loadEnts(); await loadMembers(); soon(); } else if (document.visibilityState === 'visible') soon(); });
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && ONLINE && HOME) { await loadEnts(); settleCards(); await loadMembers(); soon(); } else if (document.visibilityState === 'visible') soon(); });
 
 /* ---------- planner: calendar + timeline for a day off ---------- */
 Object.assign(P, {
