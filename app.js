@@ -241,7 +241,7 @@ function billRow(b) {
 function reqBox(r) {
   const card = one(r.card); if (!card) return '';
   const st = r.type === 'stamp', u = st ? reqU(r) : 0;
-  return '<div class="req" data-lp="req:' + r.id + '">' + chip(st ? look(r.text, 'star', '')[0] : 'gift', st ? CAT.chore : CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span>' + esc(NAME[r.from]) + (st ? ' 想要 <i class="stn' + (u < 12 ? ' pt' : '') + '">' + svg('star') + frac(u) + '</i> 枚章' : ' 申請兌換 · ' + esc(card.t)) + '</span></div><div class="acts2"><button class="btn sm" data-act="approve" data-id="' + r.id + '">' + (st ? '蓋章' : '核准') + '</button><button class="xbtn" data-act="decline" data-id="' + r.id + '" aria-label="先不要">' + svg('plus') + '</button></div></div>';
+  return '<div class="req" data-lp="req:' + r.id + '">' + chip(st ? look(r.text, 'star', '')[0] : 'gift', st ? CAT.chore : CAT.stamp) + '<div class="t"' + (st ? ' data-act="ask-info" data-id="' + r.id + '"' : '') + '><b>' + esc(r.text) + '</b><span>' + esc(NAME[r.from]) + (st ? ' 想要 <i class="stn' + (u < 12 ? ' pt' : '') + '">' + svg('star') + frac(u) + '</i> 枚章' : ' 申請兌換 · ' + esc(card.t)) + '</span></div><div class="acts2"><button class="btn sm" data-act="approve" data-id="' + r.id + '">' + (st ? '蓋章' : '核准') + '</button><button class="xbtn" data-act="decline" data-id="' + r.id + '" aria-label="先不要">' + svg('plus') + '</button></div></div>';
 }
 const TTL = [[1, '1 天'], [3, '3 天'], [7, '7 天'], [0, '一直貼著']];
 const noteTtl = n => (n.ttl == null ? 1 : n.ttl);
@@ -284,6 +284,8 @@ const stampAv = (c, st) => avHtml(c.owner === 'us' ? st.by : c.owner, 'xs');
 const histRow = h => '<div class="hist" data-lp="hist:' + h.id + '">' + chip(h.ic, HCAT[h.type] || CAT.chore) + '<p>' + avHtml(h.who, 'xs') + ' ' + esc(h.text) + '</p><time>' + ago(h.day) + '</time></div>';
 const byNewest = (a, b) => (a.at < b.at ? 1 : -1);
 
+const label2 = o => o === 'us' ? '我們一起' : o === ME ? '我的' : NAME[o] + ' 的';
+const stampSrc = st => st.src && st.src.length ? '<div class="glabel">這枚章是這些家事湊的</div><div class="group">' + st.src.map(it => '<div class="brow"><span>' + esc(it.t) + '</span><small>' + (it.day ? md(it.day) : '') + '</small><b>' + svg('star') + frac(it.u) + '</b></div>').join('') + '</div>' : /累積滿|輕鬆家事/.test(st.why || '') ? '<p class="hint">這枚是舊版累積的，當時沒有記下是哪幾件家事。之後湊滿的章都會留下明細。</p>' : '';
 /* ---------- pages ---------- */
 const PAGES = {
   today() {
@@ -316,7 +318,7 @@ const PAGES = {
     const hc = helpCard(ME), hn = hc ? (hc.stamps || []).length : 0, nt = hc && (hc.tiers || []).find(x => !x.got && x.n > hn);
     h += '<h2><span class="hd">這週</span></h2><div class="bento two">' +
       '<button class="tile" data-tab="us">' + chip('house', CAT.chore) + '<span class="lab">做了幾件家事</span><span class="val"><span class="big">' + cMe + '</span><small>件</small></span><span class="mini">' + esc(NAME[other(ME)]) + ' ' + cP + ' 件' + (cMe + cP ? ' · ' + (cMe === cP ? '剛好一樣多' : cMe > cP ? '你多做了' : esc(NAME[other(ME)]) + ' 多做了') : '') + '</span></button>' +
-      (nt ? '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">下一個獎勵</span><span class="val"><span class="big">' + (nt.n - hn) + '</span><small>枚就換</small></span><span class="mini">' + esc(nt.r) + (+hc.part ? ' · 累積 ' + frac(+hc.part) : '') + '</span></button>' : '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + hn + '</span><small>枚</small></span><span class="mini">看集點卡</span></button>') + '</div>';
+      (nt ? '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">下一個獎勵</span><span class="val"><span class="big">' + (nt.n - hn) + '</span><small>枚就換</small></span><span class="mini">' + esc(nt.r) + (potList(hc).length ? ' · ' + potTxt(hc, true) : '') + '</span></button>' : '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + hn + '</span><small>枚</small></span><span class="mini">看集點卡</span></button>') + '</div>';
     const rec = all('hist').sort(byNewest).slice(0, 3);
     if (rec.length) h += '<h2><span class="hd">最近動態</span><span class="h2b"><button class="btn sm ghost" data-act="history">全部</button></span></h2><div class="panel" style="padding:4px 20px">' + rec.map(histRow).join('') + '</div>';
     const gotLive = live.filter(n => n.to === ME);
@@ -348,7 +350,7 @@ const PAGES = {
     const duo = '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>';
     const F2 = [['all', '全部', allCards.reduce((x, c) => x + (c.stamps || []).length, 0)], [ME, '我', cnt(ME)], [other(ME), NAME[other(ME)], cnt(other(ME))], ['us', '一起', cnt('us')]];
     const myAsk = reqs.filter(r => r.from === ME && r.type === 'stamp');
-    if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + frac(myAsk.reduce((a, r) => a + reqU(r), 0)) + ' 枚</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
+    if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     if (en.length) h += '<h2><span class="hd">' + chip('gift', CAT.stamp) + '待享用</span><small>對方已核准</small></h2><div class="list">' + en.map(e => '<div class="row">' + chip('gift', 'var(--pink)') + '<div class="t"><b>' + esc(e.r) + '</b><span>' + esc(e.from) + '</span></div><div class="end"><button class="btn sm soft" data-act="used" data-id="' + e.id + '">用掉了</button></div></div>').join('') + '</div>';
     h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
@@ -358,9 +360,9 @@ const PAGES = {
     h += cards.map(c => {
       const st = c.stamps || [], n = st.length, tiers = c.tiers || [], max = tiers.length ? tiers[tiers.length - 1].n : 10, shown = Math.min(Math.max(10, Math.ceil((n + 1) / 5) * 5), Math.max(max, n));
       const tierAt = new Set(tiers.map(t => t.n));
-      let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + (+c.part ? ' part' : '') + '"' + (+c.part ? ' style="--fp:' + (+c.part / 12).toFixed(3) + '"' : '') + ' data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : (on ? '<button class="slot on' + (gift ? ' gift' : '') + '" data-act="stamp-info" data-id="' + c.id + '" data-i="' + (i - 1) + '" aria-label="第 ' + i + ' 枚章">' + (gift ? svg('gift') : svg('star')) + '</button>' : '<div class="slot' + (gift ? ' gift' : '') + '">' + (gift ? svg('gift') : i) + '</div>')); }
+      let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + (potMax(c) ? ' part' : '') + '"' + (potMax(c) ? ' style="--fp:' + (potMax(c) / 12).toFixed(3) + '"' : '') + ' data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : (on ? '<button class="slot on' + (gift ? ' gift' : '') + (s && s.src ? ' mix' : '') + '" data-act="stamp-info" data-lp="stamp:' + c.id + '#' + (i - 1) + '" data-id="' + c.id + '" data-i="' + (i - 1) + '" aria-label="第 ' + i + ' 枚章">' + (gift ? svg('gift') : svg('star')) + '</button>' : '<div class="slot' + (gift ? ' gift' : '') + '">' + (gift ? svg('gift') : i) + '</div>')); }
       const pend = reqs.some(r => r.type === 'redeem' && r.card === c.id);
-      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + (c.rounds ? '<span class="pill" style="--c:' + c.c + '">第 ' + (c.rounds + 1) + ' 輪</span>' : '') + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + nextLine(c, n) + (+c.part ? '<p class="rule part">' + svg('star') + '家事累積 ' + frac(+c.part) + ' 枚，再 ' + frac(12 - c.part) + ' 自動蓋下一枚</p>' : '') + (c.rule ? '<p class="rule">' + svg('note') + esc(c.rule) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend; return '<div class="tier' + (t.got ? ' got' : '') + '"><span class="n">' + t.n + ' 枚</span><span class="r">' + esc(t.r) + '</span><span class="act3">' + (can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : t.got ? '<span class="pill" style="--c:var(--ok)">已換</span>' : pend && n >= t.n ? '<span class="pill">等核准</span>' : '') + '</span></div>'; }).join('') + '</div></div>';
+      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + (c.rounds ? '<span class="pill" style="--c:' + c.c + '">第 ' + (c.rounds + 1) + ' 輪</span>' : '') + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + nextLine(c, n) + (potList(c).length ? '<p class="rule part" data-act="pot-info" data-id="' + c.id + '">' + svg('star') + esc(potTxt(c)) + '</p>' : '') + (c.rule ? '<p class="rule">' + svg('note') + esc(c.rule) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend; return '<div class="tier' + (t.got ? ' got' : '') + '"><span class="n">' + t.n + ' 枚</span><span class="r">' + esc(t.r) + '</span><span class="act3">' + (can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : t.got ? '<span class="pill" style="--c:var(--ok)">已換</span>' : pend && n >= t.n ? '<span class="pill">等核准</span>' : '') + '</span></div>'; }).join('') + '</div></div>';
     }).join('');
     h += '<div class="btns" style="margin-top:20px"><button class="btn soft thx" style="flex:1" data-act="thanks">' + svg('heart') + '送 ' + esc(NAME[other(ME)]) + ' 一枚感謝章</button></div>';
     return h;
@@ -429,7 +431,39 @@ const stampReqs = () => all('req').filter(r => r.to === ME && r.type === 'stamp'
 const reqN = r => Math.max(1, Math.min(5, +r.n || 1));
 const reqU = r => r.u != null ? Math.max(1, +r.u || 0) : 12 * reqN(r);
 /* add twelfths of a stamp to a card: whole stamps land, the rest waits on the card as part of the next one */
-function addU(c, u, why) { const tot = (+c.part || 0) + u, add = Array.from({ length: Math.floor(tot / 12) }, () => ({ id: uuid(), by: ME, why, day: T0() })); c.part = tot % 12; c.stamps = [...(c.stamps || []), ...add]; return add; }
+/* each kind of part (1/3, 1/2, ...) fills its own pot: three 1/3 chores make one stamp, two 1/2 chores make another, and they never mix.
+   A stamp made from a pot keeps the list of chores that filled it (st.src), so it can be shown later. */
+const denOf = r => 12 / gcd(r, 12);
+function potsOf(c) {
+  const P = {}; Object.entries(c.pots || {}).forEach(([d, p]) => { if (p && +p.u > 0) P[d] = { u: +p.u, items: [...(p.items || [])] }; });
+  if (+c.part > 0) { const d = denOf(+c.part); P[d] = P[d] || { u: 0, items: [] }; P[d].u += +c.part; P[d].items.unshift({ t: '之前累積的', u: +c.part, day: '' }); }
+  return P;
+}
+function addU(c, u, why, by, auto) {
+  const add = [], mk = (w, src) => { const st = { id: uuid(), by: by || ME, why: w, day: T0() }; if (auto) st.auto = true; if (src) st.src = src; add.push(st); };
+  for (let i = 0; i < Math.floor(u / 12); i++) mk(why);
+  const r = u % 12, P = potsOf(c);
+  if (r) {
+    const d = denOf(r), pot = P[d] = P[d] || { u: 0, items: [] };
+    pot.u += r; pot.items.push({ t: why, u: r, day: T0() });
+    while (pot.u >= 12) {
+      const taken = []; let got = 0;
+      while (got < 12 && pot.items.length) { const it = pot.items.shift(), need = 12 - got; if (it.u <= need) { taken.push(it); got += it.u; } else { taken.push(Object.assign({}, it, { u: need })); pot.items.unshift(Object.assign({}, it, { u: it.u - need })); got = 12; } }
+      pot.u -= 12; mk(taken.length + ' 件 1/' + d + ' 家事湊滿 1 枚', taken);
+    }
+    if (!pot.u) delete P[d];
+  }
+  c.pots = P; c.part = 0; c.stamps = [...(c.stamps || []), ...add]; return add;
+}
+const potList = c => Object.entries(potsOf(c)).sort((a, b) => b[0] - a[0]).map(([d, p]) => { const k = Math.round(p.u / (12 / d)); return { d: +d, k, left: d - k, u: p.u, items: p.items }; });
+const potTxt = (c, short) => potList(c).map(p => '1/' + p.d + (short ? ' 有 ' + p.k + ' 件' : ' 的家事已有 ' + p.k + ' 件，再 ' + p.left + ' 件滿一枚')).join(short ? ' · ' : '；');
+const potMax = c => potList(c).reduce((a, p) => Math.max(a, p.u), 0);
+/* totals of several asks without adding unlike parts: "4 枚 · 1/3 ×4 · 1/2 ×1" */
+function uSum(us) {
+  let w = 0; const cnt = {};
+  us.forEach(u => { w += Math.floor(u / 12); const r = u % 12; if (r) { const d = denOf(r); cnt[d] = (cnt[d] || 0) + r / (12 / d); } });
+  return [w ? w + ' 枚' : '', ...Object.keys(cnt).sort((a, b) => b - a).map(d => '1/' + d + ' ×' + cnt[d])].filter(Boolean).join(' · ') || '0 枚';
+}
 const packMiss = k => { const have = new Set(all(k).map(x => x.t)); return (k === 'chore' ? TPL_C : TPL_S).filter(t => !have.has(t[0])); };
 const packBtn = k => packMiss(k).length ? '<button class="link pack" data-act="pack" data-k="' + k + '">從常用清單一次加入（還有 ' + packMiss(k).length + ' 項）</button>' : '';
 const mkPhoto = id => all('photo').filter(p => p.mk === id).sort(byNewest)[0];
@@ -546,15 +580,15 @@ function holdToStamp(b) {
 async function giveBatch() {
   const rs = stampReqs(); if (!rs.length) { close(); return; }
   const by = new Map(); rs.forEach(r => { if (!by.has(r.card)) by.set(r.card, []); by.get(r.card).push(r); });
-  const done = []; let total = 0, totU = 0;
-  by.forEach((list, cid) => { const s0 = snap(cid), c = one(cid), add = []; list.forEach(r => { totU += reqU(r); add.push(...addU(c, reqU(r), r.text || c.rule || '謝謝你')); }); total += add.length; done.push({ c, add, list, s0 }); });
+  const done = []; let total = 0, totU = 0; const allU = [];
+  by.forEach((list, cid) => { const s0 = snap(cid), c = one(cid), add = []; list.forEach(r => { totU += reqU(r); allU.push(reqU(r)); add.push(...addU(c, reqU(r), r.text || c.rule || '謝謝你')); }); total += add.length; done.push({ c, add, list, s0 }); });
   const f = done[0]; close(); if (total) await ritual(ini(ME), f.c.c, f.c.stamps.length);
   for (const d of done) { await put('card', d.c); d.list.forEach(r => del(r.id)); }
-  const hid = log('star', '一次幫 ' + NAME[other(ME)] + ' 蓋了 ' + frac(totU) + ' 枚章', 'stamp');
+  const hid = log('star', '一次幫 ' + NAME[other(ME)] + ' 蓋了 ' + uSum(allU), 'stamp');
   const undo = () => { done.forEach(d => { unsnap(d.s0); d.list.forEach(r => undel(r.id)); }); del(hid); };
-  ping(NAME[ME] + ' 幫你蓋了 ' + frac(totU) + ' 枚章', rs.slice(0, 3).map(r => r.text).join('、'));
+  ping(NAME[ME] + ' 幫你蓋了 ' + uSum(allU), rs.slice(0, 3).map(r => r.text).join('、'));
   tab = 'cards'; render();
-  if (!total) { sfx('pop'); toast('蓋好了 ' + frac(totU) + ' 枚，' + NAME[other(ME)] + ' 累積 ' + frac(+f.c.part) + '，滿 1 枚就會出現在卡上', undo); return; }
+  if (!total) { sfx('pop'); toast('蓋好了，' + NAME[other(ME)] + ' ' + potTxt(f.c), undo); return; }
   requestAnimationFrame(() => {
     const card = document.querySelector('[data-card="' + f.c.id + '"]'); if (!card) return; card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const sl = card.querySelectorAll('.grid .slot'), idx = f.c.stamps.length;
@@ -580,7 +614,7 @@ async function giveStamp(cid, rid, chid) {
   const undo = () => { unsnap(s0); del(hid); if (rid) undel(rid); if (chUndo) { chUndo(); setTimeout(render, 50); } };
   if (to !== ME) ping(NAME[ME] + ' 幫你蓋了 ' + frac(u) + ' 枚章', why);
   tab = 'cards'; render();
-  if (!n) { sfx('pop'); haptic(); toast('蓋好了 ' + frac(u) + ' 枚，' + (to && to !== ME ? NAME[to] + ' ' : '') + '累積 ' + frac(+c.part) + '，再 ' + frac(12 - c.part) + ' 滿 1 枚', undo); return; }
+  if (!n) { sfx('pop'); haptic(); toast('蓋好了 ' + frac(u) + ' 枚，' + (to && to !== ME ? NAME[to] + ' ' : '') + potTxt(c), undo); return; }
   requestAnimationFrame(() => {
     const card = document.querySelector('[data-card="' + cid + '"]'); if (!card) return;
     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -785,7 +819,7 @@ const chV = c => c.v != null ? Math.max(0, +c.v || 0) : chRw(c) === 'no' ? 0 : c
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 const frac = u => { u = Math.max(0, Math.round(u)); const w = Math.floor(u / 12), r = u % 12; if (!r) return String(w); const g = gcd(r, 12), f = r / g + '/' + 12 / g; return w ? w + '又' + f : f; };
 const helpCard = who => cardOf(who, '家事幫手卡');
-const partOf = who => { const c = helpCard(who), t = all('tally').find(x => x.who === who); return (c ? +c.part || 0 : 0) + (t && +t.n > 0 ? Math.round(+t.n * 12 / easyN()) : 0); };
+const partOf = who => { const c = helpCard(who); return c ? potMax(c) : 0; };
 async function earn(who, ch) {
   const u = chV(ch), card = helpCard(who); if (!u || !card) return null;
   const s0 = snap(card.id), t = all('tally').find(x => x.who === who), t0 = t && +t.n > 0 ? snap(t.id) : null;
@@ -967,9 +1001,25 @@ const A = {
   snooze(e) { close(); closeRow(); const c = one(e.dataset.id); if (!c) return; const s0 = snap(c.id), t0 = T0(); c.next = addD(c.next > t0 ? c.next : t0, 1); put('chore', c); toast(c.t + ' 延到 ' + md(c.next), () => unsnap(s0)); haptic(); },
   handover(e) { close(); const c = one(e.dataset.id); if (!c) return; const s0 = snap(c.id); c.owner = other(c.owner); put('chore', c); if (c.owner !== ME) ping(NAME[ME] + ' 把一件家事交給你', c.t); toast('交給 ' + NAME[c.owner] + ' 了', () => unsnap(s0)); haptic(); },
   'open-card'(e) { openCard(e.dataset.id); },
+  'ask-info'(e) {
+    const r = one(e.dataset.id); if (!r) return; const u = reqU(r), ch = r.chore && one(r.chore), card = one(r.card), mine = r.from === ME, r12 = u % 12, d = r12 ? denOf(r12) : 0;
+    const legacy = !r.chore && /輕鬆家事/.test(r.text || '');
+    const pot = d && card ? potList(card).find(p => p.d === d) : null;
+    const rows = [['想要', frac(u) + ' 枚章'], ['日期', r.day ? md(r.day) + '（' + ago(r.day) + '）' : '—'], ['誰做的', NAME[r.from]], ['蓋在', card ? card.t + '（' + label2(card.owner) + '）' : '—']];
+    if (ch) rows.push(['家事', ch.t + ' · ' + freqTxt(ch.f)]);
+    sheet('<h3>' + esc(r.text) + '</h3><div class="group kv">' + rows.map(x => '<div class="kvr"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+      (d ? '<p class="hint">這件是 1/' + d + ' 枚，蓋了之後和其他 1/' + d + ' 的家事一起湊，不會跟其他分數混在一起。' + (pot ? '目前 1/' + d + ' 那組已有 ' + pot.k + ' 件，再 ' + pot.left + ' 件滿一枚。' : '') + '</p>' : '') +
+      (legacy ? '<p class="hint">這是舊版的「輕鬆家事累積」：每做滿 3 件輕鬆家事換 1 枚章。舊版沒有記下是哪 3 件，所以這裡看不到明細；之後湊滿的章都會留下明細。</p>' : '') +
+      (mine ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="ask-undo2" data-id="' + r.id + '">收回這個請求</button></div>' : ''));
+  },
+  'ask-undo2'(e) { close(); A['ask-undo'](e); },
+  'pot-info'(e) {
+    const c = one(e.dataset.id); if (!c) return; const l = potList(c);
+    sheet('<h3>還沒湊滿的章</h3><p class="sub" style="margin-top:-6px">1/3 和 1/2 分開算，各自湊滿 1 枚就自動蓋上。</p>' + (l.map(p => '<div class="glabel">1/' + p.d + ' · ' + p.k + '/' + p.d + '，再 ' + p.left + ' 件</div><div class="group">' + p.items.map(it => '<div class="brow"><span>' + esc(it.t) + '</span><small>' + (it.day ? md(it.day) : '') + '</small><b>' + svg('star') + frac(it.u) + '</b></div>').join('') + '</div>').join('') || '<div class="empty" style="background:none">目前沒有累積</div>'));
+  },
   'stamp-info'(e) {
     const c = one(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = (c.stamps || [])[i]; if (!st) return; const mine = st.by === ME || st.auto, d = parse(st.day);
-    sheet('<h3>第 ' + (i + 1) + ' 枚章</h3><div class="stampview" style="--c:' + c.c + '"><div class="seal still"><b>' + svg('star') + '</b><small>' + (d.getMonth() + 1) + '.' + d.getDate() + '</small></div><b class="sv-t">' + stampAv(c, st) + esc(stampWhy(c, st)) + '</b><span>' + esc(stampBy(c, st)) + ' · ' + esc(c.t) + '</span></div>' +
+    sheet('<h3>第 ' + (i + 1) + ' 枚章</h3><div class="stampview" style="--c:' + c.c + '"><div class="seal still"><b>' + svg('star') + '</b><small>' + (d.getMonth() + 1) + '.' + d.getDate() + '</small></div><b class="sv-t">' + stampAv(c, st) + esc(stampWhy(c, st)) + '</b><span>' + esc(stampBy(c, st)) + ' · ' + esc(c.t) + '</span></div>' + stampSrc(st) +
       (mine ? '<label for="rv-why">撤銷的原因（可以不填）</label><div class="chips wrap">' + ['蓋錯了', '重複蓋了', '蓋錯卡片'].map(q => '<button data-act="rvq" data-k="' + q + '">' + q + '</button>').join('') + '</div><input type="text" id="rv-why" maxlength="30" placeholder="或自己寫"><div class="btns"><button class="btn ghost danger" style="flex:1" data-act="unstamp" data-id="' + c.id + '" data-i="' + i + '">撤銷這枚章</button></div>' : '<p class="hint">只有蓋章的人可以撤銷</p>'));
   },
   rvq(e) { $('rv-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
@@ -1048,11 +1098,11 @@ const A = {
   'nx-fix'() { const l = nxStale(); if (!l.length) { close(); render(); return; } sheet('<h3>調整下次日期</h3><p class="sub" style="margin-top:-6px">這些長週期的家事還沒做過紀錄，所以排在今天。最近做過的，選下次什麼時候再做。</p>' + l.map(c => '<div class="nxrow"><b>' + esc(c.t) + '</b><small>' + esc(freqTxt(c.f)) + '</small><div class="chips wrap dayp">' + [['7', '一週後'], ['30', '一個月後'], ['f', '剛做過（' + md(nextDate(c.f, T0(), false) || T0()) + '）']].map(o => '<button type="button" data-act="nx-set" data-id="' + c.id + '" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>').join('') + '<div class="btns stick"><button class="btn" style="flex:1" data-act="close">好了</button></div>'); },
   async 'nx-set'(e) { const c = one(e.dataset.id); if (!c) return; const k = e.dataset.k; c.next = k === 'f' ? (nextDate(c.f, T0(), false) || T0()) : addD(T0(), +k); haptic(); await put('chore', c); toast(c.t + '：下次 ' + md(c.next)); A['nx-fix'](); soon(); },
   'easy-info'() {
-    const P = other(ME), l = all('chore').slice().sort((x, y) => chV(y) - chV(x) || (x.t < y.t ? -1 : 1)), bar = w => { const k = Math.min(11, partOf(w)); return '<div class="tally in">' + avHtml(w, 'xs') + '<span>' + esc(w === ME ? '我' : NAME[w]) + '</span><span class="pbar"><em style="width:' + Math.round(k / 12 * 100) + '%"></em></span><b>' + (k ? frac(k) + ' 枚' : '0') + '</b></div>'; };
-    sheet('<h3>家事怎麼集章</h3><ul class="rules"><li>家事勾完成，會自動<b>請對方幫你蓋章</b>，章數照那件家事設定的。</li><li>清貓砂這類小事可以是 <b>1/3 或 1/2 枚</b>，對方蓋了先累積在卡上，滿 1 枚就變成一枚章。</li><li>每件家事的章數，在家事的「難度與集章」裡改。</li></ul><label>現在累積</label><div class="pgrid">' + bar(ME) + bar(P) + '</div>');
+    const P = other(ME), l = all('chore').slice().sort((x, y) => chV(y) - chV(x) || (x.t < y.t ? -1 : 1)), bar = w => { const c = helpCard(w), l = c ? potList(c) : []; return (l.length ? l : [null]).map(p => '<div class="tally in">' + avHtml(w, 'xs') + '<span>' + esc(w === ME ? '我' : NAME[w]) + (p ? ' · 1/' + p.d : '') + '</span><span class="pbar"><em style="width:' + (p ? Math.round(p.u / 12 * 100) : 0) + '%"></em></span><b>' + (p ? p.k + '/' + p.d : '0') + '</b></div>').join(''); };
+    sheet('<h3>家事怎麼集章</h3><ul class="rules"><li>家事勾完成，會自動<b>請對方幫你蓋章</b>，章數照那件家事設定的。</li><li>清貓砂這類小事可以是 <b>1/3 或 1/2 枚</b>，對方蓋了先累積在卡上。<b>1/3 和 1/2 分開算</b>：3 件 1/3 湊一枚、2 件 1/2 湊一枚。</li><li>每件家事的章數，在家事的「難度與集章」裡改。</li></ul><label>現在累積</label><div class="pgrid">' + bar(ME) + bar(P) + '</div>');
   },
   cv(e) { const c = one(e.dataset.id); if (!c) return; const v = +e.dataset.k; c.v = v; c.rw = v ? 'st' : 'no'; c.rwSet = true; put('chore', c); e.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); haptic(); },
-  'stamp-all'() { const rs = stampReqs(); if (!rs.length) return; const tot = rs.reduce((a, r) => a + reqU(r), 0), c = one(rs[0].card); sheet('<h3>一次蓋完 ' + frac(tot) + ' 枚章</h3><p class="sub" style="margin-top:-6px">' + esc(NAME[other(ME)]) + ' 做了這些，按住印章一次蓋給他。</p><div class="group ballist">' + rs.map(r => '<div class="brow"><span>' + esc(r.text) + '</span><b>' + svg('star') + frac(reqU(r)) + '</b></div>').join('') + '</div><div class="press" style="--c:' + c.c + '"><button class="stamp-btn" id="stampBtn" data-batch="1" data-card="' + c.id + '" aria-label="按住蓋章"><span class="face">' + esc(ini(ME)) + '</span></button><p>按住印章，圈圈滿了就一次蓋上去</p></div>'); holdToStamp($('stampBtn')); },
+  'stamp-all'() { const rs = stampReqs(); if (!rs.length) return; const tot = rs.reduce((a, r) => a + reqU(r), 0), c = one(rs[0].card); sheet('<h3>一次蓋完 ' + uSum(rs.map(reqU)) + '</h3><p class="sub" style="margin-top:-6px">' + esc(NAME[other(ME)]) + ' 做了這些，按住印章一次蓋給他。</p><div class="group ballist">' + rs.map(r => '<div class="brow"><span>' + esc(r.text) + '</span><b>' + svg('star') + frac(reqU(r)) + '</b></div>').join('') + '</div><div class="press" style="--c:' + c.c + '"><button class="stamp-btn" id="stampBtn" data-batch="1" data-card="' + c.id + '" aria-label="按住蓋章"><span class="face">' + esc(ini(ME)) + '</span></button><p>按住印章，圈圈滿了就一次蓋上去</p></div>'); holdToStamp($('stampBtn')); },
   'vw-set'(e) { VIEW[e.dataset.k] = e.dataset.v; LS.set('view2', VIEW); close(); render(); },
   'vw-menu'(e) { const k = e.dataset.k, v = curView(k); menu('排列方式', '', VIEWS[k].map(o => ['vw-set', o === v ? 'check' : 'chev', o[1], '', ' data-k="' + k + '" data-v="' + o[0] + '"'])); },
   fold(e) { FOLD[e.dataset.k] = !FOLD[e.dataset.k]; render(); },
@@ -1243,8 +1293,8 @@ function swipeEnd(e) {
 }
 addEventListener('pointerup', swipeEnd, true); addEventListener('pointercancel', swipeEnd, true);
 /* long press (or right click) on a row, note or stamp card opens its menu */
-function lpOpen(el) { lpFired = true; if (swp && swp.on) return; swp = null; closeRow(); haptic(); sfx('open'); const [k, id] = el.dataset.lp.split(':'); longPress(k, id); }
-document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); const el = e.target.closest('[data-lp]'); if (!el || e.target.closest('button')) return; lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; lpOpen(el); }, 480) }; }, true);
+function lpOpen(el) { lpFired = true; if (swp && swp.on) return; swp = null; closeRow(); haptic(); sfx('open'); const [k, id] = el.dataset.lp.split(':'); if (k === 'stamp') { const [cid, i] = id.split('#'); A['stamp-info']({ dataset: { id: cid, i } }); return; } longPress(k, id); }
+document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); const el = e.target.closest('[data-lp]'), bt = e.target.closest('button'); if (!el || (bt && bt !== el)) return; lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; lpOpen(el); }, 480) }; }, true);
 document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lp.x) > 9 || Math.abs(e.clientY - lp.y) > 9)) lpCancel(); }, true);
 ['pointerup', 'pointercancel', 'scroll'].forEach(ev => addEventListener(ev, lpCancel, true));
 document.addEventListener('contextmenu', e => { const el = e.target.closest('[data-lp]'); if (!el) return; e.preventDefault(); lpCancel(); if (!lpFired) lpOpen(el); });
