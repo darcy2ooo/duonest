@@ -365,7 +365,6 @@ const PAGES = {
     const F2 = [['all', '全部', allCards.reduce((x, c) => x + (c.stamps || []).length, 0)], [ME, '我', cnt(ME)], [other(ME), NAME[other(ME)], cnt(other(ME))], ['us', '一起', cnt('us')]];
     const myAsk = reqs.filter(r => r.from === ME && r.type === 'stamp').sort(byDay);
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
-    h += tkWallet();
     h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
     if (cardF === null) cardF = ME;
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
@@ -738,13 +737,6 @@ function ticket(t, big) {
     '<div class="tk-bot"><span class="tk-val">' + (t.val ? '<small>NT$</small>' + Number(t.val).toLocaleString() : (t.n ? t.n + ' 枚章' : '心意券')) + '</span><span class="tk-exp">' + (t.exp ? '期限 ' + ymd(t.exp) : '沒有期限') + '</span><span class="tk-due">' + due + '</span></div>' +
     (st === 'used' ? '<span class="tk-stamp">已使用</span>' : st === 'exp' ? '<span class="tk-stamp">過期</span>' : '') + '</div>';
 }
-function tkWallet() {
-  const all2 = all('enjoy'), mine = all2.filter(tkMine).sort(tkSort), live = mine.filter(t => tkState(t) === 'ok'), his = all2.filter(t => t.who === other(ME) && tkState(t) === 'ok');
-  let h = '<h2><span class="hd">' + chip('gift', CAT.stamp) + '票券夾' + (live.length ? '<small class="cnt2">' + live.length + '</small>' : '') + '</span><span class="h2b"><button class="btn sm ghost" data-act="tkt-manage">票券類型</button><button class="btn sm ghost" data-act="tk-all">全部</button></span></h2>';
-  h += live.length ? '<div class="tkrow">' + live.map(t => ticket(t)).join('') + '</div>' : '<div class="empty sm">' + empty('gift', CAT.stamp) + '目前沒有可用的票券，集滿章兌換後會收在這裡</div>';
-  if (his.length) h += '<button class="tally" data-act="tk-all" data-k="his">' + svg('gift') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 有 ' + his.length + ' 張票券還沒用</span>' + svg('chev') + '</button>';
-  return h;
-}
 function tkSheet(id) {
   const t = one(id); if (!t) return; const st = tkState(t), mine = tkMine(t);
   sheet('<div class="tkview">' + ticket(t, true) + '</div><p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + ' 兌換' : '') + (t.n ? ' · 用了 ' + t.n + ' 枚章' : '') + (t.who === 'us' ? ' · 兩個人一起用' : !mine ? ' · ' + esc(NAME[t.who]) + ' 的票券' : '') + '</p>' +
@@ -762,7 +754,8 @@ function tkEdit(id) {
 function tkAll(k) {
   const a = all('enjoy'), mine = a.filter(tkMine).sort(tkSort), his = a.filter(t => t.who === other(ME)).sort(tkSort);
   const sec = (l, xs) => xs.length ? '<div class="glabel">' + l + ' · ' + xs.length + '</div><div class="tkgrid">' + xs.map(t => ticket(t)).join('') + '</div>' : '';
-  sheet('<h3>票券夾</h3>' + (sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">還沒有票券</div>'));
+  const live = mine.filter(t => tkState(t) === 'ok').length;
+  sheet('<h3>票券夾</h3><p class="sub" style="margin-top:-8px">' + (live ? '有 ' + live + ' 張可以用' : '集滿章兌換後，票券會收在這裡') + '</p>' + (sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">' + empty('gift', CAT.stamp) + '還沒有票券</div>') + '<div class="btns"><button class="btn soft" style="flex:1" data-act="tkt-manage">票券類型設定</button></div>');
 }
 /* gifts the partner approved for me: celebrate each one once, wherever it first shows up */
 function checkEnjoy() {
@@ -1220,7 +1213,7 @@ const A = {
     const hot = tab === 'home' ? homeSeg : tab === 'cards' ? 'card' : '';
     const row = a => '<div class="acts c4">' + a.map(a => '<button class="act' + (a[5] === hot ? ' hot' : '') + '" style="--c:' + a[2] + '" data-act="' + a[0] + '"' + (a[4] ? ' data-k="' + a[4] + '"' : '') + '>' + chip(a[1], a[2]) + '<b>' + a[3] + '</b></button>').join('') + '</div>';
     sheet('<h3>新增</h3><div class="tglabel addl">家裡的事</div>' + row([['new-item', 'house', CAT.chore, '家事', 'chore', 'chore'], ['new-item', 'box', CAT.supply, '補貨', 'supply', 'supply'], ['new-item', 'card', CAT.bill, '帳單', 'bill', 'bill'], ['plan-add', 'cal', CAT.plan, '行程', '', 'plan']]) +
-      '<div class="tglabel addl">兩個人</div>' + row([['new-note', 'note', CAT.note, '便利貼', '', 'note'], ['thanks', 'heart', CAT.stamp, '感謝章', '', 'thx'], ['edit-card', 'star', CAT.stamp, '集點卡', '', 'card'], ['new-mk', 'talk', CAT.talk, '和好紀錄', '', 'mk']]));
+      '<div class="tglabel addl">兩個人</div>' + row([['new-note', 'note', CAT.note, '便利貼', '', 'note'], ['edit-card', 'star', CAT.stamp, '集點卡', '', 'card'], ['tk-all', 'gift', CAT.stamp, '票券', '', 'tk'], ['new-mk', 'talk', CAT.talk, '和好紀錄', '', 'mk']]));
   },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
   claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, claimed: ME, next: T0() })); toast('認領了：' + c.t + (chRw(c) === 'st' ? '，做完可以拿 ' + chSt(c) + ' 枚章' : chRw(c) === 'pt' ? '，做完累積 1 件' : ''), () => unsnap(s0)); haptic(); },
