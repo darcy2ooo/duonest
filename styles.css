@@ -1470,3 +1470,11 @@ input[type=date]{width:100%;font-size:16px;border:1px solid var(--edge);backgrou
 
 /* home greeting is a sentence, not a page name: smaller */
 header h1.greet{font-size:24px;letter-spacing:-.01em}
+
+/* card definition: a quiet tinted block under the header, with small fact tags */
+.sc .cdef{position:relative;margin:14px 0 4px;padding:12px 14px 12px 16px;border-radius:14px;background:color-mix(in srgb,var(--c) 9%,transparent)}
+.sc .cdef::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--c);opacity:.7}
+.sc .cdef p{margin:0;font-size:13.5px;line-height:1.6;color:color-mix(in srgb,var(--ink) 78%,transparent);letter-spacing:.01em}
+.sc .cdef-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.sc .cdef-tags span{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:99px;background:var(--card);font-size:12px;font-weight:600;color:var(--c)}
+.sc .cdef-tags svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
