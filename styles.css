@@ -1303,3 +1303,31 @@ h3+.tglabel.addl{margin-top:4px}
 .tally .av svg{width:100%;height:100%;fill:initial}
 .lhint{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px}
 .tally.in>.av{display:inline-grid;place-items:center;gap:0;width:24px;height:24px;font-size:11px}
+/* v54 regrouped pages */
+h2 .cnt2{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 7px;margin-left:8px;border-radius:99px;background:var(--coral);color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.tally.his{margin:12px 0 0;gap:10px}
+.tally.his>.av{flex:none}
+.tally.his>svg:last-child{transition:transform .25s ease}
+.tally.his.open>svg:last-child{transform:rotate(90deg)}
+.list.hisl{margin-top:10px}
+.vbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.vbar small{color:var(--mut);font-size:var(--t-cap)}
+.vsel{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border-radius:99px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font:inherit;font-size:var(--t-meta);font-weight:600}
+.vsel svg{width:16px;height:16px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vsel svg:last-child{width:13px;height:13px;transform:rotate(90deg)}
+.seg.cseg button small{font-size:12px;opacity:.75;margin-left:2px;font-variant-numeric:tabular-nums}
+.seg.cseg{margin-bottom:16px}
+.row.ask .end .btn{min-width:56px}
+.req{grid-template-columns:40px minmax(0,1fr) auto;padding:12px 12px 12px 14px;border-radius:18px}
+.req .acts2{grid-column:3;margin:0;align-items:center;gap:6px}
+.req .acts2 .btn{flex:none;min-height:36px;padding:0 16px}
+.req .t>span{white-space:nowrap}
+.req .t>span i.stn{display:inline-flex;align-items:center;gap:2px;font-style:normal;font-weight:700;color:var(--amber);vertical-align:-1px}
+.req .t>span i.stn svg{width:12px;height:12px;fill:var(--amber);stroke:none}
+.req .t>span i.stn.pt svg{fill:none;stroke:var(--amber);stroke-width:2.2}
+.xbtn{width:36px;height:36px;border-radius:50%;border:0;background:color-mix(in srgb,var(--ink) 6%,transparent);display:grid;place-items:center;padding:0;flex:none}
+.xbtn svg{width:16px;height:16px;transform:rotate(45deg);fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round}
+.list > .req + .req{margin-top:0}
+.tally.his>.av{display:inline-grid;place-items:center;width:24px;height:24px;font-size:11px;gap:0}
+#confirm + .list{margin-bottom:22px}
+.list + .seg.cseg{margin-top:18px}
