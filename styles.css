@@ -1509,3 +1509,7 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 
 /* timeline grid: another .pgrid (the stamp pots) is a CSS grid; keep the timeline's hour gutter and day columns side by side */
 .pwrap .pgrid{display:flex;gap:0}
+
+/* chores filter: picked chip looks like the other segmented controls */
+.fchips button.on{background:var(--or);color:#fff;border-color:var(--or);box-shadow:0 6px 14px -8px color-mix(in srgb,var(--or) 70%,transparent)}
+.fchips button.on small{color:#fff;opacity:.85}
