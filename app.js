@@ -454,7 +454,7 @@ const PAGES = {
   today() {
     const t0 = T0();
     const reqs = all('req').filter(r => r.to === ME);
-    const due = all('chore').filter(c => left(c.next) <= 0).sort((a, b) => (a.next < b.next ? -1 : 1));
+    const due = all('chore').filter(c => left(c.next) <= 0).sort(choreOrder);
     const mineC = due.filter(c => c.owner === ME), usC = due.filter(c => c.owner === 'us'), hisC = due.filter(c => c.owner === other(ME)), freeC = due.filter(c => c.owner !== ME && c.owner !== 'us' && c.owner !== other(ME));
     const doneToday = all('hist').filter(h => h.type === 'chore' && h.day === t0).length;
     const total = doneToday + due.length, p = total ? doneToday / total : 0;
@@ -479,7 +479,7 @@ const PAGES = {
     const showN = [...live.filter(n => n.to === ME), ...live.filter(n => n.from === ME)];
     h += '<h2><span class="hd">便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-tab="us">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2>' +
       (showN.length ? '<div class="stickies row1">' + showN.map(n => sticky(n)).join('') + '</div>' : '<div class="empty sm tapable" data-act="new-note">' + empty('note', CAT.note) + '現在沒有貼著的便利貼，點一下貼一張</div>');
-    const myDo = [...mineC, ...usC, ...freeC];
+    const myDo = [...mineC, ...usC, ...freeC].sort(choreOrder);
     h += '<h2 class="tapable" data-act="go-chores"><span class="hd">今天要做</span>' + (myDo.length ? '<small>' + myDo.length + '</small>' : '') + '</h2><div class="list">' + (myDo.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
     if (hisC.length) h += '<button class="tally his' + (hisOpen ? ' open' : '') + '" data-act="his-open">' + avHtml(other(ME), 'xs') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 今天還有 ' + hisC.length + ' 件</span>' + svg('chev') + '</button>' + (hisOpen ? '<div class="list hisl">' + hisC.map(choreRow).join('') + '</div>' : '');
     // weekly numbers live on 我們 (本週分工) and 集點; home stays about today
@@ -608,8 +608,14 @@ const VGRP = {
 };
 const byDay = (a, b) => String(b.day || '').localeCompare(String(a.day || ''));
 const byName = (a, b) => String(a.t).localeCompare(String(b.t), 'zh-Hant');
+/* one ordering for chores everywhere: by date, then the same area of the home together, then the same stamp value,
+   then steps of one flow in order (洗 → 晾/曬 → 收), then name. So 洗衣服 and 晾衣服 due the same day sit side by side. */
+const FLOW = [/洗衣/, /晾衣|曬衣/, /收衣|摺衣|折衣/];
+const flowI = t => { const i = FLOW.findIndex(re => re.test(t)); return i < 0 ? 9 : i; };
+const catI = t => { try { return CH_CAT.findIndex(([, re]) => re.test(t)); } catch (_) { return 9; } };
+const choreOrder = (a, b) => (String(a.next || '9') < String(b.next || '9') ? -1 : String(a.next || '9') > String(b.next || '9') ? 1 : 0) || catI(a.t) - catI(b.t) || chV(b) - chV(a) || flowI(a.t) - flowI(b.t) || byName(a, b);
 const VSORT = {
-  chore: { due: (a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : byName(a, b)), name: byName, lv: (a, b) => (+b.lv || 1) - (+a.lv || 1) || byName(a, b), st: (a, b) => chSt(b) - chSt(a) || byName(a, b) },
+  chore: { due: choreOrder, name: byName, lv: (a, b) => (+b.lv || 1) - (+a.lv || 1) || choreOrder(a, b), st: (a, b) => chSt(b) - chSt(a) || choreOrder(a, b) },
   supply: { left: (a, b) => supLeft(a) / a.every - supLeft(b) / b.every, name: byName, every: (a, b) => a.every - b.every || byName(a, b) },
   bill: { due: (a, b) => left(billDate(a)) - left(billDate(b)), amt: (a, b) => (+b.amt || 0) - (+a.amt || 0), name: byName }
 };
@@ -797,7 +803,7 @@ function stampSheet(c, mode, req, thx, pre0) {
   // quick reasons fit the kind of card (the card's definition is not a reason)
   const reasons = thx ? THX : c.owner === 'us' ? ['一起去旅行', '一起完成大掃除', '吵架後和好了', '一起達成目標'] : /感謝/.test(c.t) ? ['謝謝你照顧我', '陪我', '說到做到', '聽我說話'] : ['幫我做家事', '煮飯給我吃', '整理家裡', '幫我跑腿'];
   const pre = req ? req.text : '', P = other(ME);
-  const chs = !req && !thx && ((mode === 'give' && c.owner === P && (helpCard(P) || {}).id === c.id) || (mode === 'ask' && (helpCard(ME) || {}).id === c.id)) ? all('chore').slice().sort((a, b) => (a.next || '9') < (b.next || '9') ? -1 : 1) : [];
+  const chs = !req && !thx && ((mode === 'give' && c.owner === P && (helpCard(P) || {}).id === c.id) || (mode === 'ask' && (helpCard(ME) || {}).id === c.id)) ? all('chore').slice().sort(choreOrder): [];
   const d0 = (req && req.day && req.day < T0()) ? req.day : T0();
   const when = thx ? '' : '<label>什麼時候做的<small class="lhint">之前做的也可以補蓋</small></label><div class="chips wrap dayp sdq">' + [[0, '今天'], [1, '昨天'], [2, '前天'], ['x', '更早…']].map(o => '<button type="button" data-act="sd-q" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><div id="sdcal" hidden>' + calGrid('sd', d0, null, true) + '</div>';
   const pick = chs.length ? '<label>' + (mode === 'ask' ? '我做了哪一件家事' : esc(NAME[P]) + ' 做了哪一件家事') + '<small class="lhint">點一件就好，右邊是這件可以得到的章數</small></label>' + chGroups(chs).map(([g, xs]) => '<div class="chg"><span class="chg-h">' + g + '</span><div class="chips wrap chpick">' + xs.map(x => '<button data-act="sq-ch" data-id="' + x.id + '"' + (x.id === pre0 ? ' class="on"' : '') + '>' + svg(look(x.t, 'house', '')[0]) + esc(x.t) + (chV(x) ? '<small class="cv">+' + frac(chV(x)) + '</small>' : '') + '</button>').join('') + '</div></div>').join('') : '';
@@ -1443,7 +1449,7 @@ async function completeFor(id) {
 const A = {
   'ask-undo'(e) { const r = one(e.dataset.id); if (!r) return; del(r.id); toast('收回了：' + r.text, () => undel(r.id)); haptic(); },
   'due-list'() {
-    const t0 = T0(), due = all('chore').filter(c => left(c.next) <= 0).sort((a, b) => (a.next < b.next ? -1 : 1)), P = other(ME);
+    const t0 = T0(), due = all('chore').filter(c => left(c.next) <= 0).sort(choreOrder), P = other(ME);
     const done = all('hist').filter(x => x.type === 'chore' && x.day === t0).sort(byNewest);
     const grp = [['你的', due.filter(c => c.owner === ME)], ['一起', due.filter(c => c.owner === 'us')], ['誰有空', due.filter(c => c.owner !== ME && c.owner !== 'us' && c.owner !== P)], [NAME[P] + ' 的', due.filter(c => c.owner === P)]].filter(g => g[1].length);
     const body = grp.map(g => '<div class="glabel">' + esc(g[0]) + ' · ' + g[1].length + '</div><div class="list">' + g[1].map(choreRow).join('') + '</div>').join('') +
@@ -2016,7 +2022,7 @@ const pWho = p => p.who === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avH
 const dayLabel = iso => { const d = parse(iso); return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 週' + WD[d.getDay()]; };
 const planFree = day => { const now = new Date(), base = day === T0() ? Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30 : 9 * 60; let s = clamp(base, H0 * 60, H1 * 60 - 30); plans(day).forEach(p => { if (p.s < s + 30 && p.s + p.d > s) s = p.s + p.d; }); return clamp(Math.ceil(s / SNAP) * SNAP, H0 * 60, H1 * 60 - 30); };
 // a chore counts as already scheduled only if it sits on today or later; yesterday's unticked plan no longer hides it
-const planChores = day => { const used = new Set(all('plan').filter(p => p.ref && !p.ok && p.day >= T0()).map(p => p.ref)); return all('chore').filter(c => c.next <= day && !used.has(c.id)).sort((a, b) => (a.next < b.next ? -1 : 1)); };
+const planChores = day => { const used = new Set(all('plan').filter(p => p.ref && !p.ok && p.day >= T0()).map(p => p.ref)); return all('chore').filter(c => c.next <= day && !used.has(c.id)).sort(choreOrder); };
 const planRow = p => { const t = PT[p.type] || PT.other; return '<div class="row prow' + (p.ok ? ' ok' : '') + '" data-act="plan-edit" data-id="' + p.id + '" data-day="' + p.day + '" data-lp="plan:' + p.id + '@' + p.day + '">' + chip(t[0], t[1]) + '<div class="t"><b>' + esc(p.t) + '</b><span class="meta2">' + pWho(p) + '<em>' + hm(p.s) + ' – ' + hm(p.s + p.d) + '</em>' + (p.rp ? '<i class="memo">' + svg('swap') + RP[p.rp] + '</i>' : '') + (clash(p, p.day) ? '<i class="memo clash">撞期</i>' : '') + (p.loc ? '<i class="memo">' + svg('pin') + esc(p.loc) + '</i>' : '') + (p.buy ? '<i class="memo">' + svg('box') + esc(p.buy) + '</i>' : '') + (p.memo ? '<i class="memo">' + svg('note') + esc(p.memo) + '</i>' : '') + '</span></div><div class="end"><button class="chk' + (p.ok ? ' done' : '') + '" data-act="plan-ok" data-id="' + p.id + '" data-day="' + p.day + '" aria-label="完成">' + (p.ok ? svg('check') : '') + '</button></div></div>'; };
 
 function planCal() {
