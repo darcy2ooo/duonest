@@ -1506,3 +1506,6 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 .tkmore[open] summary svg{transform:rotate(90deg)}
 .tkgl{padding:10px 16px 4px;font-size:var(--t-cap);color:var(--mut);font-weight:600;border-top:1px solid var(--line)}
 .tkline.add .tkn{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--mut)}
+
+/* timeline grid: another .pgrid (the stamp pots) is a CSS grid; keep the timeline's hour gutter and day columns side by side */
+.pwrap .pgrid{display:flex;gap:0}
