@@ -1781,3 +1781,16 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* one-line ticket descriptions everywhere */
 .tk-how{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk.big .tk-how{white-space:normal}
+
+/* sticky notes (v103): clean flat pastel paper in the same palette as the
+   rest of the app — no gradient, no coloured glow, no desaturation */
+.sticky::before{background:color-mix(in srgb,var(--c) 22%,#fff)!important;box-shadow:0 8px 20px -14px rgba(40,40,30,.25)!important;border-radius:22px 22px 0 22px}
+.sticky::after{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 42%,#fff) 50%,transparent 50.5%)!important;filter:none!important}
+.sticky .glow{display:none!important}
+.sticky.off,.stickies .sticky.off{filter:none!important;opacity:.55}
+.sticky.wh::before{background:#fff!important;box-shadow:0 0 0 1px var(--line),0 8px 20px -14px rgba(40,40,30,.25)!important}
+.sticky.wh::after{background:linear-gradient(135deg,#ecebe6 50%,transparent 50.5%)!important}
+.sticky.bk::before{background:#34343a!important}
+.sticky.bk::after{background:linear-gradient(135deg,#55555c 50%,transparent 50.5%)!important}
+.sticky,.sticky .top,.sticky p{color:#2e2e2c}
+.sticky.bk,.sticky.bk .top,.sticky.bk p{color:#f1f1ef}
