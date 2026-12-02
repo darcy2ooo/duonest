@@ -29,7 +29,9 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xx
 const nowIso = () => new Date().toISOString();
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
-function toast(t, undo) { const e = $('toast'); e.innerHTML = '<span>' + esc(t) + '</span>' + (undo ? '<button type="button">復原</button>' : ''); e.classList.toggle('und', !!undo); e.classList.add('on'); toast.undo = undo || null; clearTimeout(toast.h); toast.h = setTimeout(() => { e.classList.remove('on'); toast.undo = null; }, undo ? 5200 : 2400); }
+// tap the message itself to dismiss it early
+document.addEventListener('click', e => { const sp = e.target.closest && e.target.closest('#toast span'); if (sp) { $('toast').classList.remove('on'); toast.undo = null; } });
+function toast(t, undo) { const e = $('toast'); e.innerHTML = '<span>' + esc(t) + '</span>' + (undo ? '<button type="button">復原</button>' : ''); e.classList.toggle('und', !!undo); e.classList.add('on'); toast.undo = undo || null; clearTimeout(toast.h); toast.h = setTimeout(() => { e.classList.remove('on'); toast.undo = null; }, undo ? 3200 : 2000); }
 $('toast').addEventListener('click', () => { const u = toast.undo; if (!u) return; toast.undo = null; u(); haptic(); sfx('pop'); toast('已復原'); });
 /* "not yet": the thing you tapped wobbles in place, a dull double knock plays, and a small bubble says why */
 function nope(el, msg) {
