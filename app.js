@@ -380,7 +380,7 @@ const PAGES = {
     const reqs = all('req'), rank = c => (c.owner === ME ? 0 : c.owner === 'us' ? 1 : 2);
     const allCards = all('card'), cnt = o => allCards.filter(c => c.owner === o).reduce((a, c) => a + (c.stamps || []).length, 0);
     const duo = '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>';
-    const F2 = [['all', '全部', allCards.reduce((x, c) => x + (c.stamps || []).length, 0)], [ME, '我', cnt(ME)], [other(ME), NAME[other(ME)], cnt(other(ME))], ['us', '一起', cnt('us')]];
+    const nCards = o => allCards.filter(c => c.owner === o).length, F2 = [['all', '全部', allCards.length], [ME, '我', nCards(ME)], [other(ME), NAME[other(ME)], nCards(other(ME))], ['us', '一起', nCards('us')]];
     const myAsk = reqs.filter(r => r.from === ME && r.type === 'stamp').sort(byDay);
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
