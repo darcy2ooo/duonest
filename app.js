@@ -31,7 +31,22 @@ const isStandalone = () => window.matchMedia('(display-mode: standalone)').match
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 function toast(t, undo) { const e = $('toast'); e.innerHTML = '<span>' + esc(t) + '</span>' + (undo ? '<button type="button">復原</button>' : ''); e.classList.toggle('und', !!undo); e.classList.add('on'); toast.undo = undo || null; clearTimeout(toast.h); toast.h = setTimeout(() => { e.classList.remove('on'); toast.undo = null; }, undo ? 5200 : 2400); }
 $('toast').addEventListener('click', () => { const u = toast.undo; if (!u) return; toast.undo = null; u(); haptic(); sfx('pop'); toast('已復原'); });
-function bad(id, msg) { const e = $(id); if (e) { e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); e.focus(); e.addEventListener('input', () => e.classList.remove('bad'), { once: true }); } sfx('del'); toast(msg); }
+/* "not yet": the thing you tapped wobbles in place, a dull double knock plays, and a small bubble says why */
+function nope(el, msg) {
+  if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); setTimeout(() => el.classList.remove('nope'), 500); }
+  sfx('nope'); haptic(); if (msg) tip(el, msg);
+}
+function tip(el, msg) {
+  document.querySelectorAll('.tipb').forEach(x => x.remove());
+  const b = document.createElement('div'); b.className = 'tipb'; b.textContent = msg; document.body.appendChild(b);
+  const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, width: 0, top: innerHeight / 2, bottom: innerHeight / 2 };
+  const w = b.offsetWidth, x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)), above = r.top > 90;
+  b.style.left = x + 'px'; b.style.top = (above ? r.top - b.offsetHeight - 10 : r.bottom + 10) + 'px'; b.style.setProperty('--ax', (r.left + r.width / 2 - x) + 'px'); b.classList.add(above ? 'up' : 'dn');
+  setTimeout(() => { b.classList.add('bye'); setTimeout(() => b.remove(), 260); }, 1900);
+}
+// tapping something disabled answers instead of doing nothing
+document.addEventListener('pointerup', e => { const d = e.target.closest && e.target.closest('button[disabled]'); if (d) nope(d, d.dataset.why || (d.closest('.calgrid') ? (d.closest('.calbox[data-past]') ? '不能選未來的日子' : '過去的日子不能選') : '')); }, true);
+function bad(id, msg) { const e = $(id); if (e) { const q = e.closest('.fq'); if (q) { q.classList.remove('nope'); void q.offsetWidth; q.classList.add('nope'); } e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); e.focus(); e.addEventListener('input', () => e.classList.remove('bad'), { once: true }); } sfx('del'); toast(msg); }
 /* sound: short synthesized effects for taps, toggles, completing and stamping */
 let AC = null;
 const soundOn = () => LS.get('sound', true) !== false;
@@ -46,23 +61,45 @@ function noise(a, t0, dur, vol, freq) {
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = vol;
   src.connect(f).connect(g).connect(a.destination); src.start(t0);
 }
+// Band-passed noise with a moving centre: paper, breath, fabric
+function swish(a, t0, dur, vol, f1, f2, q) {
+  const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'bandpass'; f.Q.value = q || 1.2;
+  f.frequency.setValueAtTime(f1, t0); f.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(a.destination); src.start(t0); src.stop(t0 + dur + 0.02);
+}
+// Kalimba / thumb piano: a sine with its odd 2.76 overtone, fast attack, ringing decay
+function pluck(a, f, t0, vol, dur) { dur = dur || 0.45; tone(a, f, t0, dur, 'sine', vol); tone(a, f * 2.76, t0, dur * 0.35, 'sine', vol * 0.35); tone(a, f * 5.4, t0, 0.04, 'sine', vol * 0.18); }
+// Glass / music-box bell from two-operator FM
+function bell(a, f, t0, vol, dur) {
+  dur = dur || 0.6; const c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = a.createGain();
+  c.frequency.value = f; m.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 1.6, t0); mg.gain.exponentialRampToValueAtTime(1, t0 + dur);
+  m.connect(mg).connect(c.frequency); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  c.connect(g).connect(a.destination); c.start(t0); m.start(t0); c.stop(t0 + dur + 0.02); m.stop(t0 + dur + 0.02);
+}
+// Wood block: a woody triangle knock plus a tiny click of air
+function wood(a, f, t0, vol) { tone(a, f, t0, 0.07, 'triangle', vol, f * 0.82); swish(a, t0, 0.018, vol * 0.5, 3200, 2600, 3); }
 function sfx(k) {
   if (!soundOn()) return; const a = ac(); if (!a) return; const t = a.currentTime + 0.005;
   const V = 0.6; // overall quieter
-  if (k === 'tap') tone(a, 1320, t, 0.03, 'sine', 0.018 * V, 1760);
-  else if (k === 'tab') tone(a, 990, t, 0.05, 'sine', 0.03 * V, 1320);
-  else if (k === 'open') { tone(a, 660, t, 0.09, 'sine', 0.035 * V, 990); }
-  else if (k === 'toggle') { tone(a, 1568, t, 0.03, 'sine', 0.03 * V); tone(a, 2093, t + 0.035, 0.03, 'sine', 0.025 * V); }
-  else if (k === 'pop') tone(a, 520, t, 0.11, 'sine', 0.06 * V, 1400);
-  else if (k === 'done') { tone(a, 1047, t, 0.09, 'sine', 0.05 * V); tone(a, 1568, t + 0.07, 0.16, 'sine', 0.045 * V); }
+  if (k === 'tap') wood(a, 880, t, 0.05 * V);                                   // any ordinary button: a soft wooden tok
+  else if (k === 'pick') pluck(a, 1175, t, 0.04 * V, 0.3);                       // choosing a chip / option: one kalimba note
+  else if (k === 'tab') bell(a, 1568, t, 0.022 * V, 0.35);                       // bottom tabs and page switches: a glass tink
+  else if (k === 'open') { swish(a, t, 0.16, 0.05 * V, 700, 2600, 0.9); wood(a, 523, t + 0.05, 0.03 * V); } // a sheet slides up like paper
+  else if (k === 'close') swish(a, t, 0.13, 0.04 * V, 2400, 600, 0.9);           // and slides back down
+  else if (k === 'toggle') { wood(a, 1400, t, 0.04 * V); wood(a, 1050, t + 0.045, 0.03 * V); } // a little click-clack switch
+  else if (k === 'pop') { tone(a, 380, t, 0.09, 'sine', 0.06 * V, 1250); tone(a, 1900, t + 0.06, 0.05, 'sine', 0.02 * V); } // a bubble pop for hearts
+  else if (k === 'done') { pluck(a, 784, t, 0.05 * V); pluck(a, 1175, t + 0.09, 0.045 * V, 0.6); } // two kalimba notes going up
+  else if (k === 'nope') { tone(a, 233, t, 0.08, 'triangle', 0.07 * V, 196); tone(a, 196, t + 0.09, 0.1, 'triangle', 0.06 * V, 165); } // a dull 'uh-uh' double knock
   else if (k === 'charge') tone(a, 330, t, 0.7, 'sine', 0.025 * V, 990);
   else if (k === 'stamp') { /* a soft thud on paper, the knock of the wooden handle, then a small sparkle */
     tone(a, 170, t, 0.18, 'sine', 0.26 * V, 58); tone(a, 430, t, 0.05, 'triangle', 0.07 * V, 190); noise(a, t, 0.07, 0.14 * V, 520);
-    noise(a, t + 0.3, 0.035, 0.035 * V, 2400); [1568, 2093].forEach((f, i) => tone(a, f, t + 0.36 + i * 0.07, 0.14, 'sine', 0.03 * V)); }
-  else if (k === 'whoosh') noise(a, t, 0.22, 0.03 * V, 1400);
-  else if (k === 'reward') { [1047, 1319, 1568, 2093].forEach((f, i) => tone(a, f, t + i * 0.08, 0.18, 'sine', 0.04 * V)); }
-  else if (k === 'send') tone(a, 700, t, 0.14, 'sine', 0.04 * V, 1600);
-  else if (k === 'del') tone(a, 600, t, 0.12, 'sine', 0.035 * V, 300);
+    noise(a, t + 0.3, 0.035, 0.035 * V, 2400); [1568, 2093].forEach((f, i) => bell(a, f, t + 0.36 + i * 0.07, 0.02 * V, 0.4)); }
+  else if (k === 'whoosh') swish(a, t, 0.24, 0.04 * V, 500, 1800, 0.8);
+  else if (k === 'reward') { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(a, f, t + i * 0.09, 0.025 * V, 0.7)); } // a music-box run
+  else if (k === 'send') { swish(a, t, 0.2, 0.05 * V, 600, 3000, 1.4); bell(a, 2093, t + 0.16, 0.018 * V, 0.4); } // a breath that flies off, then a chime
+  else if (k === 'del') { [0, 0.045, 0.1].forEach((d, i) => swish(a, t + d, 0.05, (0.05 - i * 0.012) * V, 1800 - i * 400, 900, 2)); } // paper crumple
 }
 // iOS only lets audio start inside a user gesture: unlock on every gesture until it runs
 function unlockAudio() { if (!soundOn()) return; const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
@@ -256,7 +293,7 @@ function freqTxt(f) {
   if (f.type === 'interval') return '每 ' + f.n + ' 天';
   if (f.type === 'weekly') return (f.days || []).length === 7 ? '每天' : '每週' + [...(f.days || [])].sort((a, b) => a - b).map(d => WD[d]).join('、');
   if (f.type === 'monthly') return '每月 ' + f.day + ' 號';
-  return '一次 · ' + md(f.date);
+  return '單次 · ' + md(f.date);
 }
 const dueTxt = n => (n < 0 ? '過了 ' + (-n) + ' 天' : n === 0 ? '今天' : n === 1 ? '明天' : n + ' 天後');
 const ym = d => d.slice(0, 7);
@@ -407,7 +444,7 @@ const PAGES = {
       h += listView('bill', billRow, '<div class="empty">' + empty('card', CAT.bill) + '還沒有固定支出</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="bill">' + svg('plus') + '新增固定支出</button></div>';
     }
     // gesture hint sits above the list (until the first swipe), not after it
-    const gest = LS.get('swiped', 0) || !all(homeSeg).length ? '' : '<p class="hint gest top"><span>' + svg('chev') + '右滑完成</span><span>' + svg('chev').replace('<svg', '<svg style="transform:scaleX(-1)"') + '左滑更多</span><span>' + svg('clock') + '長按選單</span></p>';
+    const gest = ''; // how-to-swipe now lives in a bubble on the first row (coach), not above the list
     const at = h.search(/<div id="chList">|<section class="grp|<div class="list">/);
     return at < 0 ? h + gest : h.slice(0, at) + gest + h.slice(at);
   },
@@ -430,12 +467,13 @@ const PAGES = {
     h += cards.map(c => {
       const st = c.stamps || [], n = st.length, tiers = c.tiers || [], max = tiers.length ? tiers[tiers.length - 1].n : 10, shown = Math.min(Math.max(10, Math.ceil((n + 1) / 5) * 5), Math.max(max, n));
       const tierAt = new Set(tiers.map(t => t.n));
-      let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + (potMax(c) ? ' part' : '') + '"' + (potMax(c) ? ' style="--fp:' + (potMax(c) / 12).toFixed(3) + '"' : '') + ' data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : (on ? '<button class="slot on' + (gift ? ' gift' : '') + (s && s.src ? ' mix' : '') + '" data-act="stamp-info" data-lp="stamp:' + c.id + '#' + (i - 1) + '" data-id="' + c.id + '" data-i="' + (i - 1) + '" aria-label="第 ' + i + ' 枚章">' + (gift ? svg('gift') : svg('star')) + '</button>' : '<div class="slot' + (gift ? ' gift' : '') + '">' + (gift ? svg('gift') : i) + '</div>')); }
+      let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + (potMax(c) ? ' part' : '') + '"' + (potMax(c) ? ' style="--fp:' + (potMax(c) / 12).toFixed(3) + '"' : '') + ' data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : (on ? '<button class="slot on' + (gift ? ' gift' : '') + (s && s.src ? ' mix' : '') + '" data-act="stamp-info" data-lp="stamp:' + c.id + '#' + (i - 1) + '" data-id="' + c.id + '" data-i="' + (i - 1) + '" aria-label="第 ' + i + ' 枚章">' + (gift ? svg('gift') : svg('star')) + '</button>' : '<button class="slot' + (gift ? ' gift' : '') + '" data-act="nope" data-id="' + c.id + '" data-k="' + esc(gift ? '第 ' + i + ' 枚可以換「' + (tiers.find(t => t.n === i) || {}).r + '」，還差 ' + (i - n) + ' 枚' : '還沒集到第 ' + i + ' 枚，先蓋閃爍的那一格') + '">' + (gift ? svg('gift') : i) + '</button>')); }
       const pend = reqs.some(r => r.type === 'redeem' && r.card === c.id);
       return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + '' + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + (c.rule || +c.fund ? '<div class="cdef">' + (c.rule ? '<p>' + esc(c.rule) + '</p>' : '') + (+c.fund || c.daily ? '<div class="cdef-tags">' + (+c.fund ? '<span>' + svg('card') + '每枚各存 $' + Number(c.fund).toLocaleString() + '</span>' : '') + (c.daily ? '<span>' + svg('clock') + '一天最多 ' + c.daily + ' 枚</span>' : '') + '</div>' : '') + '</div>' : '') + (potList(c).length ? '<p class="rule part" data-act="pot-info" data-id="' + c.id + '">' + svg('star') + esc(potTxt(c)) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend, gap = t.n - n, nx = tiers.find(x => x.n > n) === t, prev = tiers.filter(x => x.n < t.n).reduce((a, x) => Math.max(a, x.n), 0), pct = nx ? Math.max(4, Math.round((n - prev) / (t.n - prev) * 100)) : 0;
         const meta = [t.how || '', 'NT$ ' + (t.val ? Number(t.val).toLocaleString() : '心意無價')].filter(Boolean).map(esc).join(' · ');
         const end = can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : pend && n >= t.n ? '<span class="tw-st">等核准</span>' : '<span class="tw-n"><b>' + t.n + '</b>枚</span>';
-        return '<div class="tw' + (can ? ' ready' : '') + (nx ? ' tw-next' : '') + '"><span class="tw-ic">' + svg(tkIc(t)) + '</span><span class="tw-t"><b>' + esc(t.r) + '</b><small>' + (nx ? '還差 ' + gap + ' 枚 · ' : '') + meta + '</small>' + (nx ? '<i class="tw-bar"><em style="width:' + pct + '%"></em></i>' : '') + '</span>' + end + '</div>'; }).join('') + '</div></div>';
+        const why = can ? '' : pend && n >= t.n ? '已經送出申請，等 ' + NAME[other(ME)] + ' 核准' : n >= t.n ? '這是 ' + NAME[c.owner] + ' 的卡，集滿由 ' + NAME[c.owner] + ' 兌換' : '還差 ' + gap + ' 枚才能換「' + t.r + '」';
+        return '<div class="tw' + (can ? ' ready' : ' locked') + (nx ? ' tw-next' : '') + '"' + (why ? ' data-act="nope" data-id="' + c.id + '" data-k="' + esc(why) + '"' : '') + '><span class="tw-ic">' + svg(tkIc(t)) + '</span><span class="tw-t"><b>' + esc(t.r) + '</b><small>' + (nx ? '還差 ' + gap + ' 枚 · ' : '') + meta + '</small>' + (nx ? '<i class="tw-bar"><em style="width:' + pct + '%"></em></i>' : '') + '</span>' + end + '</div>'; }).join('') + '</div></div>';
     }).join('');
     return h;
   },
@@ -508,7 +546,7 @@ document.addEventListener('input', e => { if (e.target && e.target.id === 'chq')
 document.addEventListener('keydown', e => { if (e.target && e.target.id === 'chq' && e.key === 'Enter') e.target.blur(); });
 const whoG = o => o === ME ? [0, '我的'] : o === other(ME) ? [1, NAME[other(ME)] + ' 的'] : o === 'us' ? [2, '一起'] : [3, '誰有空'];
 const VGRP = {
-  chore: { owner: c => whoG(c.owner), lv: c => { const l = +c.lv || 1; return [3 - l, LV[l - 1][1]]; }, freq: c => c.f.type === 'daily' ? [0, '每天'] : c.f.type === 'once' ? [4, '一次性'] : c.f.type === 'weekly' || (c.f.type === 'interval' && c.f.n <= 7) ? [1, '每週內'] : c.f.type === 'interval' && c.f.n <= 31 ? [2, '每月內'] : [3, '久久一次'], due: c => { const d = left(c.next); return d < 0 ? [0, '過期了'] : d === 0 ? [1, '今天'] : d <= 7 ? [2, '這週內'] : [3, '之後']; } },
+  chore: { owner: c => whoG(c.owner), lv: c => { const l = +c.lv || 1; return [3 - l, LV[l - 1][1]]; }, freq: c => c.f.type === 'daily' ? [0, '每天'] : c.f.type === 'once' ? [4, '單次'] : c.f.type === 'weekly' || (c.f.type === 'interval' && c.f.n <= 7) ? [1, '每週內'] : c.f.type === 'interval' && c.f.n <= 31 ? [2, '每月內'] : [3, '久久一次'], due: c => { const d = left(c.next); return d < 0 ? [0, '過期了'] : d === 0 ? [1, '今天'] : d <= 7 ? [2, '這週內'] : [3, '之後']; } },
   supply: { cat: x => { const i = SGRP.findIndex(g => g[0] === x.g); return [i < 0 ? 99 : i, x.g || '其他']; }, left: x => { const l = supLeft(x); return l <= 0 ? [0, '該換了'] : l <= 7 ? [1, '7 天內'] : l <= 30 ? [2, '一個月內'] : [3, '還很久']; } },
   bill: { payer: b => whoG(b.payer), state: b => b.paidMonth === ym(T0()) ? [1, '已繳'] : [0, '還沒繳'] }
 };
@@ -590,7 +628,17 @@ function render() {
   if (tab === 'us') fillPhotos();
   if ($('sheet').classList.contains('on') && $('shb') && $('shb').querySelector('.duesh')) { const st = $('shb').scrollTop; A['due-list'](); $('shb').scrollTop = st; }
   checkEnjoy(); motion();
-  if (!LS.get('swiped', 0) && !LS.get('nudged', 0)) { const r = main.querySelector('.swipe .row'); if (r) { LS.set('nudged', 1); setTimeout(() => r.classList.add('nudge'), 600); } }
+  coach();
+}
+/* Until someone has swiped once, the first swipeable row carries a small speech bubble saying how to use it,
+   and on the first view of each session the row slides right then left to show what is underneath. */
+let coachPlayed = false;
+function coach() {
+  if (LS.get('swiped', 0)) return;
+  const w = main.querySelector('.swipe'), r = w && w.querySelector('.row'); if (!r || w.nextElementSibling && w.nextElementSibling.classList.contains('coach')) return;
+  const k = r.dataset.kind, done = k === 'supply' ? '補好了' : k === 'bill' ? '繳好了' : k === 'claim' ? '我來做' : '完成';
+  w.insertAdjacentHTML('afterend', '<div class="coach" role="note"><span class="co-g"><i class="co-r">' + svg('chev') + '</i>往右滑<b>' + done + '</b></span><span class="co-g"><i class="co-l">' + svg('chev') + '</i>往左滑<b>更多</b></span><span class="co-g"><i>' + svg('clock') + '</i>長按<b>選單</b></span><button class="co-x" data-act="coach-x" aria-label="知道了">知道了</button></div>');
+  if (!coachPlayed) { coachPlayed = true; setTimeout(() => { if (r.isConnected) { r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge'); } }, 700); }
 }
 /* small motion touches after each paint: the selected pill of a segmented control glides to its new place, the progress ring sweeps from its old value, a changed count ticks over */
 const SEGP = new Map(), CALM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -676,7 +724,7 @@ addEventListener('popstate', () => { if (popSkip > 0) { popSkip--; return; } clo
 /* stamping: tap the blinking slot, pick a reason, press and hold the stamp until the ring fills */
 function stampSheet(c, mode, req, thx, pre0) {
   const st = c.stamps || [], today = st.filter(s => s.day === T0()).length;
-  if (mode === 'give' && c.daily && today >= c.daily) { toast('這張卡今天已經蓋了 ' + today + ' 枚，明天再來'); return; }
+  if (mode === 'give' && c.daily && today >= c.daily) { nope(document.querySelector('.sc[data-card="' + c.id + '"] .slot.next'), '今天已經蓋了 ' + today + ' 枚，明天再來'); return; }
   const target = c.owner === 'us' ? '我們' : c.owner === ME ? '自己' : NAME[c.owner];
   // quick reasons fit the kind of card (the card's definition is not a reason)
   const reasons = thx ? THX : c.owner === 'us' ? ['一起去旅行', '一起完成大掃除', '吵架後和好了', '一起達成目標'] : /感謝/.test(c.t) ? ['謝謝你照顧我', '陪我', '說到做到', '聽我說話'] : ['幫我做家事', '煮飯給我吃', '整理家裡', '幫我跑腿'];
@@ -912,7 +960,7 @@ document.addEventListener('input', e => { if (e.target.matches && e.target.match
 document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.stp input')) setTimeout(() => { try { e.target.select(); } catch (_) {} }, 0); });
 document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('.stp input')) { const i = e.target, mn = +i.min || 0, mx = i.max ? +i.max : 999; i.value = Math.min(mx, Math.max(mn, Math.round(+i.value || mn))); syncDayp(i); } });
 function freqUI() {
-  const types = [['daily', '每天'], ['weekly', '每週'], ['interval', '每隔'], ['monthly', '每月'], ['once', '一次']];
+  const types = [['daily', '每天'], ['weekly', '每週'], ['interval', '每隔'], ['monthly', '每月'], ['once', '單次']];
   let h = '<div class="seg" id="ftype">' + types.map(([k, v]) => '<button class="' + (F.type === k ? 'on' : '') + '" data-act="ftype" data-k="' + k + '">' + v + '</button>').join('') + '</div>';
   if (F.type === 'weekly') h += '<div class="wd">' + [0, 1, 2, 3, 4, 5, 6].map(d => '<button class="' + ((F.days || []).includes(d) ? 'on' : '') + '" data-act="wday" data-k="' + d + '">' + WD[d] + '</button>').join('') + '</div>';
   if (F.type === 'interval') h += '<div class="fnrow">' + days('fn', F.n || 3, 1, '天一次') + '</div>';
@@ -937,9 +985,15 @@ const whoVal = key => { const b = document.querySelector('[data-who="' + key + '
 const ownerSel = (v, none, lab) => '<label>' + lab + '</label>' + whoSeg('iw', v, none);
 const ownerSelOld = (v, none, lab) => '<label for="iw">' + lab + '</label><select id="iw"><option value="' + ME + '"' + (v === ME ? ' selected' : '') + '>我</option><option value="' + other(ME) + '"' + (v === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '</option>' + (none ? '<option value=""' + (v == null ? ' selected' : '') + '>先不指定，誰有空誰認領</option>' : '') + '</select>';
 const sw = (id, label, small, on) => '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>' + label + '<small>' + small + '</small></span><input type="checkbox" class="sw" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
+// 一起 chores split their stamps: say so right under the picker, with what each person gets
+function usHint() {
+  const h = $('ushint'); if (!h) return; const on = whoVal('iw') === 'us'; h.hidden = !on; if (!on) return;
+  const v = $('iv') ? +$('iv').dataset.v || 0 : 0;
+  h.innerHTML = svg('heart') + (v ? '一起做：完成後 ' + frac(v) + ' 枚章兩人平分，各得 ' + frac(Math.ceil(v / 2)) + ' 枚' : '一起做：完成後的章數兩人平分');
+}
 function choreForm(c) {
   F = c ? JSON.parse(JSON.stringify(c.f)) : { type: 'daily' };
-  return '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：倒資源回收"><label>多久一次</label><div id="freq">' + freqUI() + '</div>' + ownerSel(c ? c.owner : null, true, '誰負責') + '[[F:rw:難度與集章]]<label>難度</label><div class="seg" id="ilv" data-v="' + ((c && c.lv) || 1) + '">' + LV.map(l => '<button type="button" class="' + (((c && c.lv) || 1) === l[0] ? 'on' : '') + '" data-act="lv" data-k="' + l[0] + '">' + l[1] + '</button>').join('') + '</div><label>做一次得幾枚章</label>' + vPick(c ? chV(c) : 4) + '<p class="hint dnote">勾完成就會請對方蓋這麼多。零頭的 1/3 和 1/2 各自累積，湊滿 1 枚自動變成一枚章。</p>[[/F]][[F:nx:下次什麼時候做]]<div class="chips wrap dayp nxq">' + [['0', '今天'], ['1', '明天'], ['7', '一週後'], ['f', '剛做過']].map(o => '<button type="button" data-act="nx-q" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><div style="margin-top:12px">' + calGrid('inx', c && c.next > T0() ? c.next : T0()) + '</div><p class="hint dnote">最近才做過的，選下一次要做的日子就好。</p>[[/F]][[F:more:輪流、大掃除、備註]]<div class="group">' + sw('irot', '兩個人輪流', '做完一次就換對方', c && c.rot) + sw('ibig', '大掃除', '週末一起看、一起認領', c && c.big) + '</div>[[MEMO]][[/F]]';
+  return '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：倒資源回收"><label>多久一次</label><div id="freq">' + freqUI() + '</div>' + ownerSel(c ? c.owner : null, true, '誰負責') + '<p class="hint ushint" id="ushint"' + (c && c.owner === 'us' ? '' : ' hidden') + '></p>[[F:rw:難度與集章]]<label>難度</label><div class="seg" id="ilv" data-v="' + ((c && c.lv) || 1) + '">' + LV.map(l => '<button type="button" class="' + (((c && c.lv) || 1) === l[0] ? 'on' : '') + '" data-act="lv" data-k="' + l[0] + '">' + l[1] + '</button>').join('') + '</div><label>做一次得幾枚章</label>' + vPick(c ? chV(c) : 4) + '<p class="hint dnote">勾完成就會請對方蓋這麼多。零頭的 1/3 和 1/2 各自累積，湊滿 1 枚自動變成一枚章。</p>[[/F]][[F:nx:下次什麼時候做]]<div class="chips wrap dayp nxq">' + [['0', '今天'], ['1', '明天'], ['7', '一週後'], ['f', '剛做過']].map(o => '<button type="button" data-act="nx-q" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><div style="margin-top:12px">' + calGrid('inx', c && c.next > T0() ? c.next : T0()) + '</div><p class="hint dnote">最近才做過的，選下一次要做的日子就好。</p>[[/F]][[F:more:輪流、大掃除、備註]]<div class="group">' + sw('irot', '兩個人輪流', '做完一次就換對方', c && c.rot) + sw('ibig', '大掃除', '週末一起看、一起認領', c && c.big) + '</div>[[MEMO]][[/F]]';
 }
 const supplyForm = s => '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (s ? esc(s.t) : '') + '" placeholder="例如：貓砂"><label for="ig">分類</label><select id="ig">' + SGRP.map(g => '<option' + ((s ? s.g === g[0] : g[0] === '日用品') ? ' selected' : '') + '>' + g[0] + '</option>').join('') + '</select><label for="ie">大約多久換一次</label>' + days('ie', s ? s.every : 14, 1, '天') + '<label for="il">現在還剩</label>' + days('il', s ? Math.max(0, supLeft(s)) : 14, 0, '天左右', [[0, '用完了'], [3, '快沒了'], [7, '一週'], [15, '半個月'], [30, '一個月'], [60, '兩個月']]) + '[[F:more:自動調整、備註]]<div class="group">' + sw('iauto', '自動調整天數', '依你們實際補貨的間隔慢慢學', !s || s.auto !== false) + '</div>[[MEMO]][[/F]]';
 const billForm = b => '<label for="in">名稱</label><input type="text" id="in" maxlength="20" value="' + (b ? esc(b.t) : '') + '" placeholder="例如：管理費"><label for="ia">金額</label><div class="inline"><span>$</span><input type="number" id="ia" min="0" inputmode="numeric" value="' + (b ? b.amt : 1000) + '" style="width:140px"></div>[[F:day:每月幾號繳]]' + dayGrid('id2', b ? b.day : 10) + '[[/F]]' + ownerSel(b ? b.payer : ME, false, '誰付') + '[[F:more:備註]][[MEMO]][[/F]]';
@@ -960,7 +1014,7 @@ const FS = {
   pmore: () => [PT[$('pty').dataset.v][2], $('ploc').value.trim() && '有地點', $('pbuy').value.trim() && '有清單', $('pm').value.trim() && '有備註'].filter(Boolean).join('、')
 };
 function syncFolds() { document.querySelectorAll('#sheet .fold').forEach(f => { const g = FS[f.dataset.fold]; if (g) { try { f.querySelector('.fold-h b').textContent = g(); } catch (e) {} } }); }
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#sheet')) setTimeout(syncFolds, 0); });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#sheet')) setTimeout(() => { syncFolds(); usHint(); }, 0); });
 document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#sheet')) setTimeout(syncFolds, 0); });
 function openItem(kind, id) {
   const it = id ? one(id) : null;
@@ -972,7 +1026,7 @@ function openItem(kind, id) {
     (hist.length ? '<div class="glabel">最近紀錄</div><div class="group">' + hist.map(histRow).join('') + '</div>' : '') +
     (it ? '<button class="link delink" data-act="del" data-id="' + it.id + '">' + svg('trash') + '刪除這一項</button>' : '') +
     '<div class="btns stick"><button class="btn" style="flex:1" data-act="save" data-k="' + kind + '" data-id="' + (it ? it.id : '') + '">' + (it ? '儲存' : '新增') + '</button></div>');
-  syncFolds();
+  syncFolds(); usHint();
 }
 function openCard(id) {
   const c = one(id); if (!c) return;
@@ -1414,7 +1468,7 @@ const A = {
   'acct-pw'() { sheet('<h3>更改密碼</h3><label for="b2">新密碼</label><input type="password" id="b2" autocomplete="new-password" placeholder="至少 6 個字"><div class="btns"><button class="btn" style="flex:1" data-act="acct-pw-save">儲存</button></div>'); },
   async 'acct-pw-save'() { const pw = $('b2').value; if (pw.length < 6) { toast('密碼至少 6 個字'); return; } const { error } = await sb.auth.updateUser({ password: pw }); if (error) { toast('沒有成功：' + error.message); return; } LS.set('pendingPw', 0); close(); toast('密碼已更新'); },
   async 'acct-out'(e) { if (e.dataset.sure !== '1') { e.dataset.sure = '1'; e.querySelector('span').textContent = '再按一次登出'; return; } await sb.auth.signOut(); LS.set('home', null); LS.set('ents', []); location.reload(); },
-  who(e) { const g = e.closest('[data-who]'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); const k = g.dataset.who; if (k.startsWith('ob')) OB.c[+k.slice(2)].own = e.dataset.k || null; haptic(); },
+  who(e) { const g = e.closest('[data-who]'); g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); const k = g.dataset.who; if (k.startsWith('ob')) OB.c[+k.slice(2)].own = e.dataset.k || null; if (k === 'iw') usHint(); haptic(); },
   pack(e) {
     const k = e.dataset.k, miss = packMiss(k), tg = (t, ic) => '<button class="tg on' + (k === 'supply' ? ' sup' : '') + '" data-act="pk-tg" data-k="' + esc(t[0]) + '">' + svg(look(t[0], ic, '')[0]) + '<span>' + esc(t[0]) + '</span>' + (k === 'chore' ? '<small>' + LV[(t[4] || 1) - 1][1] + '</small>' : '') + '</button>';
     const body = k === 'chore' ? '<div class="tgs">' + miss.map(t => tg(t, 'house')).join('') + '</div>' : SGRP.map(([g, ic]) => { const l = miss.filter(t => t[1] === g); return l.length ? '<div class="tglabel">' + g + '</div><div class="tgs">' + l.map(t => tg(t, ic)).join('') + '</div>' : ''; }).join('');
@@ -1456,6 +1510,8 @@ const A = {
   'tk-edit'(e) { tkEdit(e.dataset.id); },
   'tk-save'(e) { const t = one(e.dataset.id); if (!t) return; const r = $('tk-r').value.trim(); if (!r) { bad('tk-r', '票券名稱不能空白'); return; } const exp = $('tk-exp').value || ''; put('enjoy', Object.assign(t, { r, how: $('tk-how').value.trim(), exp })); tkSheet(t.id); toast('票券更新了'); },
   'dep-paid'(e) { const d = one(e.dataset.id); if (!d) return; const prev = JSON.parse(JSON.stringify(d.paid || {})); d.paid = Object.assign({}, d.paid, { [ME]: T0() }); put('dep', d); ping(NAME[ME] + ' 存好旅行基金了', '$' + Number(d.amt).toLocaleString() + ' · ' + d.t); toast('存好了 $' + Number(d.amt).toLocaleString(), () => put('dep', Object.assign(d, { paid: prev }))); haptic(); },
+  nope(e) { nope(e, e.dataset.k); if (e.classList.contains('slot') && e.dataset.id) { const nx = document.querySelector('.sc[data-card="' + e.dataset.id + '"] .slot.next'); if (nx) { nx.classList.remove('beckon'); void nx.offsetWidth; nx.classList.add('beckon'); } } },
+  'coach-x'() { LS.set('swiped', 1); document.querySelectorAll('.coach').forEach(c => { c.classList.add('bye'); setTimeout(() => c.remove(), 250); }); },
   'gift-new'() { giftForm(null); },
   'gift-pick'(e) { const w = $('g-w') ? $('g-w').value : ''; giftForm(e.dataset.id); if (w) $('g-w').value = w; },
   'gift-ic'(e) { GIFT.ic = e.dataset.k; GIFT.set = true; document.querySelectorAll('.gic button').forEach(b => b.classList.toggle('on', b.dataset.k === GIFT.ic)); gprev(); },
@@ -1542,7 +1598,7 @@ const A = {
   'tkt-del'(e) { const k = one(e.dataset.id); if (!k) return; const b = TKT_BACK; del(k.id); setTimeout(() => applyTkt(k.cards || []), 0); TKT_BACK = null; if (b) { b.sel.delete(k.id); cardForm(b.id ? one(b.id) : null, b); } else tktManage(); toast('刪除了：' + k.r, () => { undel(k.id); setTimeout(() => applyTkt(k.cards || []), 0); }); },
   'save-card'(e) {
     const t = $('cn').value.trim(); if (!t) { bad('cn', '先填卡片名稱'); return; }
-    if (!CF.sel.size) { toast('至少勾一種可以兌換的票券'); return; }
+    if (!CF.sel.size) { const q = $('tiers'); nope(q && q.closest('.fq'), '至少加一種可以兌換的票券'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     const c = (e.dataset.id ? one(e.dataset.id) : null) || { id: uuid(), stamps: [] }; Object.assign(c, { t, owner: $('co').value, c: PAL[cardColor], ic: cardIcon, rule: $('crule').value.trim(), fund: Math.max(0, Math.round(+$('cfund').value || 0)), self: $('cself').checked, daily: +$('cdaily').value || 0 }); put('card', c);
     tktList().forEach(k => { const has = (k.cards || []).includes(c.id), want = CF.sel.has(k.id); if (has !== want) put('tkt', Object.assign(k, { cards: want ? [...(k.cards || []), c.id] : (k.cards || []).filter(x => x !== c.id) })); });
     applyTkt([c.id]);
@@ -1612,7 +1668,7 @@ const A = {
     } catch (err) { toast('開啟通知失敗：' + (err.message || err)); }
   },
   async invite() { const text = '來加入我們的 DuoNest！用 Safari 打開 ' + location.href.split('#')[0] + ' ，選「我有配對碼」，輸入 ' + HOME.code; try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); toast('已複製邀請訊息'); } catch (e) {} },
-  'ob-open'() { close(); OB.step = 0; ob(); },
+  'ob-open'() { close(); LS.set('swiped', 0); coachPlayed = false; OB.step = 0; ob(); },
   'ob-skip'() { OB.step = 3; ob(); },
   'ob-path'(e) { OB.path = e.dataset.k; OB.err = ''; OB.step = e.dataset.k === 'join' ? 10 : e.dataset.k === 'login' ? 11 : 4; ob(); },
   'ob-back'() { obSave(); OB.err = ''; OB.step = OB.step === 10 || OB.step === 4 || OB.step === 11 ? 3 : Math.max(0, OB.step - 1); ob(); },
@@ -1689,7 +1745,7 @@ main.addEventListener('pointermove', e => {
   if (swp && swp.on) { const W = lactW(r); let v = swp.base + (e.clientX - swp.x); if (swp.dir > 0) v = Math.max(0, v); if (swp.dir < 0) v = Math.min(0, v); v = Math.min(r.dataset.nor ? 0 : r.offsetWidth, v); if (v < -W) v = -W + (v + W) * 0.3; swp.dx = v; r.parentElement.classList.toggle('l', v < 0); r.style.setProperty('--dx', v + 'px'); const arm = v > r.offsetWidth * 0.45; if (arm !== r.classList.contains('arm')) { r.classList.toggle('arm', arm); if (arm) haptic(); } }
 });
 function swipeEnd(e) {
-  if (!swp || (e && e.pointerId !== swp.id)) return; const { r, dx, on } = swp; swp = null; if (!on || !r.isConnected) return; justSwiped = Date.now(); r.classList.remove('dragging'); const W = lactW(r), w = r.parentElement, id = r.dataset.swipe, k = r.dataset.kind;
+  if (!swp || (e && e.pointerId !== swp.id)) return; const { r, dx, on } = swp; swp = null; if (!on || !r.isConnected) return; justSwiped = Date.now(); if (Math.abs(dx) > 30 && !LS.get('swiped', 0)) { LS.set('swiped', 1); document.querySelectorAll('.coach').forEach(c => c.remove()); } r.classList.remove('dragging'); const W = lactW(r), w = r.parentElement, id = r.dataset.swipe, k = r.dataset.kind;
   if (dx > r.offsetWidth * 0.45) {
     LS.set('swiped', 1);
     if (k === 'chore') { w.classList.add('go'); r.style.setProperty('--dx', r.offsetWidth + 'px'); w.style.maxHeight = w.offsetHeight + 'px'; setTimeout(() => w.classList.add('gone'), 120); setTimeout(() => completeChore(id), 380); }
@@ -1704,14 +1760,18 @@ document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); con
 document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lp.x) > 9 || Math.abs(e.clientY - lp.y) > 9)) lpCancel(); }, true);
 ['pointerup', 'pointercancel', 'scroll'].forEach(ev => addEventListener(ev, lpCancel, true));
 document.addEventListener('contextmenu', e => { const el = e.target.closest('[data-lp]'); if (!el) return; e.preventDefault(); lpCancel(); if (!lpFired) lpOpen(el); });
-const SND = { cv: 'tap', vopt: 'tap', vw: 'tap', vf: 'tap', 'stamp-info': 'open', snooze: 'done', handover: 'send', unstamp: 'del', 'row-del': 'del', 'm-done': '', 'm-heart': 'pop', close: 'tap', stp: 'tap', done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
+const SND = { nope: '', 'stamp-info': 'open', snooze: 'done', handover: 'send', unstamp: 'del', 'row-del': 'del', 'm-done': '', 'm-heart': 'pop', stp: 'pick', done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
+const PICK = /(^|-)(pick|seg|who|lv|ftype|wday|dayp|dpick|dur|rp|rm|ty|when|cc|ci|kic|q|sq|chw|cardf|vopt|vw|vf|cv|fold-tg|cal-nav|ym|day|n|shift|view|nbox2|sd-q|sq-ch)$|^(cc|ci|kic|chw|cardf|seg|who|lv|cv)$/;
+const sndOf = k => k in SND ? SND[k] : k === 'close' ? 'close' : PICK.test(k) ? 'pick' : /^(new|edit|open|view|history|nbox|tk-|tkt-|gift-new|wish-edit|stamp-info|pot-info|plan-tpl|plan-tray|vw-menu|his)/.test(k) ? 'open' : /(del|remove|rm)$/.test(k) ? 'del' : 'tap';
 document.addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) sfx('toggle'); });
+// buttons and links that have no action of their own (folds, summaries, plain links) still answer with a tap
+document.addEventListener('click', e => { if (e.target.closest && !e.target.closest('[data-tab],[data-act],[data-go],[data-open]') && e.target.closest('button,summary,a,[role=button]')) sfx('tap'); }, true);
 document.addEventListener('click', e => {
   if (lpFired) { lpFired = false; return; }
   if (Date.now() - justSwiped < 350) return;
   if (openRow && !e.target.closest('.lact')) { const same = e.target.closest('.row') === openRow; closeRow(); if (same) return; }
   const t = e.target.closest('[data-tab],[data-act],[data-go],[data-open]'); if (!t) return;
-  sfx(t.dataset.act ? (SND[t.dataset.act] || 'tap') : t.dataset.open ? 'open' : 'tab');
+  sfx(t.dataset.act ? sndOf(t.dataset.act) : t.dataset.open ? 'open' : 'tab');
   if (t.dataset.act) { const f = A[t.dataset.act]; if (f) f(t); return; }
   if (t.dataset.tab) { if (t.dataset.tab !== tab) { choreS = false; choreQ = ''; } if (t.dataset.tab === tab && t.closest('nav') && !$('sheet').classList.contains('on')) { scrollTo({ top: 0, behavior: 'smooth' }); dock(true); return; } tab = t.dataset.tab; close(); render(); return; }
   if (t.dataset.go) { const g = t.dataset.go; if (g === 'confirm') { const el = $('confirm'); if (el) el.scrollIntoView({ behavior: 'smooth' }); else { tab = 'cards'; render(); } return; } tab = 'home'; homeSeg = g; close(); render(); return; }
@@ -1942,7 +2002,7 @@ Object.assign(A, {
   },
   'wish-use'(e) { const w = one(e.dataset.id); if (!w) return; planForm({ t: w.t, type: w.type || 'other', loc: w.loc || '', memo: [w.memo, w.bud ? '預算 $' + Number(w.bud).toLocaleString() : ''].filter(Boolean).join(' · '), day: PL.day, s: planFree(PL.day), d: w.d || (w.type === 'out' ? 120 : 60), who: w.who || 'us' }, true, '', w.id); },
   'plan-tpl'() { const a = plans(PL.day), tp = all('ptpl'); sheet('<h3>假日範本</h3><p class="sub" style="margin-top:-6px">把排好的一天存起來，下次一鍵套用到 ' + md(PL.day) + '。</p>' + (tp.length ? '<div class="menu">' + tp.map(t => '<button data-act="tpl-use" data-id="' + t.id + '" data-lp="ptpl:' + t.id + '">' + svg('spark') + '<span>' + esc(t.t) + '<small> · ' + t.items.length + ' 項</small></span></button>').join('') + '</div><p class="hint">長按範本可以刪除</p>' : '<div class="empty sm">' + empty('spark', CAT.plan) + '還沒有範本</div>') + (a.length ? '<label for="tn">把 ' + md(PL.day) + ' 的 ' + a.length + ' 項存成範本</label><div class="inline"><input type="text" id="tn" maxlength="16" placeholder="例如：宅在家的週六"><button class="btn sm" data-act="tpl-save">存起來</button></div>' : '<p class="hint">先在這天排幾個行程，就可以存成範本</p>')); },
-  async 'tpl-save'() { const t = $('tn').value.trim(); if (!t) { $('tn').classList.add('bad'); $('tn').focus(); return; } const items = plans(PL.day).map(p => ({ t: p.t, type: p.type, s: p.s, d: p.d, who: p.who, memo: p.memo || '', loc: p.loc || '' })); close(); await put('ptpl', { t, items, by: ME }); toast('存成範本：' + t); },
+  async 'tpl-save'() { const t = $('tn').value.trim(); if (!t) { bad('tn', '先幫範本取個名字'); return; } const items = plans(PL.day).map(p => ({ t: p.t, type: p.type, s: p.s, d: p.d, who: p.who, memo: p.memo || '', loc: p.loc || '' })); close(); await put('ptpl', { t, items, by: ME }); toast('存成範本：' + t); },
   async 'tpl-use'(e) { const t = one(e.dataset.id); if (!t) return; close(); const ids = []; for (const it of t.items) { const r = await put('plan', Object.assign({}, it, { day: PL.day, by: ME })); ids.push(r && r.id ? r.id : r); } render(); toast('套用了「' + t.t + '」' + t.items.length + ' 項', () => { ids.forEach(id => id && del(id)); setTimeout(render, 50); }); },
   'shop-add'(e) { const it = one(e.dataset.id); close(); if (it) shopAdd([it.t]); },
   'shop-low'() { shopAdd(all('supply').filter(x => supLeft(x) <= 3).map(x => x.t)); },
@@ -1951,7 +2011,7 @@ Object.assign(A, {
   'plan-who'(e) { segPick(e, 'pw'); },
   'plan-dur'(e) { segPick(e, 'pdur'); planEnd(); },
   async 'plan-save'(e) {
-    const t = $('pt').value.trim(); if (!t) { $('pt').classList.add('bad'); $('pt').focus(); toast('先寫要做什麼'); return; }
+    const t = $('pt').value.trim(); if (!t) { bad('pt', '先寫要做什麼'); return; }
     const v = ($('ps').value || '09:00').split(':'), old = e.dataset.id ? one(e.dataset.id) : null, wish = $('pwish').value;
     const day = old && $('pd').value === $('pd0').value ? old.day : $('pd').value;
     const o = Object.assign({}, old || { by: ME }, { t, type: $('pty').dataset.v, day, s: clamp(Math.round((+v[0] * 60 + +v[1]) / 5) * 5, 0, 24 * 60 - 15), d: +$('pdur').dataset.v || 60, who: $('pw').dataset.v, memo: $('pm').value.trim(), loc: $('ploc').value.trim(), buy: $('pbuy').value.trim(), rp: $('prp').dataset.v || '', rm: +$('prm').dataset.v || 0, ref: $('pref').value || undefined });
