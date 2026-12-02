@@ -370,7 +370,7 @@ const PAGES = {
     const headline = due.length ? '還有 <b>' + due.length + '</b> 件家事' : total ? '今天的家事都做完了' : '今天沒有排家事';
     const sub = due.length ? [mineC.length ? '你負責 ' + mineC.length + ' 件' : '', usC.length ? '一起做 ' + usC.length + ' 件' : '', freeC.length ? freeC.length + ' 件誰有空都能做' : '', hisC.length ? esc(NAME[other(ME)]) + ' 負責 ' + hisC.length + ' 件' : ''].filter(Boolean).join('<br>') : total ? '完成 ' + doneToday + ' 件，好好休息' : '可以排點想做的事';
     const flags = [low.length ? ['supply', 'box', CAT.supply, '快用完', low.length] : null, bills[0] && bills[0]._l <= 3 ? ['bill', 'card', CAT.bill, esc(bills[0].t) + (bills[0]._l <= 0 ? ' 今天繳' : ' ' + bills[0]._l + ' 天後'), ''] : null].filter(Boolean);
-    h += '<section class="hero"><button class="hero-a" data-act="due-list"><span class="hero-x"><span class="hero-h">' + headline + '</span><span class="mini">' + sub + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
+    h += '<section class="hero"><button class="hero-a" data-act="go-chores"><span class="hero-x"><span class="hero-h">' + headline + '</span>' + '' + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
       '<button class="hero-p" data-act="go-plan"><span class="pc-h">' + chip('cal', CAT.plan) + '<b>今天行程</b><em>' + (tp.length ? tp.length + ' 項' : '') + '</em><i>' + (tp.length ? '看全部' : '排行程') + svg('chev') + '</i></span>' + (tp.length ? '<span class="pc-l">' + tp.slice(0, 3).map(p => '<span class="' + (p === np ? 'nx' : '') + '"><u>' + pad(Math.floor(p.s / 60)) + ':' + pad(p.s % 60) + '</u><b>' + esc(p.t) + '</b></span>').join('') + '</span>' : '<span class="pc-e">' + (plans(t0).length ? '今天的行程都完成了' : '') + '</span>') + (tm.length ? '<span class="pc-tm"><u>明天</u><b>' + esc(tm.slice(0, 2).map(p => hm(p.s) + ' ' + p.t).join('　')) + (tm.length > 2 ? '　+' + (tm.length - 2) : '') + '</b></span>' : '') + '</button>' +
       (flags.length ? '<div class="hero-f">' + flags.map(f => '<button data-go="' + f[0] + '" style="--c:' + f[2] + '">' + svg(f[1]) + '<span>' + f[3] + '</span>' + (f[4] !== '' ? '<b>' + f[4] + '</b>' : '') + '</button>').join('') + '</div>' : '') + '</section>';
     // Sticky notes always have a place on the home page: what's up now (to me first), else the latest ones I got.
@@ -381,12 +381,7 @@ const PAGES = {
     const myDo = [...mineC, ...usC, ...freeC];
     h += '<h2><span class="hd">今天要做</span>' + (myDo.length ? '<small>' + myDo.length + '</small>' : '') + '</h2><div class="list">' + (myDo.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
     if (hisC.length) h += '<button class="tally his' + (hisOpen ? ' open' : '') + '" data-act="his-open">' + avHtml(other(ME), 'xs') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 今天還有 ' + hisC.length + ' 件</span>' + svg('chev') + '</button>' + (hisOpen ? '<div class="list hisl">' + hisC.map(choreRow).join('') + '</div>' : '');
-    /* this week at a glance: who did how much, how far to the next reward, what just happened */
-    const wk = all('hist').filter(x => x.type === 'chore' && x.day >= addD(t0, -6)), cMe = wk.filter(x => x.who === ME).length, cP = wk.filter(x => x.who === other(ME)).length;
-    const hc = helpCard(ME), hn = hc ? (hc.stamps || []).length : 0, nt = hc && (hc.tiers || []).find(x => !x.got && x.n > hn);
-    h += '<h2><span class="hd">這週</span></h2><div class="bento two">' +
-      '<button class="tile" data-tab="us">' + chip('house', CAT.chore) + '<span class="lab">做了幾件家事</span><span class="val"><span class="big">' + cMe + '</span><small>件</small></span><span class="mini">' + esc(NAME[other(ME)]) + ' ' + cP + ' 件' + (cMe + cP ? ' · ' + (cMe === cP ? '剛好一樣多' : cMe > cP ? '你多做了' : esc(NAME[other(ME)]) + ' 多做了') : '') + '</span></button>' +
-      (nt ? '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">下一個獎勵</span><span class="val"><span class="big">' + (nt.n - hn) + '</span><small>枚就換</small></span><span class="mini">' + esc(nt.r) + (potList(hc).length ? ' · ' + potTxt(hc, true) : '') + '</span></button>' : '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + hn + '</span><small>枚</small></span><span class="mini">看集點卡</span></button>') + '</div>';
+    // weekly numbers live on 我們 (本週分工) and 集點; home stays about today
     return h;
   },
   home() {
@@ -394,7 +389,7 @@ const PAGES = {
     if (homeSeg === 'chore') {
       
       if (nxStale().length) h += '<button class="tally nxl" data-act="nx-fix">' + svg('clock') + '<span style="flex:1">' + nxStale().length + ' 件長週期家事排在今天，最近做過就改日期</span>' + svg('chev') + '</button>';
-      if (all('chore').length && cardOf(other(ME), '家事幫手卡')) h += '<button class="tally forb" data-act="for-stamp">' + svg('star') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 做了家事，幫忙蓋章</span>' + svg('chev') + '</button>';
+      // 'Brian 做了家事' banner removed: long-press a chore to say who did it, and finishing asks for a stamp anyway
       h += choreTools() + '<div id="chList">' + choreList() + '</div><div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + '';
     } else if (homeSeg === 'supply') {
       const lowS = all('supply').filter(x => supLeft(x) <= 3);
@@ -426,7 +421,7 @@ const PAGES = {
       const tierAt = new Set(tiers.map(t => t.n));
       let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + (potMax(c) ? ' part' : '') + '"' + (potMax(c) ? ' style="--fp:' + (potMax(c) / 12).toFixed(3) + '"' : '') + ' data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : (on ? '<button class="slot on' + (gift ? ' gift' : '') + (s && s.src ? ' mix' : '') + '" data-act="stamp-info" data-lp="stamp:' + c.id + '#' + (i - 1) + '" data-id="' + c.id + '" data-i="' + (i - 1) + '" aria-label="第 ' + i + ' 枚章">' + (gift ? svg('gift') : svg('star')) + '</button>' : '<div class="slot' + (gift ? ' gift' : '') + '">' + (gift ? svg('gift') : i) + '</div>')); }
       const pend = reqs.some(r => r.type === 'redeem' && r.card === c.id);
-      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + '' + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + (c.rule || +c.fund ? '<div class="cdef">' + (c.rule ? '<p>' + esc(c.rule) + '</p>' : '') + (+c.fund || c.daily ? '<div class="cdef-tags">' + (+c.fund ? '<span>' + svg('card') + '每枚各存 $' + Number(c.fund).toLocaleString() + '</span>' : '') + (c.daily ? '<span>' + svg('clock') + '一天最多 ' + c.daily + ' 枚</span>' : '') + '</div>' : '') + '</div>' : '') + nextLine(c, n) + (potList(c).length ? '<p class="rule part" data-act="pot-info" data-id="' + c.id + '">' + svg('star') + esc(potTxt(c)) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers"><div class="tiers-h">集滿可以換</div>' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend, gap = t.n - n;
+      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + '' + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + (c.rule || +c.fund ? '<div class="cdef">' + (c.rule ? '<p>' + esc(c.rule) + '</p>' : '') + (+c.fund || c.daily ? '<div class="cdef-tags">' + (+c.fund ? '<span>' + svg('card') + '每枚各存 $' + Number(c.fund).toLocaleString() + '</span>' : '') + (c.daily ? '<span>' + svg('clock') + '一天最多 ' + c.daily + ' 枚</span>' : '') + '</div>' : '') + '</div>' : '') + nextLine(c, n) + (potList(c).length ? '<p class="rule part" data-act="pot-info" data-id="' + c.id + '">' + svg('star') + esc(potTxt(c)) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend, gap = t.n - n;
         const meta = [t.how || '', 'NT$ ' + (t.val ? Number(t.val).toLocaleString() : '心意無價')].filter(Boolean).map(esc).join(' · ');
         const end = can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : pend && n >= t.n ? '<span class="tw-st">等核准</span>' : '<span class="tw-n"><b>' + t.n + '</b>枚</span>';
         return '<div class="tw' + (can ? ' ready' : '') + '"><span class="tw-ic">' + svg(tkIc(t)) + '</span><span class="tw-t"><b>' + esc(t.r) + '</b><small>' + meta + '' + '</small></span>' + end + '</div>'; }).join('') + '</div></div>';
@@ -485,7 +480,7 @@ function choreTools() {
 function choreBar() {
   if (choreS) return '<label class="csearch">' + svg('search') + '<input type="search" id="chq" enterkeyhint="search" autocomplete="off" placeholder="找全部的家事" aria-label="找家事" value="' + esc(choreQ) + '"></label><button class="cq-cancel" data-act="chq-x" onpointerdown="event.preventDefault()">取消</button>';
   const v = curView('chore');
-  return '<button class="vsel" data-act="vw-menu" data-k="chore">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><span class="chbar-r"><small id="chN"></small><button class="cq-btn" data-act="chq-open" aria-label="找家事">' + svg('search') + '</button></span>';
+  return '<button class="vsel" data-act="vw-menu" data-k="chore">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><span class="chbar-r"><button class="cq-btn" data-act="chq-open" aria-label="找家事">' + svg('search') + '</button></span>';
 }
 // While searching, every chore is searched whoever does it; otherwise the chip filter applies.
 function chorePick() {
@@ -515,7 +510,7 @@ const VSORT = {
 };
 function listView(kind, rowFn, emptyHtml, pick, none, bare) {
   const v = curView(kind), src = all(kind), items = (v[4] ? src.filter(v[4]) : src).filter(pick || (() => true)).sort(VSORT[kind][v[3]]);
-  let h = bare ? '' : '<div class="vbar"><button class="vsel" data-act="vw-menu" data-k="' + kind + '">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><small>' + src.length + ' 項</small></div>';
+  let h = bare ? '' : '<div class="vbar"><button class="vsel" data-act="vw-menu" data-k="' + kind + '">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button></div>';
   if (!src.length) return h + '<div class="list">' + emptyHtml + '</div>';
   if (!items.length) return h + '<div class="list"><div class="empty sm">' + empty('check', 'var(--ok)') + (none || '這裡目前沒有項目') + '</div></div>';
   const gf = VGRP[kind][v[2]]; if (!gf) return h + '<div class="list">' + items.map(rowFn).join('') + '</div>';
@@ -1401,6 +1396,7 @@ const A = {
     log('gift', '送 ' + NAME[P2] + ' 一張「' + r + '」', 'redeem'); ping(NAME[ME] + ' 送你一張票券', r + '：' + why);
     close(); celebrate('送出了：' + r, 'var(--pink)'); haptic();
   },
+  'go-chores'() { tab = 'home'; homeSeg = 'chore'; render(); scrollTo(0, 0); },
   'tk-all'() { tkAll(); },
   async reply(e) { const n = one(e.dataset.id), i = $('rp'), t = i ? i.value.trim() : ''; if (!n) return; if (!t) { bad('rp', '先寫一句話'); return; } n.replies = [...(n.replies || []), { by: ME, text: t, at: nowIso() }].slice(-20); await put('note', n); sfx('send'); haptic(); ping(NAME[ME] + ' 回了你的便利貼', t); A['view-note']({ dataset: { id: n.id } }); render(); },
   'heart-info'(e) { const n = one(e.dataset.id); if (!n) return; const d = n.heartAt && new Date(n.heartAt); haptic(); sfx('pop'); toast('❤️ ' + NAME[n.to] + (d ? ' 在 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '') + ' 回了你一個愛心'); },
