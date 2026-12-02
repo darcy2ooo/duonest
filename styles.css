@@ -2042,3 +2042,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,.sh-body::-webkit-scrollbar,#shb
 /* toasts show their whole message: wrap onto a second line instead of cutting off */
 .toast span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.45}
 .toast{border-radius:22px!important;align-items:center}
+/* back-to-top: sits just above the dock, solid orange so it never blends into a white card */
+#totop{bottom:calc(92px + env(safe-area-inset-bottom,0px));right:18px;width:44px;height:44px;background:var(--or);box-shadow:0 8px 18px -6px color-mix(in srgb,var(--or) 60%,transparent)}
+#totop svg{stroke:#fff}
+/* chore meta line: the stamp value is never cut off (1又1/2 shows in full) */
+.row .meta2{flex-wrap:wrap;row-gap:2px;overflow:visible!important;white-space:normal!important}
+.row .meta2>*{white-space:nowrap}
+body:has(#coach) #totop{bottom:calc(196px + env(safe-area-inset-bottom,0px))}
