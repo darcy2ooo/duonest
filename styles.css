@@ -1345,3 +1345,20 @@ h2 .btn.sm.ghost{background:none;color:var(--mut);box-shadow:none;padding:0 6px;
 .tally.nxl>svg:first-child{fill:none;stroke:var(--or);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;width:16px;height:16px}
 .tally.nxl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #main > .tally + .tally{margin-top:8px!important}
+/* v56 large-title header: the date sits above a big title and scrolls away with the page; a slim glass bar fades in once you scroll */
+header{position:relative!important;top:auto;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important;align-items:flex-end;padding:calc(20px + env(safe-area-inset-top,0px)) 24px 4px!important}
+body.dock-off header{transform:none!important;opacity:1!important;pointer-events:auto!important}
+header .logo{display:none}
+.hdt{flex-direction:column-reverse;gap:4px;min-width:0}
+#date{font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.02em}
+header h1{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+header .pair{margin-bottom:2px}
+#mini{position:fixed;left:0;right:0;top:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) 24px 10px;min-height:calc(48px + env(safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid color-mix(in srgb,var(--ink) 7%,transparent);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+body.hmini #mini{opacity:1;transform:none;pointer-events:auto}
+body.obon #mini{display:none}
+#mini b{font-size:16px;font-weight:700}
+.mwho{position:absolute;right:20px;bottom:9px;display:flex;border:0;background:none;padding:0}
+.mwho .av{width:26px;height:26px;font-size:11px;box-shadow:0 0 0 2px var(--bg)}
+.mwho .av+.av{margin-left:-7px}
+main{padding-top:20px!important}
+.bento.two .tile .mini{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

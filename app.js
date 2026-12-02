@@ -311,6 +311,14 @@ const PAGES = {
     const myDo = [...mineC, ...usC, ...freeC];
     h += '<h2><span class="hd">' + avHtml(ME, 'sm') + '今天要做</span>' + (myDo.length ? '<small>' + myDo.length + '</small>' : '') + '</h2><div class="list">' + (myDo.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
     if (hisC.length) h += '<button class="tally his' + (hisOpen ? ' open' : '') + '" data-act="his-open">' + avHtml(other(ME), 'xs') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 今天還有 ' + hisC.length + ' 件</span>' + svg('chev') + '</button>' + (hisOpen ? '<div class="list hisl">' + hisC.map(choreRow).join('') + '</div>' : '');
+    /* this week at a glance: who did how much, how far to the next reward, what just happened */
+    const wk = all('hist').filter(x => x.type === 'chore' && x.day >= addD(t0, -6)), cMe = wk.filter(x => x.who === ME).length, cP = wk.filter(x => x.who === other(ME)).length;
+    const hc = helpCard(ME), hn = hc ? (hc.stamps || []).length : 0, nt = hc && (hc.tiers || []).find(x => !x.got && x.n > hn);
+    h += '<h2><span class="hd">這週</span></h2><div class="bento two">' +
+      '<button class="tile" data-tab="us">' + chip('house', CAT.chore) + '<span class="lab">做了幾件家事</span><span class="val"><span class="big">' + cMe + '</span><small>件</small></span><span class="mini">' + esc(NAME[other(ME)]) + ' ' + cP + ' 件' + (cMe + cP ? ' · ' + (cMe === cP ? '剛好一樣多' : cMe > cP ? '你多做了' : esc(NAME[other(ME)]) + ' 多做了') : '') + '</span></button>' +
+      (nt ? '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">下一個獎勵</span><span class="val"><span class="big">' + (nt.n - hn) + '</span><small>枚就換</small></span><span class="mini">' + esc(nt.r) + (+hc.part ? ' · 累積 ' + frac(+hc.part) : '') + '</span></button>' : '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + hn + '</span><small>枚</small></span><span class="mini">看集點卡</span></button>') + '</div>';
+    const rec = all('hist').sort(byNewest).slice(0, 3);
+    if (rec.length) h += '<h2><span class="hd">最近動態</span><span class="h2b"><button class="btn sm ghost" data-act="history">全部</button></span></h2><div class="panel" style="padding:4px 20px">' + rec.map(histRow).join('') + '</div>';
     const gotLive = live.filter(n => n.to === ME);
     if (gotLive.length) h += '<h2><span class="hd">' + chip('note', CAT.note) + esc(NAME[other(ME)]) + ' 貼給你</span><span class="h2b"><button class="btn sm ghost" data-act="notes">全部</button></span></h2><div class="stickies row1">' + gotLive.map(n => sticky(n)).join('') + '</div>';
     return h;
@@ -435,7 +443,7 @@ function render() {
   const d = new Date();
   $('title').textContent = tab === 'today' ? greet() + '，' + NAME[ME] : TITLE[tab];
   $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 週' + WD[d.getDay()];
-  $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('tune');
+  $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('tune'); if ($('mtitle')) { $('mtitle').textContent = tab === 'today' ? '今天' : TITLE[tab]; $('mwho').innerHTML = avHtml(ME, 'xs') + avHtml(other(ME), 'xs'); }
   const y = scrollY, pst = $('pwrap') ? $('pwrap').scrollTop : null;
   main.innerHTML = PAGES[tab]();
   if ($('pwrap')) $('pwrap').scrollTop = pst != null ? pst : planTop();
@@ -900,7 +908,7 @@ function dock(on) { document.body.classList.toggle('dock-off', !on); }
 addEventListener('scroll', () => {
   if (dockQ) return;
   dockQ = requestAnimationFrame(() => {
-    dockQ = 0; const y = Math.max(0, scrollY), d = y - dockY; dockY = y;
+    dockQ = 0; const y = Math.max(0, scrollY), d = y - dockY; dockY = y; document.body.classList.toggle('hmini', y > 64);
     if (document.body.classList.contains('obon') || $('sheet').classList.contains('on')) return;
     dockAcc = (d > 0) === (dockAcc > 0) ? dockAcc + d : d;
     const end = y + innerHeight >= document.documentElement.scrollHeight - 4;
@@ -1245,7 +1253,7 @@ document.addEventListener('click', e => {
   if (t.dataset.open) { const [k, id] = t.dataset.open.split(':'); if (k === 'card') openCard(id); else openItem(k, id); }
 });
 $('bg').addEventListener('click', () => { if (lpFired) { lpFired = false; return; } close(); });
-$('who').addEventListener('click', openSettings);
+$('who').addEventListener('click', openSettings); $('mwho').addEventListener('click', openSettings);
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try { PENDING = await shrink(f, ONLINE ? 1600 : 900); } catch (_) { toast('這張照片打不開'); return; }
