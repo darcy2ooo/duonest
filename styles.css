@@ -2014,3 +2014,6 @@ html.lock #coach{display:none}
 .isform .fold .fold-b .fq-anon{padding-top:4px}
 .isform .fold .fold-b{padding:0!important;margin:0!important}
 .isform .fold .fold-b .fq{padding:16px 18px 18px}
+/* white swatch: draw its outline inside the white border so it reads the same size as the other colours */
+.colors button[style*="#ffffff"],.colors button[style*="#fff"]{box-shadow:0 0 0 1px var(--line),inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)!important}
+.colors button.on[style*="#ffffff"],.colors button.on[style*="#fff"]{box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)!important}

@@ -946,9 +946,10 @@ function tkEdit(id) {
 }
 // Give the partner a ticket straight away, no stamps: pick a ticket type as a start or write your own
 let GIFT = { ic: 'gift', from: '' };
+const GIFT_C = 'var(--sky)'; // tickets given as a present have their own colour, apart from 感謝卡 pink / 家事 peach / 就愛 lilac
 function giftForm(pre) {
   const P2 = other(ME), ks = tktList(), k = pre ? one(pre) : null, mo = k ? +k.mo || 0 : 2;
-  GIFT = { ic: k ? tkIc(k) : 'gift', from: k ? k.id : '', set: !!k, c: k ? ((one((k.cards || [])[0] || '') || {}).c || 'var(--pink)') : 'var(--pink)' };
+  GIFT = { ic: k ? tkIc(k) : 'gift', from: k ? k.id : '', set: !!k, c: GIFT_C };
   sheet('<h3>送 ' + esc(NAME[P2]) + ' 一張票券</h3><p class="sub" style="margin-top:-8px">不用集章，直接放進 ' + esc(NAME[P2]) + ' 的票券夾</p>' +
     '<div class="tprev" id="gprev"></div>' +
     '<label for="g-r">送什麼</label><input type="text" id="g-r" maxlength="20" value="' + (k ? esc(k.r) : '') + '" placeholder="例如：按摩券、今晚聽你的">' +
@@ -1405,12 +1406,18 @@ function afterEnter() { LS.set('ob', 1); }
 const QUICK = ['冰箱有吃的給你', '今天辛苦了', '記得帶傘', '我愛你', '晚餐我來買', '早點睡'];
 const THX = ['謝謝你煮飯', '謝謝你等我', '謝謝你照顧咪咪', '謝謝你今天陪我'];
 const cardOf = (owner, t) => all('card').find(c => c.owner === owner && c.t === t) || all('card').find(c => c.owner === owner);
+/* Laundry is one flow in three steps: 洗衣服 and 晾衣服 happen the same day, 收衣服 the day after 晾衣服. */
+function laundryChain(c, day, made) {
+  const L = all('chore'), find = re => L.find(x => x.id !== c.id && re.test(x.t)), set = (x, next) => { if (!x || x.next === next) return; const s0 = snap(x.id); made.push(() => unsnap(s0)); x.next = next; put('chore', x); };
+  if (/洗衣服/.test(c.t)) set(find(/晾衣|曬衣/), day);
+  if (/晾衣|曬衣/.test(c.t)) { set(find(/收衣/), addD(day, 1)); const w = find(/洗衣服/); if (w && w.next <= day) set(w, c.next); }
+}
 async function completeChore(id, day) {
   day = day || T0();
   const c = one(id); if (!c) return; sfx('done');
   const s0 = snap(id), made = [], o = c.owner, nx = nextDate(c.f, day, false);
   made.push(log(look(c.t, 'house', '')[0], c.t + (o === 'us' ? '（一起的）' : o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id, { prev: prevOf(c), day }));
-  await moveOn(c, day, ME);
+  await moveOn(c, day, ME); laundryChain(c, day, made);
   const P = other(ME), both = o === 'us', full = chV(c), u = both ? Math.ceil(full / 2) : full, card = helpCard(ME);
   if (u && card) made.push(await put('req', { type: 'stamp', from: ME, to: P, card: card.id, u, chore: c.id, text: c.t, day }));
   // A chore done together splits its stamps: my half waits for the partner as usual, theirs goes straight onto their card.
@@ -1501,7 +1508,7 @@ const A = {
     const hot = tab === 'home' ? homeSeg : tab === 'cards' ? 'card' : tab === 'plan' ? 'plan' : '';
     const row = a => '<div class="acts c4">' + a.map(a => '<button class="act' + (a[5] === hot ? ' hot' : '') + '" style="--c:' + a[2] + '" data-act="' + a[0] + '"' + (a[4] ? ' data-k="' + a[4] + '"' : '') + '>' + chip(a[1], a[2]) + '<b>' + a[3] + '</b></button>').join('') + '</div>';
     sheet('<h3>新增</h3><div class="tglabel addl">家裡的事</div>' + row([['new-item', 'house', CAT.chore, '家事', 'chore', 'chore'], ['new-item', 'box', CAT.supply, '補貨', 'supply', 'supply'], ['new-item', 'card', CAT.bill, '帳單', 'bill', 'bill'], ['plan-add', 'cal', CAT.plan, '行程', '', 'plan']]) +
-      '<div class="tglabel addl">兩個人</div>' + row([['new-note', 'note', CAT.note, '便利貼', '', 'note'], ['edit-card', 'star', CAT.stamp, '集點卡', '', 'card'], ['tk-all', 'gift', CAT.stamp, '票券', '', 'tk'], ['new-mk', 'talk', CAT.talk, '和好紀錄', '', 'mk']]));
+      '<div class="tglabel addl">兩個人</div>' + row([['new-note', 'note', CAT.note, '便利貼', '', 'note'], ['edit-card', 'star', CAT.stamp, '集點卡', '', 'card'], ['tk-all', 'gift', CAT.stamp, '票券夾', '', 'tk'], ['new-mk', 'talk', CAT.talk, '和好紀錄', '', 'mk']]));
   },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
   claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, claimed: ME, next: T0() })); toast('認領了：' + c.t + (chRw(c) === 'st' ? '，做完可以拿 ' + chSt(c) + ' 枚章' : chRw(c) === 'pt' ? '，做完累積 1 件' : ''), () => unsnap(s0)); haptic(); },
@@ -1589,7 +1596,7 @@ const A = {
     const r = $('g-r').value.trim(); if (!r) { bad('g-r', '先填票券名稱'); return; }
     const why = $('g-w').value.trim(); if (!why) { bad('g-w', '寫一下為什麼送這張'); return; }
     const P2 = other(ME), mo = +$('g-m').value || 0, k = GIFT.from ? one(GIFT.from) : null, kc = k && (k.cards || []).map(one).find(Boolean);
-    await put('enjoy', { r, who: P2, from: NAME[ME] + ' 送的', gift: true, by: ME, why, c: kc ? kc.c : 'var(--pink)', val: Math.max(0, Math.round(+$('g-v').value || 0)), how: $('g-h').value.trim(), ic: GIFT.ic, tk: k ? k.id : null, at: T0(), exp: mo ? tkExp(T0(), mo) : '' });
+    await put('enjoy', { r, who: P2, from: NAME[ME] + ' 送的', gift: true, by: ME, why, c: GIFT_C, val: Math.max(0, Math.round(+$('g-v').value || 0)), how: $('g-h').value.trim(), ic: GIFT.ic, tk: k ? k.id : null, at: T0(), exp: mo ? tkExp(T0(), mo) : '' });
     log('gift', '送 ' + NAME[P2] + ' 一張「' + r + '」', 'redeem'); ping(NAME[ME] + ' 送你一張票券', r + '：' + why);
     close(); celebrate('送出了：' + r, 'var(--pink)'); haptic();
   },
