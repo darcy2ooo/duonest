@@ -1478,3 +1478,4 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 .sc .cdef-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .sc .cdef-tags span{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:99px;background:var(--card);font-size:12px;font-weight:600;color:var(--c)}
 .sc .cdef-tags svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sticky button.hearted{border:0;background:none;padding:8px;margin:-8px -2px -8px -8px;cursor:pointer}
