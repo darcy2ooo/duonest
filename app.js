@@ -913,7 +913,7 @@ function cardForm(c0, draft) {
     '<div class="glabel">外觀</div><div class="group pad"><label>顏色</label><div class="colors">' + PAL.map((p, i) => '<button data-act="cc" data-i="' + i + '" class="' + (i === cardColor ? 'on' : '') + '" style="background:' + p + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>卡片圖示</label><div class="icpick">' + CARD_IC.map(k => '<button data-act="ci" data-k="' + k + '" class="' + (k === cardIcon ? 'on' : '') + '" aria-label="' + k + '">' + svg(k) + '</button>').join('') + '</div></div>' +
     '<div class="glabel">規則</div><div class="group">' + sw('cself', '不用對方確認', '集給自己的卡，自己就能直接蓋', c && c.self) +
     '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每天最多蓋幾枚<small>避免一天集太快</small></span><select id="cdaily" style="width:auto">' + [[0, '不限'], [1, '1 枚'], [2, '2 枚'], [3, '3 枚'], [5, '5 枚']].map(([v, t]) => '<option value="' + v + '"' + ((c ? c.daily || 0 : 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>' +
-    '<div class="glabel">可以兌換的票券</div><div class="group pad"><p class="sub" style="margin:0 0 8px;white-space:normal">勾選這張卡集滿能換的票券。票券類型可以套用到好幾張卡。</p><div id="tiers"></div><button class="link" data-act="tkt-new">＋ 新增票券類型</button></div>' +
+    '<div class="glabel">集滿可以換</div><div id="tiers"></div>' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="save-card" data-id="' + (c0 ? c0.id : '') + '">' + (c0 ? '儲存' : '建立') + '</button></div>' + (c0 ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="del-card" data-id="' + c0.id + '">刪除這張卡</button></div>' : ''));
   drawTiers();
 }
@@ -921,8 +921,14 @@ const tktList = () => all('tkt').sort((x, y) => x.n - y.n || String(x.r).localeC
 const moTxt = m => +m ? (+m === 1 ? '1 個月' : m + ' 個月') + '內使用' : '沒有期限';
 const tktMeta = k => [k.val ? '$' + Number(k.val).toLocaleString() : '', k.how || '', moTxt(k.mo)].filter(Boolean).join(' · ');
 function drawTiers() {
-  const ks = tktList();
-  $('tiers').innerHTML = ks.length ? ks.map(k => '<div class="tkpick' + (CF.sel.has(k.id) ? ' on' : '') + '"><button class="tkchk" data-act="tkt-tog" data-id="' + k.id + '" aria-pressed="' + CF.sel.has(k.id) + '">' + svg('check') + '</button><button class="tkinfo" data-act="tkt-tog" data-id="' + k.id + '"><b>' + k.n + ' 枚 · ' + esc(k.r) + '</b><small>' + esc(tktMeta(k)) + '</small></button><button class="tkedit" data-act="tkt-edit" data-id="' + k.id + '" aria-label="修改票券類型">' + svg('tune') + '</button></div>').join('') : '<p class="sub">還沒有票券類型，先新增一個</p>';
+  const ks = tktList(), on = ks.filter(k => CF.sel.has(k.id)), off = ks.filter(k => !CF.sel.has(k.id));
+  const cards = all('card'), cardName = id => { const c = one(id); return c ? c.t : ''; };
+  // tickets not on this card, grouped by the kind of card they already belong to
+  const groups = new Map(); off.forEach(k => { const n = [...new Set((k.cards || []).map(cardName).filter(Boolean))][0] || '還沒套用'; if (!groups.has(n)) groups.set(n, []); groups.get(n).push(k); });
+  const meta = k => [k.val ? '$' + Number(k.val).toLocaleString() : '心意', k.how || ''].filter(Boolean).join(' · ');
+  $('tiers').innerHTML = '<div class="group tklist">' + (on.length ? on.map(k => '<div class="tkline"><span class="tkn" data-act="tkt-edit" data-id="' + k.id + '"><b>' + k.n + '</b><small>枚</small></span><button class="tkmid" data-act="tkt-edit" data-id="' + k.id + '"><b>' + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></button><button class="tkrm" data-act="tkt-tog" data-id="' + k.id + '" aria-label="從這張卡移除">' + svg('plus') + '</button></div>').join('') : '<p class="sub tkempty">還沒有票券。新增一個，或從下面加入已經有的。</p>') +
+    '<button class="tkadd" data-act="tkt-new">' + svg('plus') + '新增票券</button></div>' +
+    (off.length ? '<details class="tkmore"><summary>從其他卡加入<small>' + off.length + '</small>' + svg('chev') + '</summary>' + [...groups].map(([n, xs]) => '<div class="tkgl">' + esc(n) + '</div>' + xs.map(k => '<button class="tkline add" data-act="tkt-tog" data-id="' + k.id + '"><span class="tkn"><b>' + k.n + '</b><small>枚</small></span><span class="tkmid"><b>' + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></span><span class="tkplus">' + svg('plus') + '</span></button>').join('')).join('') + '</details>' : '');
 }
 // What the open card form holds right now, so it can come back after editing a ticket type
 function cardDraft() { return { t: $('cn').value, owner: $('co').value, rule: $('crule').value, fund: +$('cfund').value || 0, self: $('cself').checked, daily: +$('cdaily').value || 0, ci: cardColor, ic: cardIcon, sel: new Set(CF.sel), id: CF.id }; }
@@ -1356,7 +1362,7 @@ const A = {
   'edit-card'(e) { const id = e.dataset && e.dataset.id; cardForm(id ? one(id) : null); },
   ci(e) { cardIcon = e.dataset.k; document.querySelectorAll('.icpick button').forEach(b => b.classList.toggle('on', b.dataset.k === cardIcon)); },
   cc(e) { cardColor = +e.dataset.i; document.querySelectorAll('.colors button').forEach((b, i) => b.classList.toggle('on', i === cardColor)); },
-  'tkt-tog'(e) { const id = e.dataset.id; CF.sel.has(id) ? CF.sel.delete(id) : CF.sel.add(id); drawTiers(); },
+  'tkt-tog'(e) { const id = e.dataset.id, d = document.querySelector('.tkmore'), op = d && d.open; CF.sel.has(id) ? CF.sel.delete(id) : CF.sel.add(id); drawTiers(); const d2 = document.querySelector('.tkmore'); if (d2 && op) d2.open = true; },
   'tkt-new'() { tktForm(null, $('cn') ? cardDraft() : null); },
   'tkt-edit'(e) { tktForm(one(e.dataset.id), $('cn') ? cardDraft() : null); },
   'tkt-manage'() { tktManage(); },

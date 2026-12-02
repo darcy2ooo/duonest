@@ -1479,3 +1479,30 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 .sc .cdef-tags span{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:99px;background:var(--card);font-size:12px;font-weight:600;color:var(--c)}
 .sc .cdef-tags svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sticky button.hearted{border:0;background:none;padding:8px;margin:-8px -2px -8px -8px;cursor:pointer}
+
+/* card form: tickets on this card, then add from others */
+.tklist{padding:4px 0}
+.tkline{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px 10px 16px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left}
+.tkline:last-of-type{border-bottom:0}
+.tkn{flex:none;width:44px;height:44px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--or) 12%,transparent);color:var(--or);line-height:1;cursor:pointer}
+.tkn b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.tkn small{font-size:10px;font-weight:600;margin-top:2px}
+.tkmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;border:0;background:none;padding:0;font:inherit;color:var(--ink);text-align:left}
+.tkmid b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkmid small{font-size:var(--t-cap);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkrm,.tkplus{flex:none;width:32px;height:32px;border-radius:99px;display:grid;place-items:center;border:0;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.tkrm svg,.tkplus svg{width:15px;height:15px;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round}
+.tkrm svg{transform:rotate(45deg)}
+.tkplus{background:color-mix(in srgb,var(--or) 14%,transparent)}
+.tkplus svg{stroke:var(--or)}
+.tkempty{padding:14px 16px;margin:0;white-space:normal}
+.tkadd{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 24px);margin:6px 12px 8px;min-height:44px;border:1.5px dashed color-mix(in srgb,var(--or) 45%,transparent);border-radius:14px;background:none;color:var(--or);font:inherit;font-size:15px;font-weight:700}
+.tkadd svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.tkmore{margin-top:12px;border-radius:var(--r-s,16px);background:var(--card);overflow:hidden}
+.tkmore summary{list-style:none;display:flex;align-items:center;gap:8px;padding:14px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.tkmore summary::-webkit-details-marker{display:none}
+.tkmore summary small{color:var(--mut);font-weight:500}
+.tkmore summary svg{margin-left:auto;width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}
+.tkmore[open] summary svg{transform:rotate(90deg)}
+.tkgl{padding:10px 16px 4px;font-size:var(--t-cap);color:var(--mut);font-weight:600;border-top:1px solid var(--line)}
+.tkline.add .tkn{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--mut)}
