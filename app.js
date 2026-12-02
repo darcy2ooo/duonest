@@ -171,7 +171,8 @@ async function del(id) {
   e.deleted = true; e.updated_at = nowIso(); persist(); soon();
   if (ONLINE) await sb.from('entities').update({ deleted: true, updated_at: e.updated_at }).eq('id', id);
 }
-function log(ic, text, type, ref) { const id = uuid(); put('hist', { id, who: ME, ic, text, type, ref: ref || null, day: T0(), at: nowIso() }); return id; }
+function log(ic, text, type, ref, extra) { const id = uuid(); put('hist', Object.assign({ id, who: ME, ic, text, type, ref: ref || null, day: T0(), at: nowIso() }, extra || {})); return id; }
+const prevOf = c => ({ next: c.next, owner: c.owner == null ? null : c.owner, last: c.last || null, claimed: c.claimed || null });
 async function undel(id) { const e = ENTS.get(id); if (!e) return; e.deleted = false; e.updated_at = nowIso(); persist(); soon(); if (ONLINE) await sb.from('entities').update({ deleted: false, updated_at: e.updated_at }).eq('id', id); }
 const snap = id => { const e = ENTS.get(id); return e ? { kind: e.kind, id, data: JSON.parse(JSON.stringify(e.data)) } : null; };
 const unsnap = s => s && put(s.kind, Object.assign({ id: s.id }, s.data));
@@ -599,7 +600,7 @@ async function giveBatch() {
 /* the partner did a chore: write it down under their name and move the chore on; returns an undo */
 async function markFor(c) {
   const P = other(ME), s0 = snap(c.id), o = c.owner, nx = nextDate(c.f, T0(), false), help = o && o !== P && o !== 'us';
-  const hid = uuid(); await put('hist', { id: hid, who: P, ic: look(c.t, 'house', '')[0], text: c.t + (o === 'us' ? '（一起的）' : help ? '（' + NAME[o] + ' 的）' : ''), type: 'chore', ref: c.id, day: T0(), at: nowIso() });
+  const hid = uuid(); await put('hist', { id: hid, who: P, ic: look(c.t, 'house', '')[0], prev: prevOf(c), text: c.t + (o === 'us' ? '（一起的）' : help ? '（' + NAME[o] + ' 的）' : ''), type: 'chore', ref: c.id, day: T0(), at: nowIso() });
   if (nx === null) await del(c.id); else { const c2 = Object.assign({}, c, { next: nx, owner: c.claimed === P && o === P ? null : c.rot && o && o !== 'us' ? other(o) : o, last: T0() }); delete c2.claimed; await put('chore', c2); }
   return () => { unsnap(s0); del(hid); };
 }
@@ -668,7 +669,7 @@ function longPress(kind, id) {
   else if (kind === 'mk') menu(it.title || '和好紀錄', ago(it.day), [rm]);
   else if (kind === 'photo') menu(it.cap || '合照', ago(it.day), [['view-photo', 'photo', '打開', id], rm]);
   else if (kind === 'req') menu(it.type === 'stamp' ? '蓋章請求' : '兌換請求', it.text || '', [rm]);
-  else if (kind === 'hist') menu('動態紀錄', it.text || '', [rm]);
+  else if (kind === 'hist') menu('動態紀錄', it.text || '', [it.type === 'chore' && it.ref ? ['hist-undo', 'swap', '撤銷這次完成', id] : null, rm].filter(Boolean));
   else if (kind === 'reply') { const [nid, i] = id.split('#'); const n = one(nid), r = n && (n.replies || [])[+i]; if (r) menu('回覆', r.text, [['rp-del', 'trash', '刪除這則回覆', nid, ' data-i="' + i + '"', 1]]); }
 }
 
@@ -961,7 +962,7 @@ const cardOf = (owner, t) => all('card').find(c => c.owner === owner && c.t === 
 async function completeChore(id) {
   const c = one(id); if (!c) return; sfx('done');
   const s0 = snap(id), made = [], o = c.owner, nx = nextDate(c.f, T0(), false);
-  made.push(log(look(c.t, 'house', '')[0], c.t + (o === 'us' ? '（一起的）' : o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id));
+  made.push(log(look(c.t, 'house', '')[0], c.t + (o === 'us' ? '（一起的）' : o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id, { prev: prevOf(c) }));
   const cl = c.claimed === ME && o === ME;
   if (nx === null) await del(c.id); else { const c2 = Object.assign({}, c, { next: nx, owner: cl ? null : c.rot && o && o !== 'us' ? other(o) : o, last: T0() }); delete c2.claimed; await put('chore', c2); }
   const u = chV(c), card = helpCard(ME), P = other(ME);
@@ -985,7 +986,7 @@ const A = {
     const done = all('hist').filter(x => x.type === 'chore' && x.day === t0).sort(byNewest);
     const grp = [['你的', due.filter(c => c.owner === ME)], ['一起', due.filter(c => c.owner === 'us')], ['待認領', due.filter(c => c.owner !== ME && c.owner !== 'us' && c.owner !== P)], [NAME[P] + ' 的', due.filter(c => c.owner === P)]].filter(g => g[1].length);
     const body = grp.map(g => '<div class="glabel">' + esc(g[0]) + ' · ' + g[1].length + '</div><div class="list">' + g[1].map(choreRow).join('') + '</div>').join('') +
-      (done.length ? '<div class="glabel">今天做完的 · ' + done.length + '</div><div class="group">' + done.map(histRow).join('') + '</div>' : '');
+      (done.length ? '<div class="glabel">今天做完的 · ' + done.length + '</div><div class="group">' + done.map(h => histRow(h).replace(/<time>[^<]*<\/time><\/div>$/, '<button class="btn sm ghost hundo" data-act="hist-undo" data-id="' + h.id + '">撤銷</button></div>')).join('') + '</div>' : '');
     sheet('<h3>今天的家事</h3><div class="duesh">' + (body || '<div class="empty" style="background:none">今天沒有排家事</div>') + '</div><div class="btns"><button class="btn ghost" style="flex:1" data-go="chore">看全部家事</button></div>');
   },
   'his-open'() { hisOpen = !hisOpen; render(); },
@@ -1001,6 +1002,22 @@ const A = {
   snooze(e) { close(); closeRow(); const c = one(e.dataset.id); if (!c) return; const s0 = snap(c.id), t0 = T0(); c.next = addD(c.next > t0 ? c.next : t0, 1); put('chore', c); toast(c.t + ' 延到 ' + md(c.next), () => unsnap(s0)); haptic(); },
   handover(e) { close(); const c = one(e.dataset.id); if (!c) return; const s0 = snap(c.id); c.owner = other(c.owner); put('chore', c); if (c.owner !== ME) ping(NAME[ME] + ' 把一件家事交給你', c.t); toast('交給 ' + NAME[c.owner] + ' 了', () => unsnap(s0)); haptic(); },
   'open-card'(e) { openCard(e.dataset.id); },
+  /* take back a finished chore: it is due again as before, its record goes, and a stamp request not yet stamped is withdrawn */
+  'hist-undo'(e) {
+    const h = one(e.dataset.id); if (!h || h.type !== 'chore') return;
+    if (!($('shb') && $('shb').querySelector('.duesh'))) close();
+    const ent = h.ref && ENTS.get(h.ref), c = ent ? ent.data : null, s0 = h.ref ? snap(h.ref) : null, wasDel = ent && ent.deleted;
+    const rq = all('req').find(r => r.type === 'stamp' && r.chore === h.ref && r.day === h.day && (r.from === h.who || r.from === ME));
+    if (c) {
+      const p = h.prev || { next: h.day < c.next ? h.day : c.next, owner: c.owner, last: null, claimed: null };
+      const c2 = Object.assign({}, c, { next: p.next, owner: p.owner, last: p.last }); if (p.claimed) c2.claimed = p.claimed; else delete c2.claimed;
+      if (wasDel) undel(h.ref); put('chore', c2);
+    }
+    if (rq) del(rq.id); del(h.id);
+    const stamped = !rq && c && chV(c) > 0 && h.who === ME;
+    toast('撤銷了：' + (c ? c.t : h.text) + (stamped ? '。章已經蓋了，要撤銷請到集點卡點那枚章' : ''), () => { if (s0) unsnap(s0); if (wasDel) del(h.ref); undel(h.id); if (rq) undel(rq.id); setTimeout(render, 50); });
+    haptic(); render();
+  },
   'ask-info'(e) {
     const r = one(e.dataset.id); if (!r) return; const u = reqU(r), ch = r.chore && one(r.chore), card = one(r.card), mine = r.from === ME, r12 = u % 12, d = r12 ? denOf(r12) : 0;
     const legacy = !r.chore && /輕鬆家事/.test(r.text || '');

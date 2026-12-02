@@ -1377,3 +1377,6 @@ main{padding-top:20px!important}
 .brow small{color:var(--mut);margin-left:auto;font-size:var(--t-cap);flex:none}
 .slot.on.mix{position:relative}
 .slot.on.mix::after{content:"";position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px var(--card)}
+/* v60: undo on finished chores in the today sheet */
+.duesh .hist{align-items:center}
+.duesh .hist .hundo{flex:none;margin-left:auto;color:var(--coral)}
