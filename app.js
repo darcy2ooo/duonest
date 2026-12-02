@@ -181,6 +181,23 @@ const unsnap = s => s && put(s.kind, Object.assign({ id: s.id }, s.data));
 const DAYP = [[7, '一週'], [15, '半個月'], [30, '一個月'], [60, '兩個月'], [90, '三個月'], [180, '半年'], [365, '一年']];
 const days = (id, v, min, unit, list) => '<div class="inline">' + num(id, v, min, 999) + '<span>' + unit + '</span></div><div class="chips wrap dayp" data-for="' + id + '">' + (list || DAYP).map(d => '<button type="button" class="' + (+v === d[0] ? 'on' : '') + '" data-act="dayp" data-k="' + d[0] + '">' + d[1] + '</button>').join('') + '</div>';
 const num = (id, v, min, max) => '<span class="stp"><button type="button" data-act="stp" data-d="-1" aria-label="減少">' + svg('minus') + '</button><input type="number" id="' + id + '" min="' + min + '"' + (max ? ' max="' + max + '"' : '') + ' inputmode="numeric" value="' + v + '"><button type="button" data-act="stp" data-d="1" aria-label="增加">' + svg('plus') + '</button></span>';
+/* 旅行基金: a card can ask both people to put money aside for every stamp (c.fund each).
+   Each stamp batch leaves a 'dep' reminder on the home page until both have tapped 我存了. */
+function fundDue(c, n, why) {
+  if (!c || !(+c.fund > 0) || !(n > 0)) return;
+  const amt = +c.fund * n;
+  put('dep', { card: c.id, t: c.t, c: c.c, amt, n, why: why || '', day: T0(), paid: {} });
+  ping('⏰ 記得存旅行基金', c.t + ' 蓋了 ' + n + ' 枚：兩人各存 $' + amt.toLocaleString());
+  setTimeout(() => toast('⏰ 記得存旅行基金：兩人各存 $' + amt.toLocaleString()), 1600);
+}
+function depBlock() {
+  const ds = all('dep').filter(d => !(d.paid || {})[ME] || !(d.paid || {})[other(ME)]).sort((a, b) => (a.day < b.day ? -1 : 1));
+  if (!ds.length) return '';
+  return '<h2><span class="hd">' + chip('clock', 'var(--coral)') + '旅行基金要存</span></h2><div class="list">' + ds.map(d => {
+    const p = d.paid || {}, me = p[ME], him = p[other(ME)];
+    return '<div class="row dep">' + chip('card', d.c || CAT.us) + '<div class="t"><b>各存 $' + Number(d.amt).toLocaleString() + '</b><span>' + esc(d.t) + ' · ' + md(d.day) + (d.n > 1 ? ' · ' + d.n + ' 枚' : '') + ' · ' + (him ? esc(NAME[other(ME)]) + ' 存好了' : esc(NAME[other(ME)]) + ' 還沒存') + '</span></div><div class="end">' + (me ? '<span class="pill" style="--c:var(--ok)">我存了</span>' : '<button class="btn sm" data-act="dep-paid" data-id="' + d.id + '">我存了</button>') + '</div></div>';
+  }).join('') + '</div>';
+}
 function ping(title, body) { if (ONLINE && JOINED) sb.functions.invoke('notify', { body: { title, body } }).catch(() => {}); }
 
 /* ---------- schedule logic ---------- */
@@ -315,6 +332,7 @@ const PAGES = {
     const live = all('note').filter(noteOn).sort(byNewest);
     const tp = plans(t0).filter(p => !p.ok), tm = plans(addD(t0, 1)), nowM = new Date().getHours() * 60 + new Date().getMinutes(), np = tp.find(p => p.s + p.d > nowM) || tp[0];
     if (reqs.length) h += '<h2 id="confirm" class="first"><span class="hd">' + chip('bell', 'var(--coral)') + '等你處理<small class="cnt2">' + reqs.length + '</small></span>' + (stampReqs().length > 1 ? '<button class="btn sm soft" data-act="stamp-all">' + svg('star') + '一次蓋完</button>' : '') + '</h2><div class="list">' + reqs.map(reqBox).join('') + '</div>';
+    h += depBlock();
     /* hero: the one block that says how today stands — chores left, what is next, and anything waiting on you */
     const headline = due.length ? '還有 <b>' + due.length + '</b> 件家事' : total ? '今天的家事都做完了' : '今天沒有排家事';
     const sub = due.length ? [mineC.length ? '你的 ' + mineC.length : '', usC.length ? '一起 ' + usC.length : '', freeC.length ? '誰有空 ' + freeC.length : ''].filter(Boolean).join(' · ') : total ? '完成 ' + doneToday + ' 件，好好休息' : '可以排點想做的事';
@@ -685,7 +703,7 @@ async function giveStamp(cid, rid, chid) {
   const c = one(cid); if (!c) return; const s0 = snap(cid);
   const day = sdDay(), ch = chid && one(chid), rq = rid && one(rid), why = ch ? ch.t : ($('sw-why') && $('sw-why').value.trim()) || (rq && rq.text) || c.rule || '謝謝你';
   const u = ch ? chV(ch) || 12 : rq ? reqU(rq) : 12, add = addU(c, u, why, null, false, (rq && askItems(rq)) || undefined, day), n = add.length, idx = c.stamps.length;
-  close(); if (n) await ritual(ini(ME), c.c, idx, day); await put('card', c); if (rid) del(rid);
+  close(); if (n) await ritual(ini(ME), c.c, idx, day); await put('card', c); if (rid) del(rid); fundDue(c, n, why);
   const chUndo = ch ? await markFor(ch, day) : null;
   const to = c.owner === 'us' ? null : c.owner;
   const hid = log('star', (to && to !== ME ? '幫 ' + NAME[to] + ' 蓋 ' + frac(u) + ' 枚章：' : '蓋章：') + why + (day < T0() ? '（補 ' + md(day) + '）' : ''), 'stamp');
@@ -891,7 +909,7 @@ function cardForm(c0, draft) {
   cardColor = draft ? draft.ci : c ? Math.max(0, PAL.indexOf(c.c)) : 0; cardIcon = draft ? draft.ic : c ? cardIc(c) : 'star';
   const ow = c ? c.owner : ME;
   sheet('<h3>' + (c0 ? '修改集點卡' : '新增集點卡') + '</h3>' +
-    '<div class="glabel">基本</div><div class="group pad"><label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡"><label for="co">集給誰</label><select id="co"><option value="' + ME + '"' + (ow === ME ? ' selected' : '') + '>我（對方幫我蓋）</option><option value="' + other(ME) + '"' + (ow === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '（我幫對方蓋）</option><option value="us"' + (ow === 'us' ? ' selected' : '') + '>我們一起（誰都能蓋）</option></select><label for="crule">這張卡的定義</label><input type="text" id="crule" maxlength="80" value="' + (c ? esc(c.rule || '') : '') + '" placeholder="什麼時候可以記一枚章、獎品是什麼性質"></div>' +
+    '<div class="glabel">基本</div><div class="group pad"><label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡"><label for="co">集給誰</label><select id="co"><option value="' + ME + '"' + (ow === ME ? ' selected' : '') + '>我（對方幫我蓋）</option><option value="' + other(ME) + '"' + (ow === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '（我幫對方蓋）</option><option value="us"' + (ow === 'us' ? ' selected' : '') + '>我們一起（誰都能蓋）</option></select><label for="cfund">旅行基金：每蓋一枚，兩人各存（可不填）</label><div class="inline" style="gap:6px"><span class="sub">$</span><input type="number" id="cfund" min="0" step="100" inputmode="numeric" value="' + (c && c.fund ? c.fund : '') + '" placeholder="例如 2000"></div><label for="crule">這張卡的定義</label><input type="text" id="crule" maxlength="80" value="' + (c ? esc(c.rule || '') : '') + '" placeholder="什麼時候可以記一枚章、獎品是什麼性質"></div>' +
     '<div class="glabel">外觀</div><div class="group pad"><label>顏色</label><div class="colors">' + PAL.map((p, i) => '<button data-act="cc" data-i="' + i + '" class="' + (i === cardColor ? 'on' : '') + '" style="background:' + p + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>卡片圖示</label><div class="icpick">' + CARD_IC.map(k => '<button data-act="ci" data-k="' + k + '" class="' + (k === cardIcon ? 'on' : '') + '" aria-label="' + k + '">' + svg(k) + '</button>').join('') + '</div></div>' +
     '<div class="glabel">規則</div><div class="group">' + sw('cself', '不用對方確認', '集給自己的卡，自己就能直接蓋', c && c.self) +
     '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每天最多蓋幾枚<small>避免一天集太快</small></span><select id="cdaily" style="width:auto">' + [[0, '不限'], [1, '1 枚'], [2, '2 枚'], [3, '3 枚'], [5, '5 枚']].map(([v, t]) => '<option value="' + v + '"' + ((c ? c.daily || 0 : 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>' +
@@ -907,7 +925,7 @@ function drawTiers() {
   $('tiers').innerHTML = ks.length ? ks.map(k => '<div class="tkpick' + (CF.sel.has(k.id) ? ' on' : '') + '"><button class="tkchk" data-act="tkt-tog" data-id="' + k.id + '" aria-pressed="' + CF.sel.has(k.id) + '">' + svg('check') + '</button><button class="tkinfo" data-act="tkt-tog" data-id="' + k.id + '"><b>' + k.n + ' 枚 · ' + esc(k.r) + '</b><small>' + esc(tktMeta(k)) + '</small></button><button class="tkedit" data-act="tkt-edit" data-id="' + k.id + '" aria-label="修改票券類型">' + svg('tune') + '</button></div>').join('') : '<p class="sub">還沒有票券類型，先新增一個</p>';
 }
 // What the open card form holds right now, so it can come back after editing a ticket type
-function cardDraft() { return { t: $('cn').value, owner: $('co').value, rule: $('crule').value, self: $('cself').checked, daily: +$('cdaily').value || 0, ci: cardColor, ic: cardIcon, sel: new Set(CF.sel), id: CF.id }; }
+function cardDraft() { return { t: $('cn').value, owner: $('co').value, rule: $('crule').value, fund: +$('cfund').value || 0, self: $('cself').checked, daily: +$('cdaily').value || 0, ci: cardColor, ic: cardIcon, sel: new Set(CF.sel), id: CF.id }; }
 // Rebuild each card's reward list from the ticket types applied to it (keeps redeem logic on c.tiers)
 function applyTkt(cardIds) {
   const ks = tktList();
@@ -1042,7 +1060,7 @@ async function obCreate() {
     for (const x of OB.cc) if (x.on) await put('chore', { t: x.t, f: { type: 'weekly', days: [6] }, owner: null, rot: false, big: false, next: nextDate({ type: 'weekly', days: [6] }, t0, true), by: 'd' });
     for (const x of OB.sc) if (x.on) await put('supply', { t: x.t, g: '日用品', every: 30, lastAt: t0, dates: [], auto: true });
     for (let i = 0; i < TPL_S.length; i++) { const t = TPL_S[i]; if (!OB.s[i].on) continue; await put('supply', { t: t[0], g: t[1], every: t[2], lastAt: t0, dates: [], auto: true }); }
-    const CARDS = [['家事幫手卡', 'd', 'var(--or)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--peri)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--sky)', [[10, '一封手寫信']]], ['我們一起', 'us', 'var(--lime)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
+    const CARDS = [['家事幫手卡', 'd', 'var(--or)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--peri)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--sky)', [[10, '一封手寫信']]], ['就愛卡', 'us', 'var(--lime)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
     for (const c of CARDS) await put('card', { t: c[0], owner: c[1], c: c[2], tiers: c[3].map(([n, r]) => ({ n, r, got: false })), stamps: [] });
     OB.busy = false; OB.step = 7; ob();
     afterEnter();
@@ -1275,6 +1293,7 @@ const A = {
   'tk-open'(e) { tkSheet(e.dataset.id); },
   'tk-edit'(e) { tkEdit(e.dataset.id); },
   'tk-save'(e) { const t = one(e.dataset.id); if (!t) return; const r = $('tk-r').value.trim(); if (!r) { bad('tk-r', '票券名稱不能空白'); return; } const exp = $('tk-exp').value || ''; put('enjoy', Object.assign(t, { r, how: $('tk-how').value.trim(), exp })); tkSheet(t.id); toast('票券更新了'); },
+  'dep-paid'(e) { const d = one(e.dataset.id); if (!d) return; const prev = JSON.parse(JSON.stringify(d.paid || {})); d.paid = Object.assign({}, d.paid, { [ME]: T0() }); put('dep', d); ping(NAME[ME] + ' 存好旅行基金了', '$' + Number(d.amt).toLocaleString() + ' · ' + d.t); toast('存好了 $' + Number(d.amt).toLocaleString(), () => put('dep', Object.assign(d, { paid: prev }))); haptic(); },
   'tk-all'() { tkAll(); },
   async reply(e) { const n = one(e.dataset.id), i = $('rp'), t = i ? i.value.trim() : ''; if (!n) return; if (!t) { bad('rp', '先寫一句話'); return; } n.replies = [...(n.replies || []), { by: ME, text: t, at: nowIso() }].slice(-20); await put('note', n); sfx('send'); haptic(); ping(NAME[ME] + ' 回了你的便利貼', t); A['view-note']({ dataset: { id: n.id } }); render(); },
   heart(e) { const n = one(e.dataset.id); n.heart = !n.heart; put('note', n); if ($('sheet').classList.contains('on')) A['view-note']({ dataset: { id: n.id } }); if (n.heart) { haptic(); ping(NAME[ME] + ' 回了你一個愛心', n.text); } },
@@ -1344,7 +1363,7 @@ const A = {
   'save-card'(e) {
     const t = $('cn').value.trim(); if (!t) { bad('cn', '先填卡片名稱'); return; }
     if (!CF.sel.size) { toast('至少勾一種可以兌換的票券'); return; }
-    const c = (e.dataset.id ? one(e.dataset.id) : null) || { id: uuid(), stamps: [] }; Object.assign(c, { t, owner: $('co').value, c: PAL[cardColor], ic: cardIcon, rule: $('crule').value.trim(), self: $('cself').checked, daily: +$('cdaily').value || 0 }); put('card', c);
+    const c = (e.dataset.id ? one(e.dataset.id) : null) || { id: uuid(), stamps: [] }; Object.assign(c, { t, owner: $('co').value, c: PAL[cardColor], ic: cardIcon, rule: $('crule').value.trim(), fund: Math.max(0, Math.round(+$('cfund').value || 0)), self: $('cself').checked, daily: +$('cdaily').value || 0 }); put('card', c);
     tktList().forEach(k => { const has = (k.cards || []).includes(c.id), want = CF.sel.has(k.id); if (has !== want) put('tkt', Object.assign(k, { cards: want ? [...(k.cards || []), c.id] : (k.cards || []).filter(x => x !== c.id) })); });
     applyTkt([c.id]);
     close(); tab = 'cards'; toast('集點卡已儲存'); render();
@@ -1397,7 +1416,7 @@ const A = {
   'write-mk'(e) { const m = one(e.dataset.id); sheet('<h3>' + esc(m.title) + '</h3><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf"><div class="btns"><button class="btn" style="flex:1" data-act="save-mk2" data-id="' + m.id + '">送出我的版本</button></div>'); },
   'save-mk2'(e) { const m = one(e.dataset.id), w = $('mw').value.trim(); if (!w) { toast('寫一下發生什麼'); return; } m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; put('makeup', m); ping(NAME[ME] + ' 也寫好和好紀錄了', '可以一起看了'); close(); toast(m[other(ME)] ? '兩個人都寫好了，可以一起看' : '已送出'); },
   async makeup(e) { const m = one(e.dataset.id), a = $('agree' + m.id), v = a ? a.value.trim() : ''; if (a) a.blur(); await A._mk(m, v); render(); },
-  async _mk(m, agree) { m.agree = agree || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '我們一起'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
+  async _mk(m, agree) { m.agree = agree || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '就愛卡'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); fundDue(c, 1, '和好：' + m.title); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
   'save-set'() { saveSet(); },
   async push() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { sheet('<h3>先加到主畫面</h3><p>iPhone 要先把 DuoNest 加到主畫面才能收通知：</p><ol style="line-height:2;padding-left:20px"><li>用 Safari 打開這個網址</li><li>按下方的「分享」按鈕</li><li>選「加入主畫面」</li><li>從主畫面打開 DuoNest，再回到這裡開啟通知</li></ol><p class="sub">需要 iOS 16.4 以上。</p>'); return; }
