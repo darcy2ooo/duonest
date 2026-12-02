@@ -2020,3 +2020,19 @@ html.lock #coach{display:none}
 /* the white note colour: same visible size as the others (fill inside the white gap, with a thin grey edge) */
 .colors button.sw-w{background:#ffffff!important;border:3px solid var(--card)!important;box-shadow:0 0 0 1px var(--line),inset 0 0 0 1.5px #c9c8c2!important}
 .colors button.sw-w.on{box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px #c9c8c2!important}
+/* blocks that do something when tapped: a gentle press */
+.tapable{cursor:pointer;transition:transform .15s ease}
+.tapable:active{transform:scale(.985)}
+.cdef{cursor:pointer}
+/* no native scrollbar: a thin coloured progress line at the very top instead */
+html,body,.sh-body,#shb{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,.sh-body::-webkit-scrollbar,#shb::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
+#scrollp{position:fixed;top:0;left:0;right:0;height:3px;z-index:20;pointer-events:none;background:transparent}
+#scrollp i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:linear-gradient(90deg,var(--or),color-mix(in srgb,var(--or) 55%,var(--pink)));border-radius:0 3px 3px 0;transition:transform .08s linear,opacity .3s}
+#scrollp.idle i{opacity:0}
+.sh-top .shp{position:absolute;left:24px;right:24px;bottom:0;height:3px;border-radius:3px;overflow:hidden;pointer-events:none}
+.sh-top .shp i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:var(--or);opacity:.85}
+.sh-top{position:relative}
+.tk.big.hop{animation:tkHop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tkHop{40%{transform:translateY(-6px) rotate(-1.5deg)}}
+.wk-d{flex:none;font-size:12px;color:var(--mut);white-space:nowrap}
