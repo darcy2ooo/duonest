@@ -1529,7 +1529,7 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 
 /* ===================================================================
    Calm theme (v89): warm paper background, flat white cards, pill
-   controls, one dusty-blue accent and soft pastel category colours.
+   controls, the orange accent and soft pastel category colours.
    Inspired by quiet habit-tracker UIs; this layer only restyles —
    layout and structure stay ours.
    =================================================================== */
@@ -1538,7 +1538,7 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
   --ink:light-dark(#2e2e2c,#f1f1ef);--mut:light-dark(#8e8d88,#9b9b98);--line:light-dark(#efeee9,#2b2c30);
   --glass:var(--card);--glass2:var(--card);--edge:transparent;--gsh:none;
   /* accent (buttons, selected states) */
-  --or:#6b93c3;
+  --or:#ea8656;
   /* categories: soft pastels that still read as icons on white */
   --peach:#efae6c;--amber:#e3bf4f;--pink:#e99bb5;--lime:#8fc184;--lilac:#a99ce0;--sky:#7dbcd8;--teal:#7dbdae;--peri:#8f9cd9;
   --coral:#e07d7d;--ok:#76b38d;--pd:#e79c8a;--pb:#7d9fcf;
