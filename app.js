@@ -110,7 +110,7 @@ let JOINED = false;         // has the partner joined?
 const ENTS = new Map();     // id -> row
 let cardF = null; // null = not picked yet: open on my own cards
 let hisOpen = false;
-let choreW = null, choreQ = ''; // chores list: whose (null = not picked yet: open on mine) and search text
+let choreW = null, choreQ = '', choreS = false; // chores list: whose (null = not picked yet: open on mine) and search text
 let tab = 'today', homeSeg = 'chore', choreF = '全部', noteColor = 0, cardColor = 0;
 const other = u => (u === 'd' ? 'b' : 'd');
 const ini = u => ((NAME[u] || '?').trim().charAt(0) || '?').toUpperCase();
@@ -333,8 +333,11 @@ const PAGES = {
       (nt ? '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">下一個獎勵</span><span class="val"><span class="big">' + (nt.n - hn) + '</span><small>枚就換</small></span><span class="mini">' + esc(nt.r) + (potList(hc).length ? ' · ' + potTxt(hc, true) : '') + '</span></button>' : '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + hn + '</span><small>枚</small></span><span class="mini">看集點卡</span></button>') + '</div>';
     const rec = all('hist').sort(byNewest).slice(0, 3);
     if (rec.length) h += '<h2><span class="hd">最近動態</span><span class="h2b"><button class="btn sm ghost" data-act="history">全部</button></span></h2><div class="panel" style="padding:4px 20px">' + rec.map(histRow).join('') + '</div>';
-    const gotLive = live.filter(n => n.to === ME);
-    if (gotLive.length) h += '<h2><span class="hd">' + chip('note', CAT.note) + esc(NAME[other(ME)]) + ' 貼給你</span><span class="h2b"><button class="btn sm ghost" data-act="notes">全部</button></span></h2><div class="stickies row1">' + gotLive.map(n => sticky(n)).join('') + '</div>';
+    // Sticky notes always have a place on the home page: what's up now (to me first), else the latest ones I got.
+    const gotLive = live.filter(n => n.to === ME), sentLive = live.filter(n => n.from === ME), lastGot = all('note').filter(n => n.to === ME).sort(byNewest).slice(0, 3);
+    const showN = gotLive.length || sentLive.length ? [...gotLive, ...sentLive] : lastGot;
+    h += '<h2><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-act="notes">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2>' +
+      (showN.length ? '<div class="stickies row1">' + showN.map(n => sticky(n)).join('') + '</div>' : '<div class="empty sm">' + empty('note', CAT.note) + '還沒有便利貼，貼一張給 ' + esc(NAME[other(ME)]) + '</div>');
     return h;
   },
   home() {
@@ -418,21 +421,33 @@ const VIEWS = {
 };
 const VIEW = Object.assign({ chore: 'due', supply: 'left', bill: 'due' }, LS.get('view2', null) || {}), FOLD = {};
 const curView = k => VIEWS[k].find(v => v[0] === VIEW[k]) || VIEWS[k][0];
+// Chores toolbar. Row 1: whose chores, as chips that scroll sideways (an empty group hides unless picked).
+// Row 2: how the list is arranged, how many, and a search button that turns the row into a search field.
+const chOwn = (c, w) => w === 'all' || (w === 'none' ? c.owner !== ME && c.owner !== 'us' && c.owner !== other(ME) : c.owner === w);
 function choreTools() {
   const cs = all('chore'); if (!cs.length) return '';
   if (choreW === null) choreW = ME;
-  const n = w => cs.filter(c => w === 'all' || (w === 'none' ? c.owner !== ME && c.owner !== 'us' && c.owner !== other(ME) : c.owner === w)).length;
-  const W = [['all', '全部'], [ME, '我'], [other(ME), NAME[other(ME)]], ['us', '一起']].concat(n('none') ? [['none', '待認領']] : []);
-  return '<label class="csearch">' + svg('search') + '<input type="search" id="chq" enterkeyhint="search" autocomplete="off" placeholder="找家事" aria-label="找家事" value="' + esc(choreQ) + '"><button class="cq-x' + (choreQ ? '' : ' hide') + '" data-act="chq-x" aria-label="清除">' + svg('plus') + '</button></label>' +
-    '<div class="seg cseg chw' + (choreQ ? ' dim' : '') + '">' + W.map(([k, l]) => '<button class="' + (choreW === k ? 'on' : '') + '" data-act="chw" data-k="' + esc(k) + '">' + esc(l) + ' <small>' + n(k) + '</small></button>').join('') + '</div>';
+  const n = w => cs.filter(c => chOwn(c, w)).length;
+  const W = [[ME, '我'], [other(ME), NAME[other(ME)]], ['us', '一起'], ['none', '待認領'], ['all', '全部']].filter(([k]) => k === 'all' || k === choreW || n(k));
+  return '<div class="chips fchips' + (choreS ? ' dim' : '') + '">' + W.map(([k, l]) => '<button class="' + (choreW === k ? 'on' : '') + '" data-act="chw" data-k="' + esc(k) + '">' + esc(l) + '<small>' + n(k) + '</small></button>').join('') + '</div>' +
+    '<div class="vbar chbar" id="chBar">' + choreBar() + '</div>';
 }
-// Typing searches every chore, whoever does it; with no text the 我/Brian/一起 filter applies.
-function choreList() {
+function choreBar() {
+  if (choreS) return '<label class="csearch">' + svg('search') + '<input type="search" id="chq" enterkeyhint="search" autocomplete="off" placeholder="找全部的家事" aria-label="找家事" value="' + esc(choreQ) + '"></label><button class="cq-cancel" data-act="chq-x" onpointerdown="event.preventDefault()">取消</button>';
+  const v = curView('chore');
+  return '<button class="vsel" data-act="vw-menu" data-k="chore">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><span class="chbar-r"><small id="chN"></small><button class="cq-btn" data-act="chq-open" aria-label="找家事">' + svg('search') + '</button></span>';
+}
+// While searching, every chore is searched whoever does it; otherwise the chip filter applies.
+function chorePick() {
   const q = choreQ.trim().toLowerCase(), w = choreW || ME;
-  const pick = q ? c => String(c.t).toLowerCase().includes(q) : w === 'all' ? null : w === 'none' ? c => c.owner !== ME && c.owner !== 'us' && c.owner !== other(ME) : c => c.owner === w;
-  return listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>', pick, q ? '找不到「' + esc(choreQ.trim()) + '」' : null);
+  return choreS && q ? c => String(c.t).toLowerCase().includes(q) : choreS ? null : w === 'all' ? null : c => chOwn(c, w);
 }
-function chqRefresh() { const l = $('chList'); if (l) l.innerHTML = choreList(); const x = document.querySelector('.cq-x'); if (x) x.classList.toggle('hide', !choreQ); const g = document.querySelector('.chw'); if (g) g.classList.toggle('dim', !!choreQ); }
+function choreList() {
+  const q = choreQ.trim(), pick = chorePick(), v = curView('chore'), k = all('chore').filter(c => (!v[4] || v[4](c)) && (!pick || pick(c))).length;
+  setTimeout(() => { const e = $('chN'); if (e) e.textContent = k + ' 項'; }, 0);
+  return listView('chore', choreRow, '<div class="empty">' + empty('house', CAT.chore) + '還沒有家事</div>', pick, choreS && q ? '找不到「' + esc(q) + '」' : null, true);
+}
+function chqRefresh() { const l = $('chList'); if (l) l.innerHTML = choreList(); }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'chq') { choreQ = e.target.value; chqRefresh(); } });
 document.addEventListener('keydown', e => { if (e.target && e.target.id === 'chq' && e.key === 'Enter') e.target.blur(); });
 const whoG = o => o === ME ? [0, '我的'] : o === other(ME) ? [1, NAME[other(ME)] + ' 的'] : o === 'us' ? [2, '一起'] : [3, '待認領'];
@@ -448,9 +463,9 @@ const VSORT = {
   supply: { left: (a, b) => supLeft(a) / a.every - supLeft(b) / b.every, name: byName, every: (a, b) => a.every - b.every || byName(a, b) },
   bill: { due: (a, b) => left(billDate(a)) - left(billDate(b)), amt: (a, b) => (+b.amt || 0) - (+a.amt || 0), name: byName }
 };
-function listView(kind, rowFn, emptyHtml, pick, none) {
+function listView(kind, rowFn, emptyHtml, pick, none, bare) {
   const v = curView(kind), src = all(kind), items = (v[4] ? src.filter(v[4]) : src).filter(pick || (() => true)).sort(VSORT[kind][v[3]]);
-  let h = '<div class="vbar"><button class="vsel" data-act="vw-menu" data-k="' + kind + '">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><small>' + src.length + ' 項</small></div>';
+  let h = bare ? '' : '<div class="vbar"><button class="vsel" data-act="vw-menu" data-k="' + kind + '">' + svg('tune') + '<span>' + esc(v[1]) + '</span>' + svg('chev') + '</button><small>' + src.length + ' 項</small></div>';
   if (!src.length) return h + '<div class="list">' + emptyHtml + '</div>';
   if (!items.length) return h + '<div class="list"><div class="empty sm">' + empty('check', 'var(--ok)') + (none || '這裡目前沒有項目') + '</div></div>';
   const gf = VGRP[kind][v[2]]; if (!gf) return h + '<div class="list">' + items.map(rowFn).join('') + '</div>';
@@ -1038,10 +1053,13 @@ async function completeChore(id, day) {
   const s0 = snap(id), made = [], o = c.owner, nx = nextDate(c.f, day, false);
   made.push(log(look(c.t, 'house', '')[0], c.t + (o === 'us' ? '（一起的）' : o && o !== ME ? '（' + NAME[o] + ' 的）' : ''), 'chore', c.id, { prev: prevOf(c), day }));
   await moveOn(c, day, ME);
-  const u = chV(c), card = helpCard(ME), P = other(ME);
+  const P = other(ME), both = o === 'us', full = chV(c), u = both ? Math.ceil(full / 2) : full, card = helpCard(ME);
   if (u && card) made.push(await put('req', { type: 'stamp', from: ME, to: P, card: card.id, u, chore: c.id, text: c.t, day }));
-  const undo = () => { unsnap(s0); made.forEach(x => del(x)); setTimeout(render, 50); };
-  if (u && card) { ping(NAME[ME] + ' 做了' + c.t, '幫 ' + NAME[ME] + ' 蓋 ' + frac(u) + ' 枚章'); toast('完成！已請 ' + NAME[P] + ' 幫你蓋 ' + frac(u) + ' 枚章', undo); }
+  // A chore done together splits its stamps: my half waits for the partner as usual, theirs goes straight onto their card.
+  let pe = null; if (both && full > 1) { pe = await earn(P, Object.assign({}, c, { v: Math.floor(full / 2) })); if (pe) made.push(() => pe.undo()); }
+  const undo = () => { unsnap(s0); made.forEach(x => typeof x === 'function' ? x() : del(x)); setTimeout(render, 50); };
+  if (u && card && pe) { ping(NAME[ME] + ' 和你一起做了' + c.t, '章平分，你那份已經蓋上了'); toast('一起完成！章平分，' + NAME[P] + ' 那份已蓋上，你這份等 ' + NAME[P] + ' 蓋', undo); }
+  else if (u && card) { ping(NAME[ME] + ' 做了' + c.t, '幫 ' + NAME[ME] + ' 蓋 ' + frac(u) + ' 枚章'); toast('完成！已請 ' + NAME[P] + ' 幫你蓋 ' + frac(u) + ' 枚章', undo); }
   else toast(day < T0() ? '補記了 ' + md(day) + ' 做的' + c.t : nx === null ? '完成，這件一次性的家事結束了' : '完成，下次是 ' + md(nx) + (c.rot && o && o !== 'us' ? '，換 ' + NAME[other(o)] : ''), undo);
   haptic(); render();
 }
@@ -1188,8 +1206,9 @@ const A = {
   heart(e) { const n = one(e.dataset.id); n.heart = !n.heart; put('note', n); if ($('sheet').classList.contains('on')) A['view-note']({ dataset: { id: n.id } }); if (n.heart) { haptic(); ping(NAME[ME] + ' 回了你一個愛心', n.text); } },
   seg(e) { homeSeg = e.dataset.k; render(); },
   cf(e) { choreF = e.dataset.k; render(); },
-  chw(e) { choreW = choreW === e.dataset.k && e.dataset.k !== 'all' ? 'all' : e.dataset.k; choreQ = ''; render(); },
-  'chq-x'() { choreQ = ''; const i = $('chq'); if (i) { i.value = ''; i.focus(); } chqRefresh(); },
+  chw(e) { choreW = e.dataset.k; choreS = false; choreQ = ''; render(); },
+  'chq-open'() { choreS = true; choreQ = ''; render(); setTimeout(() => { const i = $('chq'); if (i) i.focus(); }, 0); },
+  'chq-x'() { choreS = false; choreQ = ''; const i = $('chq'); if (i) i.blur(); render(); },
   'fold-tg'(e) { const f = e.parentElement, b = f.querySelector('.fold-b'), open = b.hidden; f.parentElement.querySelectorAll('.fold.open').forEach(o => { if (o !== f) { o.classList.remove('open'); o.querySelector('.fold-b').hidden = true; } }); b.hidden = !open; f.classList.toggle('open', open); if (open) setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); haptic(); },
   'nx-q'(e) { const k = e.dataset.k, d = k === 'f' ? (nextDate(readFreq(), T0(), false) || T0()) : addD(T0(), +k); $('inx-box').outerHTML = calGrid('inx', d); e.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e)); haptic(); },
   'nx-fix'() { const l = nxStale(); if (!l.length) { close(); render(); return; } sheet('<h3>調整下次日期</h3><p class="sub" style="margin-top:-6px">這些長週期的家事還沒做過紀錄，所以排在今天。最近做過的，選下次什麼時候再做。</p>' + l.map(c => '<div class="nxrow"><b>' + esc(c.t) + '</b><small>' + esc(freqTxt(c.f)) + '</small><div class="chips wrap dayp">' + [['7', '一週後'], ['30', '一個月後'], ['f', '剛做過（' + md(nextDate(c.f, T0(), false) || T0()) + '）']].map(o => '<button type="button" data-act="nx-set" data-id="' + c.id + '" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>').join('') + '<div class="btns stick"><button class="btn" style="flex:1" data-act="close">好了</button></div>'); },
