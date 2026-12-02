@@ -1331,3 +1331,17 @@ h2 .cnt2{display:inline-grid;place-items:center;min-width:22px;height:22px;paddi
 .tally.his>.av{display:inline-grid;place-items:center;width:24px;height:24px;font-size:11px;gap:0}
 #confirm + .list{margin-bottom:22px}
 .list + .seg.cseg{margin-top:18px}
+/* v55 one spacing rhythm for every page: 36px between sections, 12px under a heading, 16px between blocks */
+#main > *{margin-top:0!important;margin-bottom:0!important}
+#main > * + *{margin-top:16px!important}
+#main > * + h2{margin-top:36px!important}
+#main > h2 + *{margin-top:12px!important}
+#main > :is(.list,.hero,.stickies,.panel,.bento,.photos,.sc,.mk,section.grp) + :not(h2){margin-top:20px!important}
+#main > h2:first-child{margin-top:4px!important}
+/* calmer headings: no icon tiles, quiet secondary buttons */
+h2 .hd > .ic{display:none}
+h2 .btn.sm.ghost{background:none;color:var(--mut);box-shadow:none;padding:0 6px;font-weight:600}
+.pc-e:empty{display:none}
+.tally.nxl>svg:first-child{fill:none;stroke:var(--or);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;width:16px;height:16px}
+.tally.nxl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#main > .tally + .tally{margin-top:8px!important}
