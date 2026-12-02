@@ -101,6 +101,27 @@ function sfx(k) {
   else if (k === 'send') { swish(a, t, 0.2, 0.05 * V, 600, 3000, 1.4); bell(a, 2093, t + 0.16, 0.018 * V, 0.4); } // a breath that flies off, then a chime
   else if (k === 'del') { [0, 0.045, 0.1].forEach((d, i) => swish(a, t + d, 0.05, (0.05 - i * 0.012) * V, 1800 - i * 400, 900, 2)); } // paper crumple
 }
+/* Opening sound, timed to the logo animation (1.4s, starts with the first paint):
+   0–0.7s the two circles glide in from left and right → two soft breaths panned left/right, rising;
+   0.73s they meet → a warm two-note bloom;  0.9–1.2s they part → two tiny bells drifting apart;  then the screen fades. */
+function introSound() {
+  if (!soundOn() || !document.getElementById('intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const a = ac(); if (!a) return;
+  const go = () => {
+    const el = performance.now() / 1000; if (el > 1.1) return; // too late to line up with the picture
+    const t0 = a.currentTime - el + 0.02, V = 0.6, pan = (x, node) => { if (!a.createStereoPanner) return node; const p = a.createStereoPanner(); p.pan.value = x; node.connect(p); return p; };
+    const breath = (x, f1, f2, at, dur, vol) => { const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(f1, at); f.frequency.exponentialRampToValueAtTime(f2, at + dur);
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      src.connect(f).connect(g); pan(x, g).connect(a.destination); src.start(at); src.stop(at + dur + 0.02); };
+    const ring = (x, f, at, dur, vol) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); pan(x, g).connect(a.destination); o.start(at); o.stop(at + dur + 0.02); };
+    const now = Math.max(t0, a.currentTime);
+    if (t0 + 0.1 >= a.currentTime) { breath(-0.7, 400, 1200, Math.max(now, t0 + 0.05), 0.68, 0.05 * V); breath(0.7, 450, 1300, Math.max(now, t0 + 0.05), 0.68, 0.04 * V); }
+    const m = t0 + 0.73; if (m > a.currentTime) { ring(0, 392, m, 0.9, 0.05 * V); ring(0, 587, m + 0.03, 0.8, 0.035 * V); ring(0, 784, m, 0.25, 0.015 * V); }
+    const sp = t0 + 0.95; [[-0.6, 1568], [0.6, 2093]].forEach(([x, f], i) => ring(x, f, sp + i * 0.08, 0.45, 0.022 * V));
+  };
+  if (a.state === 'running') go(); else a.resume().then(() => { if (a.state === 'running') go(); }).catch(() => {});
+}
 // iOS only lets audio start inside a user gesture: unlock on every gesture until it runs
 function unlockAudio() { if (!soundOn()) return; const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
 ['touchend', 'click', 'pointerup'].forEach(ev => addEventListener(ev, unlockAudio, { capture: true, passive: true }));
@@ -634,10 +655,12 @@ function render() {
    and on the first view of each session the row slides right then left to show what is underneath. */
 let coachPlayed = false;
 function coach() {
-  if (LS.get('swiped', 0)) return;
-  const w = main.querySelector('.swipe'), r = w && w.querySelector('.row'); if (!r || w.nextElementSibling && w.nextElementSibling.classList.contains('coach')) return;
+  const old = document.getElementById('coach'), w = !LS.get('swiped', 0) && main.querySelector('.swipe'), r = w && w.querySelector('.row');
+  if (!r) { if (old) old.remove(); return; }
   const k = r.dataset.kind, done = k === 'supply' ? '補好了' : k === 'bill' ? '繳好了' : k === 'claim' ? '我來做' : '完成';
-  w.insertAdjacentHTML('afterend', '<div class="coach" role="note"><span class="co-g"><i class="co-r">' + svg('chev') + '</i>往右滑<b>' + done + '</b></span><span class="co-g"><i class="co-l">' + svg('chev') + '</i>往左滑<b>更多</b></span><span class="co-g"><i>' + svg('clock') + '</i>長按<b>選單</b></span><button class="co-x" data-act="coach-x" aria-label="知道了">知道了</button></div>');
+  const html = '<div class="co-demo" aria-hidden="true"><i class="co-l">' + svg('chev') + '</i><span class="co-row"><em></em><em></em></span><i class="co-r">' + svg('chev') + '</i></div><div class="co-t"><b>清單可以滑動</b><span>往右滑' + done + '・往左滑更多・長按開選單</span></div><button class="co-x" data-act="coach-x">知道了</button>';
+  if (old) { old.querySelector('.co-t span').textContent = '右滑' + done + '・左滑更多・長按選單'; }
+  else { const c = document.createElement('div'); c.id = 'coach'; c.className = 'coach'; c.setAttribute('role', 'note'); c.innerHTML = html; document.body.appendChild(c); }
   if (!coachPlayed) { coachPlayed = true; setTimeout(() => { if (r.isConnected) { r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge'); } }, 700); }
 }
 /* small motion touches after each paint: the selected pill of a segmented control glides to its new place, the progress ring sweeps from its old value, a changed count ticks over */
@@ -2088,6 +2111,7 @@ async function boot() {
   if (!m) { HOME = null; OB.step = 3; ob(); return; }
   await enterHome(m);
 }
+introSound();
 boot();
 setInterval(() => { if (HOME) soon(); }, 60000);
 setInterval(async () => { if (ONLINE && HOME && !JOINED && document.visibilityState === 'visible') { await loadMembers(); if (JOINED) { await loadEnts(); soon(); toast(NAME.b + ' 加入了'); } } }, 8000);
