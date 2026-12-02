@@ -1584,3 +1584,59 @@ nav .plus span{background:var(--or);box-shadow:0 8px 18px -6px color-mix(in srgb
 
 /* icon chips: pastel tint behind the line icon */
 .ic,.chip{box-shadow:none!important}
+
+/* -------------------------------------------------------------------
+   Breathing room (v91): airy type and taller, quieter blocks.
+   Chinese text gets a little tracking, weights step down a notch,
+   numbers go light, blocks get more inner space.
+   ------------------------------------------------------------------- */
+body{letter-spacing:.03em}
+b,strong,.row .t b,.sc h3,.tile .lab{font-weight:600}
+h2{font-size:17px;font-weight:600;letter-spacing:.06em;margin:44px 0 16px}
+h2 .hd{font-size:17px;font-weight:600;letter-spacing:.06em;margin:0}
+.sub,.hint,small,.row .t span,.meta2,.tk-from,.tkmid small,.tier .tv{letter-spacing:.05em}
+
+/* rows and cards */
+.list{gap:14px}
+.row{min-height:86px;padding:20px 22px;gap:16px}
+.row .t b{font-size:17px}
+.row .t>span,.row .meta2{font-size:13px;margin-top:4px}
+.sc{padding:24px}
+.sc h3{font-size:18px;letter-spacing:.05em}
+.sc .cnt{font-weight:300!important;letter-spacing:0}
+.panel{padding:22px 24px}
+.tile{padding:20px}
+.tile .big,.hero-h b,.hero .pct,.cnt{font-weight:300}
+.hero-a{padding:26px 24px 24px}
+.empty{padding:28px 22px;letter-spacing:.06em}
+
+/* segmented pills: calm text, roomy */
+.seg{gap:12px;margin-bottom:20px}
+.seg button{min-height:46px;font-size:15px;font-weight:500;letter-spacing:.08em}
+.seg button.on{font-weight:500}
+
+/* sheets: section titles in ink, inputs as tall white pills */
+.sheet h3{font-size:18px;font-weight:600;letter-spacing:.08em}
+.sheet label,.sheet .glabel{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:.06em;margin:28px 2px 12px}
+.sheet input[type=text],.sheet input[type=number],.sheet input[type=date],.sheet input[type=search],.sheet select,.sheet textarea{background:var(--card)!important;min-height:58px;padding:0 20px;font-size:16px;border-radius:22px!important;letter-spacing:.04em}
+.sheet textarea{padding:16px 20px}
+.sheet .group{padding:6px 20px;border-radius:24px}
+.sheet .group.pad{padding:8px 20px 20px}
+.sheet .group label:first-child{margin-top:16px}
+.sheet .group input,.sheet .group select{background:var(--bg)!important}
+
+/* chore form: frequency pills smaller, quick picks as light chips, steppers quiet */
+.sheet #ftype{gap:8px}
+.sheet #ftype button{min-height:42px;font-size:14px;padding:0 4px}
+.sheet .chips.wrap.dayp{gap:8px;margin-top:12px}
+.sheet .chips.wrap.dayp button{min-height:36px;font-size:13px!important;font-weight:500;background:var(--card)!important;color:var(--ink)!important;border:0!important}
+.sheet .chips.wrap.dayp button.on{background:color-mix(in srgb,var(--or) 16%,var(--card))!important;color:var(--or)!important}
+.stp{background:var(--card)!important;border:0!important}
+.stp input[type=number]{background:none!important;min-height:48px!important;font-size:18px;font-weight:500}
+.fnrow{margin-top:14px}
+.sheet .who{background:var(--card)!important;padding:6px;gap:6px}
+.sheet .who button{min-height:44px;font-size:14px;letter-spacing:.04em}
+.sheet .who button.on{background:var(--or)!important;color:#fff!important}
+.sheet .who button.on svg{stroke:#fff}
+.sheet .fold,.sheet .set{min-height:64px}
+.btns .btn,.btns.stick .btn{min-height:54px;font-size:16px;letter-spacing:.1em;font-weight:600}
