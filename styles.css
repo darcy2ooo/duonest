@@ -2017,3 +2017,6 @@ html.lock #coach{display:none}
 /* white swatch: draw its outline inside the white border so it reads the same size as the other colours */
 .colors button[style*="#ffffff"],.colors button[style*="#fff"]{box-shadow:0 0 0 1px var(--line),inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)!important}
 .colors button.on[style*="#ffffff"],.colors button.on[style*="#fff"]{box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1px color-mix(in srgb,var(--ink) 25%,transparent)!important}
+/* the white note colour: same visible size as the others (fill inside the white gap, with a thin grey edge) */
+.colors button.sw-w{background:#ffffff!important;border:3px solid var(--card)!important;box-shadow:0 0 0 1px var(--line),inset 0 0 0 1.5px #c9c8c2!important}
+.colors button.sw-w.on{box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px #c9c8c2!important}
