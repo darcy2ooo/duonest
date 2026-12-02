@@ -1806,3 +1806,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .pbar .seg button{flex:1}
 .seg{display:flex}
 .seg>button{flex:1 1 0;min-width:0}
+/* next reward carries the progress */
+.tw-bar{display:block;height:4px;border-radius:99px;margin-top:6px;background:color-mix(in srgb,var(--c) 16%,transparent);overflow:hidden}
+.tw-bar em{display:block;height:100%;border-radius:inherit;background:var(--c)}
+.tw.tw-next .tw-t small{color:var(--ink)}
