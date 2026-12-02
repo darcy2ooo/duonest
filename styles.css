@@ -1603,10 +1603,10 @@ h2 .hd{font-size:17px;font-weight:600;letter-spacing:.06em;margin:0}
 .row .t>span,.row .meta2{font-size:13px;margin-top:4px}
 .sc{padding:24px}
 .sc h3{font-size:18px;letter-spacing:.05em}
-.sc .cnt{font-weight:300!important;letter-spacing:0}
+.sc .cnt{font-weight:500!important;letter-spacing:0}
 .panel{padding:22px 24px}
 .tile{padding:20px}
-.tile .big,.hero-h b,.hero .pct,.cnt{font-weight:300}
+.tile .big,.hero-h b,.hero .pct,.cnt{font-weight:500}
 .hero-a{padding:26px 24px 24px}
 .empty{padding:28px 22px;letter-spacing:.06em}
 
@@ -1651,7 +1651,7 @@ h2 .hd{font-size:17px;font-weight:600;letter-spacing:.06em;margin:0}
      body     15 / 400   ordinary text, inputs, buttons (500)
      meta     13 / 400   secondary lines, counts, dates (muted)
      micro    11 / 500   tiny labels, units
-     number   light 300  big figures (counts, %, NT$)
+     number   500        big figures (counts, %, NT$), same weight feel as the Chinese
    =================================================================== */
 @font-face{font-family:"Montserrat";font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/montserrat-latin-wght-normal.woff2) format("woff2");
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -1682,7 +1682,7 @@ h2,h2 .hd,.sheet h3,.sc h3,.tk-name,.sheet label,.sheet .glabel,#mini b,#mini sp
 nav button,.tkn small,.tk-val small,.lab,.glabel small{font-size:var(--fs-micro)}
 nav button{font-size:var(--fs-micro)!important}
 /* numbers: light, Montserrat */
-.big,.cnt,.sc .cnt,.hero-h b,.ring b,.ring span,.pct,.tk-val,.bars b,.tile .val .big,.tkn b{font-family:"Montserrat",var(--ff)!important;font-weight:300!important;letter-spacing:0!important}
+.big,.cnt,.sc .cnt,.hero-h b,.ring b,.ring span,.pct,.tk-val,.bars b,.tile .val .big,.tkn b{font-family:"Montserrat",var(--ff)!important;font-weight:500!important;letter-spacing:0!important}
 .tk-val,.bars b{font-weight:500!important}
 .tkn b{font-weight:600!important}
 
@@ -1701,3 +1701,29 @@ nav button{font-size:var(--fs-micro)!important}
 .tw.ready{background:color-mix(in srgb,var(--c) 14%,var(--card))}
 .tw .btn.sm{min-height:36px;padding:0 16px;background:var(--c);color:#fff}
 .sc .tier{display:none}
+
+/* settings (v93): each row its own white card with a line icon, like a calm list */
+#setbox .group{background:none!important;padding:0!important;display:flex;flex-direction:column;gap:10px}
+#setbox .group[style*="padding:16px"]{background:var(--card)!important;padding:18px!important;border-radius:24px}
+#setbox .set,#setbox .setrow{background:var(--card)!important;border:0!important;border-radius:22px;min-height:72px;padding:14px 18px!important;gap:16px;margin:0!important;color:var(--ink)}
+#setbox .set>span:not(.set-ic),#setbox .setrow>span:not(.set-ic){flex:1;min-width:0;font-size:var(--fs-body);font-weight:600!important;letter-spacing:.05em}
+#setbox .set>span small,#setbox .setrow small{display:block;margin-top:3px;font-size:12px!important;font-weight:400!important;color:var(--mut);letter-spacing:.04em}
+#setbox .set-ic{flex:none;width:28px;height:28px;display:grid;place-items:center}
+#setbox .set-ic svg{width:24px;height:24px;fill:none;stroke:var(--or);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#setbox .set input[type=text]{min-height:44px!important;border-radius:14px!important;background:var(--bg)!important}
+#setbox .set select,#setbox .set input[type=time]{border:0;background:var(--bg)!important;border-radius:12px!important}
+#setbox .glabel{margin:30px 4px 12px!important}
+#setbox .setrow b{font-weight:500!important;color:var(--mut);font-size:var(--fs-meta)}
+/* big figures match the weight of the Chinese around them */
+.hero-h b,.sc .cnt,.cnt,.ring b,.ring span,.tile .val .big,.big,.tk-val,.tw-n b{font-weight:600!important}
+
+/* v94 polish: folds, sticky composer, steppers, long pill labels */
+.sheet .fold{min-height:0!important}
+.sheet .fold-h{min-height:64px;padding:0 18px 0 20px}
+.sheet .fold-h span{font-size:var(--fs-body)!important;color:var(--ink);font-weight:500!important;letter-spacing:.05em}
+.sheet .fold-h b{font-size:var(--fs-body)!important;font-weight:600!important;color:var(--or)}
+.sheet .sticky textarea,.sheet .sticky input,.sticky textarea{background:transparent!important;min-height:0!important;padding:0!important;border-radius:0!important;box-shadow:none!important}
+.stp input[type=number]{box-shadow:none!important;border:0!important}
+.seg button{white-space:nowrap;letter-spacing:.04em}
+.sheet .seg button{font-size:14px;padding:0 6px}
+.sheet .stp input[type=number],.stp input[type=number]{background:none!important;min-height:44px!important;height:44px;padding:0!important;border-radius:0!important;width:56px;box-shadow:none!important}

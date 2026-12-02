@@ -995,6 +995,15 @@ function tktManage() {
   if (none.length) h += '<div class="glabel">沒有套用到卡片 · ' + none.length + '</div><div class="group">' + none.map(k => row(k, null)).join('') + '</div>';
   sheet('<h3>票券類型</h3><p class="sub" style="margin-top:-8px">每種票券要幾枚章、價值多少、可以在哪些卡上兌換</p>' + (h || '<div class="empty">還沒有票券類型</div>') + '<div class="btns"><button class="btn" style="flex:1" data-act="tkt-new">＋ 新增票券類型</button></div>');
 }
+// Settings rows read like a list of white cards, each with a line icon picked from its title
+const SET_IC = [[/頭貼/, 'photo'], [/小窩|家的名字/, 'house'], [/名字|稱呼|^我$/, 'users'], [/通知/, 'bell'], [/家事/, 'house'], [/補貨/, 'box'], [/對方/, 'users'], [/感謝/, 'heart'], [/音效|聲音/, 'music'], [/集章|章/, 'star'], [/摘要|時間/, 'clock'], [/繳費|帳單|提前/, 'card'], [/配對碼/, 'key'], [/帳號|Email|密碼|登入/, 'key'], [/外觀|深色|主題/, 'moon'], [/介紹|關於/, 'smile'], [/登出|離開/, 'share']];
+function setIcons() {
+  document.querySelectorAll('#setbox .set, #setbox .setrow').forEach(r => {
+    if (r.querySelector(':scope > .set-ic')) return;
+    const sp = r.querySelector('span') || r, t = ((sp.firstChild && sp.firstChild.textContent) || sp.textContent || '').trim(), m = t === NAME[other(ME)] || t === NAME[ME] ? [0, 'users'] : SET_IC.find(([re]) => re.test(t));
+    const i = document.createElement('span'); i.className = 'set-ic'; i.innerHTML = svg(m ? m[1] : 'tune'); r.insertBefore(i, r.firstChild);
+  });
+}
 function openSettings() {
   if (ONLINE && !openSettings.busy) { openSettings.busy = true; refreshUser().finally(() => { openSettings.busy = false; if ($('sheet').classList.contains('on') && $('sheet').querySelector('#n1')) openSettingsNow(); }); }
   openSettingsNow();
@@ -1009,6 +1018,7 @@ function openSettingsNow() {
     '<div class="glabel">兩個人共用</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每日摘要時間</span><input type="time" id="s-digest" value="' + esc(s.digest || '20:00') + '"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>繳費提前提醒</span><select id="s-bill">' + [1, 3, 5, 7].map(n => '<option value="' + n + '"' + (Number(s.bill || 3) === n ? ' selected' : '') + '>' + n + ' 天前</option>').join('') + '</select></label></div>' +
     '</div>' + acctRow() + '<div class="glabel">其他</div><div class="group">' + (ONLINE ? '<div class="set"><span>配對碼<small>新手機或對方重新加入時用</small></span><b style="letter-spacing:.12em">' + esc(HOME.code || '') + '</b></div>' : '') + '<button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="ob-open"><span>重新看使用介紹</span>' + chev + '</button></div>' +
     (ONLINE ? '' : '<p class="demo">示範模式：資料只存在這支手機。接上雲端後就能兩支手機同步。</p>'));
+  setIcons();
 }
 
 /* ---------- onboarding ---------- */
