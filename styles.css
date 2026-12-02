@@ -1988,3 +1988,17 @@ html.lock #coach{display:none}
 .sndl .snd-p svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 .sndl .played .snd-p{animation:beckon .5s ease}
 .sticky .meta .at{flex:1 0 auto;overflow:visible;letter-spacing:0}
+/* small value controls on the right of a settings row: same size, text truly centred, select keeps its chevron */
+#setbox .set select,#setbox .set input[type=time]{width:120px!important;min-width:120px;height:48px;min-height:48px!important;padding:0 14px!important;text-align:center;text-align-last:center;font-size:16px!important;line-height:48px;-webkit-appearance:none;appearance:none}
+#setbox .set select{padding:0 30px 0 14px!important;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8d88' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/14px!important}
+#setbox .set input[type=time]::-webkit-date-and-time-value{text-align:center}
+.sheet .isform .fq select,.sheet .fq select{-webkit-appearance:none;appearance:none;padding-right:44px!important}
+.stp input{text-align:center!important;padding:0!important}
+/* nothing gets clipped: names size to their content, activity and reward names wrap instead of cutting off */
+.bars{display:grid!important;grid-template-columns:max-content minmax(0,1fr) max-content;gap:14px 12px;align-items:center}
+.bars>.bar{display:contents}
+.bars>.bar>span{overflow:visible!important;text-overflow:clip!important;white-space:nowrap;line-height:1.4}
+.bars>p,.bars>:not(.bar){grid-column:1/-1}
+.hist p:not(.two){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.45;padding:2px 0}
+.hist p.two b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.4}
+.tkmid b,.tw-t b,.tw-t small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.4}
