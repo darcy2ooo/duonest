@@ -406,7 +406,10 @@ const PAGES = {
     } else {
       h += listView('bill', billRow, '<div class="empty">' + empty('card', CAT.bill) + '還沒有固定支出</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="bill">' + svg('plus') + '新增固定支出</button></div>';
     }
-    return h + (LS.get('swiped', 0) || !all(homeSeg).length ? '' : '<p class="hint gest"><span>' + svg('chev') + '右滑完成</span><span>' + svg('chev').replace('<svg', '<svg style="transform:scaleX(-1)"') + '左滑更多</span><span>' + svg('clock') + '長按選單</span></p>');
+    // gesture hint sits above the list (until the first swipe), not after it
+    const gest = LS.get('swiped', 0) || !all(homeSeg).length ? '' : '<p class="hint gest top"><span>' + svg('chev') + '右滑完成</span><span>' + svg('chev').replace('<svg', '<svg style="transform:scaleX(-1)"') + '左滑更多</span><span>' + svg('clock') + '長按選單</span></p>';
+    const at = h.search(/<div id="chList">|<section class="grp|<div class="list">/);
+    return at < 0 ? h + gest : h.slice(0, at) + gest + h.slice(at);
   },
   cards() {
     const label = o => (o === 'us' ? '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>我們一起' : avHtml(o, 'xs') + (o === ME ? '我的' : esc(NAME[o]) + ' 的'));
@@ -656,7 +659,8 @@ function stampSheet(c, mode, req, thx, pre0) {
   const st = c.stamps || [], today = st.filter(s => s.day === T0()).length;
   if (mode === 'give' && c.daily && today >= c.daily) { toast('這張卡今天已經蓋了 ' + today + ' 枚，明天再來'); return; }
   const target = c.owner === 'us' ? '我們' : c.owner === ME ? '自己' : NAME[c.owner];
-  const reasons = thx ? THX : [...new Set([c.rule, ...(c.owner === 'us' ? ['一起完成大掃除', '一起運動', '好好溝通了'] : ['幫我做家事', '煮飯給我吃', '陪我', '說到做到'])].filter(Boolean))];
+  // quick reasons fit the kind of card (the card's definition is not a reason)
+  const reasons = thx ? THX : c.owner === 'us' ? ['一起去旅行', '一起完成大掃除', '吵架後和好了', '一起達成目標'] : /感謝/.test(c.t) ? ['謝謝你照顧我', '陪我', '說到做到', '聽我說話'] : ['幫我做家事', '煮飯給我吃', '整理家裡', '幫我跑腿'];
   const pre = req ? req.text : '', P = other(ME);
   const chs = !req && !thx && ((mode === 'give' && c.owner === P && (helpCard(P) || {}).id === c.id) || (mode === 'ask' && (helpCard(ME) || {}).id === c.id)) ? all('chore').slice().sort((a, b) => (a.next || '9') < (b.next || '9') ? -1 : 1) : [];
   const d0 = (req && req.day && req.day < T0()) ? req.day : T0();
@@ -706,7 +710,7 @@ async function giveBatch() {
   const rs = stampReqs(); if (!rs.length) { close(); return; }
   const by = new Map(); rs.forEach(r => { if (!by.has(r.card)) by.set(r.card, []); by.get(r.card).push(r); });
   const done = []; let total = 0, totU = 0; const allU = [];
-  by.forEach((list, cid) => { const s0 = snap(cid), c = one(cid), add = []; list.forEach(r => { totU += reqU(r); allU.push(reqU(r)); add.push(...addU(c, reqU(r), r.text || c.rule || '謝謝你', null, false, askItems(r) || undefined)); }); total += add.length; done.push({ c, add, list, s0 }); });
+  by.forEach((list, cid) => { const s0 = snap(cid), c = one(cid), add = []; list.forEach(r => { totU += reqU(r); allU.push(reqU(r)); add.push(...addU(c, reqU(r), r.text || '謝謝你', null, false, askItems(r) || undefined)); }); total += add.length; done.push({ c, add, list, s0 }); });
   const f = done[0]; close(); if (total) await ritual(ini(ME), f.c.c, f.c.stamps.length);
   for (const d of done) { await put('card', d.c); d.list.forEach(r => del(r.id)); }
   const hid = log('star', '一次幫 ' + NAME[other(ME)] + ' 蓋了 ' + uSum(allU), 'stamp');
@@ -738,7 +742,7 @@ async function markFor(c, day) {
 }
 async function giveStamp(cid, rid, chid) {
   const c = one(cid); if (!c) return; const s0 = snap(cid);
-  const day = sdDay(), ch = chid && one(chid), rq = rid && one(rid), why = ch ? ch.t : ($('sw-why') && $('sw-why').value.trim()) || (rq && rq.text) || c.rule || '謝謝你';
+  const day = sdDay(), ch = chid && one(chid), rq = rid && one(rid), why = ch ? ch.t : ($('sw-why') && $('sw-why').value.trim()) || (rq && rq.text) || '謝謝你';
   const u = ch ? chV(ch) || 12 : rq ? reqU(rq) : 12, add = addU(c, u, why, null, false, (rq && askItems(rq)) || undefined, day), n = add.length, idx = c.stamps.length;
   close(); if (n) await ritual(ini(ME), c.c, idx, day); await put('card', c); if (rid) del(rid); fundDue(c, n, why);
   const chUndo = ch ? await markFor(ch, day) : null;
@@ -1201,6 +1205,10 @@ function fitMode() {
   requestAnimationFrame(() => { if (H.scrollHeight <= innerHeight + 1) { H.classList.add('fs'); if (scrollY < 1) scrollTo(0, 1); } });
 }
 addEventListener('scroll', () => { if (document.documentElement.classList.contains('fs') && scrollY < 1) scrollTo(0, 1); }, { passive: true });
+// back to top: an arrow appears once you have scrolled more than a screen down
+(() => { const b = document.createElement('button'); b.id = 'totop'; b.setAttribute('aria-label', '回到最上面'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'; document.body.appendChild(b);
+  b.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+  const upd = () => b.classList.toggle('on', scrollY > innerHeight * 0.9 && !document.body.classList.contains('obon')); addEventListener('scroll', upd, { passive: true }); })();
 addEventListener('resize', () => fitMode());
 /* docks: hide on scroll down, show on scroll up (or near the top / bottom) */
 let dockY = scrollY, dockAcc = 0, dockQ = 0;

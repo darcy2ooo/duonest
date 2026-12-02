@@ -1810,3 +1810,31 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .tw-bar{display:block;height:4px;border-radius:99px;margin-top:6px;background:color-mix(in srgb,var(--c) 16%,transparent);overflow:hidden}
 .tw-bar em{display:block;height:100%;border-radius:inherit;background:var(--c)}
 .tw.tw-next .tw-t small{color:var(--ink)}
+
+/* opening animation (v108): two soft circles drift in, merge into one, then part into the logo */
+#intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);animation:introOut .45s ease 1.4s forwards;pointer-events:none}
+#intro .ib{position:relative;width:120px;height:120px}
+#intro i{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,var(--or) 0 52%,color-mix(in srgb,var(--or) 0%,transparent) 72%);filter:blur(1.5px);opacity:.82}
+#intro .c1{animation:introA 1.4s cubic-bezier(.5,0,.2,1) forwards}
+#intro .c2{animation:introB 1.4s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes introA{0%{transform:translate(-110px,0) scale(.55);opacity:0}22%{opacity:.82}52%{transform:translate(0,0) scale(1.12)}64%{transform:translate(0,0) scale(1)}88%,100%{transform:translate(-15px,-12px) scale(1);opacity:.82}}
+@keyframes introB{0%{transform:translate(110px,0) scale(.55);opacity:0}22%{opacity:.6}52%{transform:translate(0,0) scale(1.12)}64%{transform:translate(0,0) scale(1)}88%,100%{transform:translate(15px,12px) scale(.92);opacity:.6}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}
+.hint.gest.top{margin:-4px 0 14px;justify-content:center}
+#totop{position:fixed;right:22px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:6;width:46px;height:46px;border-radius:50%;border:0;background:var(--card);box-shadow:0 8px 20px -10px rgba(40,40,30,.3);display:grid;place-items:center;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s}
+#totop.on{opacity:1;transform:none;pointer-events:auto}
+#totop svg{width:20px;height:20px;fill:none;stroke:var(--or);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.sheeton #totop,html.lock #totop{display:none}
+/* quick-pick chips in sheets: one look, never wider than the sheet */
+.sheet .chips.wrap{flex-wrap:wrap;overflow:visible;margin-left:0!important;margin-right:0!important;padding:0!important;gap:8px}
+.sheet .chips.wrap::after{display:none}
+.sheet .chips.wrap button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:40px;padding:0 16px;background:var(--card)!important;color:var(--ink)!important;border:0!important;font-size:var(--fs-meta)!important}
+.sheet .chips.wrap button.on{background:var(--or)!important;color:#fff!important}
+.sheet .chips.wrap.dayp button.on{background:var(--or)!important;color:#fff!important}
+/* quick-pick chips in sheets: one look, never wider than the sheet */
+.sheet .chips.wrap{flex-wrap:wrap;overflow:visible;margin-left:0!important;margin-right:0!important;padding:0!important;gap:8px}
+.sheet .chips.wrap::after{display:none}
+.sheet .chips.wrap button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:40px;padding:0 16px;background:var(--card)!important;color:var(--ink)!important;border:0!important;font-size:var(--fs-meta)!important}
+.sheet .chips.wrap button.on,.sheet .chips.wrap.dayp button.on{background:var(--or)!important;color:#fff!important}
