@@ -1276,7 +1276,7 @@ const chV = c => c.v != null ? Math.max(0, +c.v || 0) : chRw(c) === 'no' ? 0 : c
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
 // compact form for tight one-line spots: 1又1/2 → 1½, 1/3 → ⅓
 const UF = { 2: '⅙', 3: '¼', 4: '⅓', 6: '½', 8: '⅔', 9: '¾', 10: '⅚' };
-const fracC = u => { u = Math.max(0, Math.round(u)); const w = Math.floor(u / 12), r = u % 12; if (!r) return String(w); return UF[r] ? (w ? w : '') + UF[r] : frac(u); };
+const fracC = u => { u = Math.max(0, Math.round(u)); const w = Math.floor(u / 12), r = u % 12; if (!r) return String(w); return UF[r] ? (w ? w + '\u00a0' : '') + UF[r] : frac(u); }; // a gap between whole and fraction: 2 ½
 const frac = u => { u = Math.max(0, Math.round(u)); const w = Math.floor(u / 12), r = u % 12; if (!r) return String(w); const g = gcd(r, 12), f = r / g + '/' + 12 / g; return w ? w + '又' + f : f; };
 const helpCard = who => cardOf(who, '家事幫手卡');
 const partOf = who => { const c = helpCard(who); return c ? potMax(c) : 0; };
