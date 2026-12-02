@@ -1819,7 +1819,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 #intro .c1{animation:introA 1.4s cubic-bezier(.5,0,.2,1) forwards}
 #intro .c2{animation:introB 1.4s cubic-bezier(.5,0,.2,1) forwards}
 @keyframes introA{0%{transform:translate(-110px,0) scale(.55);opacity:0}22%{opacity:.82}52%{transform:translate(0,0) scale(1.12)}64%{transform:translate(0,0) scale(1)}88%,100%{transform:translate(-15px,-12px) scale(1);opacity:.82}}
-@keyframes introB{0%{transform:translate(110px,0) scale(.55);opacity:0}22%{opacity:.6}52%{transform:translate(0,0) scale(1.12)}64%{transform:translate(0,0) scale(1)}88%,100%{transform:translate(15px,12px) scale(.92);opacity:.6}}
+@keyframes introB{0%{transform:translate(110px,0) scale(.55);opacity:0}22%{opacity:.6}52%{transform:translate(0,0) scale(1.12)}64%{transform:translate(0,0) scale(1)}88%,100%{transform:translate(15px,12px) scale(1);opacity:.6}}
 @keyframes introOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}}
 .hint.gest.top{margin:-4px 0 14px;justify-content:center}
