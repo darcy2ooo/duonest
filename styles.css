@@ -1838,3 +1838,84 @@ body.sheeton #totop,html.lock #totop{display:none}
 .sheet .chips.wrap::after{display:none}
 .sheet .chips.wrap button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:40px;padding:0 16px;background:var(--card)!important;color:var(--ink)!important;border:0!important;font-size:var(--fs-meta)!important}
 .sheet .chips.wrap button.on,.sheet .chips.wrap.dayp button.on{background:var(--or)!important;color:#fff!important}
+
+/* ===== v109 forms: one question per white card ===== */
+.isform .fq{background:var(--card);border-radius:24px;padding:16px 18px 18px;margin:12px 0 0;display:block}
+.isform>.fq:first-child,.isform>.cprev+.fq,.isform>.tprev+.fq,.isform>p.sub+.fq{margin-top:4px}
+.isform .fq[hidden]{display:none}
+.isform .fq>label.fq-h{display:flex!important;flex-direction:column;gap:3px;margin:0 0 12px!important;font-size:13px!important;font-weight:600!important;color:var(--mut)!important;letter-spacing:.06em}
+.isform .fq>label.fq-h .lhint{display:block;margin:0;font-size:12px!important;font-weight:500!important;color:var(--mut);opacity:.85;letter-spacing:.02em}
+.isform .fq input[type=text],.isform .fq input[type=number],.isform .fq input[type=time],.isform .fq textarea,.isform .fq select{background:var(--bg)!important;min-height:52px;border-radius:16px!important;border:0!important;box-shadow:none!important}
+.isform .fq textarea{padding:14px 18px;line-height:1.6;resize:none}
+.isform .fq.fq-name>input[type=text]{background:none!important;padding:0!important;min-height:40px;font-size:21px!important;font-weight:600!important;letter-spacing:.02em}
+.isform .fq.fq-name>input[type=text]::placeholder{font-weight:500;color:color-mix(in srgb,var(--mut) 70%,transparent)}
+.isform .fq .seg{display:flex;gap:8px;background:none!important;padding:0}
+.isform .fq .seg button{flex:1 1 0;background:var(--bg)!important;min-height:46px;border-radius:14px;font-size:14px}
+.isform .fq .seg button.on{background:var(--or)!important;color:#fff!important}
+.isform .fq .chips.wrap{gap:8px}
+.isform .fq .chips.wrap button,.isform .fq .chips.wrap.dayp button{background:var(--bg)!important;min-height:40px;border-radius:12px;color:var(--ink)!important}
+.isform .fq .chips.wrap button.on,.isform .fq .chips.wrap.dayp button.on{background:color-mix(in srgb,var(--or) 16%,var(--card))!important;color:var(--or)!important}
+.isform .fq .who{background:none!important;padding:0;gap:8px}
+.isform .fq .who button{background:var(--bg);border-radius:14px;min-height:46px}
+.isform .fq .who button.on{background:var(--or);color:#fff}
+.isform .fq .stp{background:var(--bg)!important;border-radius:16px}
+.isform .fq .inline{gap:10px;align-items:center}
+.isform .fq .inline>span{color:var(--mut);font-size:14px}
+.isform .fq .inline.money input{flex:1}
+.isform .fq .hint{text-align:left;margin:10px 2px 0;font-size:12px}
+.isform .fq .hint.qlab{margin:14px 2px 8px}
+.isform .fq .pq{margin-top:12px}
+.isform .fq .calbox{background:none!important;padding:0!important;margin:0}
+.isform .fq .calgrid button{background:none}
+.isform .fq .mgrid .calhd{justify-content:flex-start;padding:0 2px 6px}
+.isform .fq .mgrid .calhd b{font-size:13px;font-weight:500!important;color:var(--mut)}
+.isform .fq .mgrid .calgrid button.xm{color:var(--mut);opacity:.55}
+.isform .fq label.set{border-bottom:1px solid var(--line);padding:12px 0!important;min-height:58px}
+.isform .fq label.set:last-of-type{border-bottom:0}
+.isform .fq .group{background:none!important;padding:0!important;margin:0}
+.isform .fq .colors{margin-bottom:14px}
+.isform .fq .icpick button{background:var(--bg)}
+.isform .fold{background:var(--card);border-radius:24px;overflow:hidden;margin-top:12px}
+.isform .fold .fold-h{background:none!important}
+.isform .fold .fold-b .fq{background:none;border-radius:0;border-top:1px solid var(--line);margin:0;padding:16px 20px 18px}
+.isform .fold .fold-b>*:not(.fq){margin-left:20px;margin-right:20px}
+.isform .vlab{display:block;margin:4px 2px 8px;font-size:12px;color:var(--mut)}
+.isform .delink{margin:22px auto 4px}
+/* who-collects picker: three tiles */
+.opt3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opt3 button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;border:1.5px solid transparent;border-radius:18px;background:var(--bg);color:var(--ink);font:inherit}
+.opt3 button b{font-size:14px;font-weight:600!important}
+.opt3 button small{font-size:11px;color:var(--mut);line-height:1.3;text-align:center}
+.opt3 button.on{border-color:var(--or);background:color-mix(in srgb,var(--or) 8%,var(--card))}
+.opt3 .av.us{display:grid;place-items:center;background:color-mix(in srgb,var(--or) 18%,var(--card));color:var(--or)}
+.opt3 .av.us svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+/* live card preview */
+.cprev{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 14px;padding:18px 20px;border-radius:26px;background:color-mix(in srgb,var(--c) 16%,var(--card));margin:0 0 4px}
+.cp-ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--card);color:var(--c)}
+.cp-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+.cp-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cp-t b{font-size:17px;font-weight:700!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-t small{font-size:12px;color:var(--mut)}
+.cp-n{font-size:22px;font-weight:600!important;color:var(--c)}
+.cp-n small{font-size:13px;color:var(--mut)}
+.cp-dots{grid-column:1/-1;display:flex;gap:6px;margin-top:8px}
+.cp-dots i{flex:1;aspect-ratio:1;max-width:26px;border-radius:50%;background:var(--card)}
+.cp-dots i.g{box-shadow:inset 0 0 0 2px var(--c)}
+.cp-r{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12px;color:var(--ink);margin-top:4px}
+.cp-r svg{width:14px;height:14px;fill:none;stroke:var(--c);stroke-width:2;margin-right:2px}
+.cp-r em{font-style:normal;color:var(--mut);margin:0 4px}
+/* live ticket preview */
+.tprev{display:flex;justify-content:center;padding:4px 0 8px}
+.tprev .tk{width:200px;pointer-events:none}
+.isform .fq .who{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+.isform .fq .who button{flex-direction:column;justify-content:center;gap:5px;padding:10px 4px;min-height:64px;min-width:0}
+.isform .fq .who button span:not(.av){font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.isform .fq .who button svg{width:18px;height:18px}
+.isform .fq input[type=time]{min-width:150px}
+.opt3 .av.us{width:24px;height:24px;border-radius:50%}
+.opt-us{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--or) 18%,var(--card));color:var(--or)}
+.opt-us svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2}
+.isform .fq .calgrid button.on{background:var(--or)!important;color:#fff!important;box-shadow:none!important}
+.isform .fq .calgrid button.td:not(.on){color:var(--or)}
+/* Chinese glyphs read bigger than digits: 心意無價 sits at the visual size of the numbers */
+.tk-val .tk-free{font-style:normal;font-size:.72em;font-weight:600!important;letter-spacing:.04em;vertical-align:.08em}
