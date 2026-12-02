@@ -1983,3 +1983,8 @@ html.lock #coach{display:none}
 @keyframes coachUp{from{opacity:0;transform:translateY(16px)}}
 @keyframes coRow{0%,100%{transform:none}20%{transform:translateX(8px)}40%{transform:none}60%{transform:translateX(-8px)}80%{transform:none}}
 @media(prefers-reduced-motion:reduce){#coach,#coach .co-row{animation:none}}
+.sndl .hist{width:100%;border:0;background:none;text-align:left;font:inherit;color:inherit}
+.sndl .snd-p{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--or) 12%,var(--card));color:var(--or)}
+.sndl .snd-p svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.sndl .played .snd-p{animation:beckon .5s ease}
+.sticky .meta .at{flex:1 0 auto;overflow:visible;letter-spacing:0}

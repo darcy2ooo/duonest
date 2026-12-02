@@ -51,15 +51,22 @@ function bad(id, msg) { const e = $(id); if (e) { const q = e.closest('.fq'); if
 let AC = null;
 const soundOn = () => LS.get('sound', true) !== false;
 function ac() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+// Master bus: everything goes through a gentle compressor and a make-up gain, so sounds sit at the level of other apps without clipping
+let BUS = null;
+function OUT(a) {
+  if (BUS && BUS.ctx === a) return BUS.in;
+  const c = a.createDynamicsCompressor(), g = a.createGain(); c.threshold.value = -18; c.knee.value = 12; c.ratio.value = 4; c.attack.value = 0.002; c.release.value = 0.15; g.gain.value = 3.2;
+  g.connect(c).connect(a.destination); BUS = { ctx: a, in: g }; return g;
+}
 function tone(a, f, t0, dur, type, vol, f2) {
   const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(g).connect(OUT(a)); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function noise(a, t0, dur, vol, freq) {
   const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'lowpass'; f.frequency.value = freq || 900; g.gain.value = vol;
-  src.connect(f).connect(g).connect(a.destination); src.start(t0);
+  src.connect(f).connect(g).connect(OUT(a)); src.start(t0);
 }
 // Band-passed noise with a moving centre: paper, breath, fabric
 function swish(a, t0, dur, vol, f1, f2, q) {
@@ -67,7 +74,7 @@ function swish(a, t0, dur, vol, f1, f2, q) {
   const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'bandpass'; f.Q.value = q || 1.2;
   f.frequency.setValueAtTime(f1, t0); f.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(f).connect(g).connect(a.destination); src.start(t0); src.stop(t0 + dur + 0.02);
+  src.connect(f).connect(g).connect(OUT(a)); src.start(t0); src.stop(t0 + dur + 0.02);
 }
 // Kalimba / thumb piano: a sine with its odd 2.76 overtone, fast attack, ringing decay
 function pluck(a, f, t0, vol, dur) { dur = dur || 0.45; tone(a, f, t0, dur, 'sine', vol); tone(a, f * 2.76, t0, dur * 0.35, 'sine', vol * 0.35); tone(a, f * 5.4, t0, 0.04, 'sine', vol * 0.18); }
@@ -76,16 +83,16 @@ function bell(a, f, t0, vol, dur) {
   dur = dur || 0.6; const c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = a.createGain();
   c.frequency.value = f; m.frequency.value = f * 3.5; mg.gain.setValueAtTime(f * 1.6, t0); mg.gain.exponentialRampToValueAtTime(1, t0 + dur);
   m.connect(mg).connect(c.frequency); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  c.connect(g).connect(a.destination); c.start(t0); m.start(t0); c.stop(t0 + dur + 0.02); m.stop(t0 + dur + 0.02);
+  c.connect(g).connect(OUT(a)); c.start(t0); m.start(t0); c.stop(t0 + dur + 0.02); m.stop(t0 + dur + 0.02);
 }
 // Wood block: a woody triangle knock plus a tiny click of air
 function wood(a, f, t0, vol) { tone(a, f, t0, 0.07, 'triangle', vol, f * 0.82); swish(a, t0, 0.018, vol * 0.5, 3200, 2600, 3); }
 function sfx(k) {
   if (!soundOn()) return; const a = ac(); if (!a) return; const t = a.currentTime + 0.005;
   const V = 0.6; // overall quieter
-  if (k === 'tap') wood(a, 880, t, 0.05 * V);                                   // any ordinary button: a soft wooden tok
-  else if (k === 'pick') pluck(a, 1175, t, 0.04 * V, 0.3);                       // choosing a chip / option: one kalimba note
-  else if (k === 'tab') bell(a, 1568, t, 0.022 * V, 0.35);                       // bottom tabs and page switches: a glass tink
+  if (k === 'tap') wood(a, 880, t, 0.1 * V);                                   // any ordinary button: a soft wooden tok
+  else if (k === 'pick') pluck(a, 1175, t, 0.08 * V, 0.3);                       // choosing a chip / option: one kalimba note
+  else if (k === 'tab') { bell(a, 1318, t, 0.06 * V, 0.4); wood(a, 660, t, 0.05 * V); }                       // bottom tabs and page switches: a glass tink
   else if (k === 'open') { swish(a, t, 0.16, 0.05 * V, 700, 2600, 0.9); wood(a, 523, t + 0.05, 0.03 * V); } // a sheet slides up like paper
   else if (k === 'close') swish(a, t, 0.13, 0.04 * V, 2400, 600, 0.9);           // and slides back down
   else if (k === 'toggle') { wood(a, 1400, t, 0.04 * V); wood(a, 1050, t + 0.045, 0.03 * V); } // a little click-clack switch
@@ -104,6 +111,28 @@ function sfx(k) {
 /* Opening sound, timed to the logo animation (1.4s, starts with the first paint):
    0–0.7s the two circles glide in from left and right → two soft breaths panned left/right, rising;
    0.73s they meet → a warm two-note bloom;  0.9–1.2s they part → two tiny bells drifting apart;  then the screen fades. */
+const SOUNDS = [
+  ['intro', 'spark', '開場', '打開 App，兩個圓合在一起再彈開'],
+  ['tap', 'hand', '木頭輕敲', '一般按鈕、連結、展開收合'],
+  ['pick', 'check', '拇指琴單音', '選選項、日期、篩選、顏色和圖示'],
+  ['tab', 'house', '玻璃輕響', '下方 Dock 換頁'],
+  ['open', 'note', '紙張滑上來', '打開視窗、新增、查看詳細'],
+  ['close', 'note', '紙張滑下去', '關掉視窗'],
+  ['toggle', 'tune', '喀噠開關', '打開或關掉開關'],
+  ['pop', 'heart', '泡泡', '按愛心、選頭貼'],
+  ['done', 'check', '拇指琴兩音', '完成家事、儲存、補好了'],
+  ['send', 'mail', '送出', '請對方蓋章、貼便利貼、申請兌換'],
+  ['del', 'trash', '揉紙', '刪除、撤銷'],
+  ['nope', 'clock', '嗯嗯', '還不能做的事（會跟著晃一下）'],
+  ['charge', 'star', '集氣', '按住印章時'],
+  ['stamp', 'star', '蓋章', '印章蓋下去'],
+  ['reward', 'gift', '音樂盒', '兌換成功、拿到票券']
+];
+// replay the opening sound on its own (from the sound list), as if the animation were starting now
+function introDemo() { const a = ac(); if (!a) return; const t = a.currentTime, V = 0.6;
+  [[-0.7, 400, 1200], [0.7, 450, 1300]].forEach(([x, f1, f2]) => { swish(a, t + 0.05, 0.68, 0.045 * V, f1, f2, 2); });
+  [[392, 0, 0.05], [587, 0.03, 0.035], [784, 0, 0.015]].forEach(([f, d, v]) => tone(a, f, t + 0.73 + d, f === 784 ? 0.25 : 0.85, 'sine', v * V));
+  [1568, 2093].forEach((f, i) => tone(a, f, t + 0.95 + i * 0.08, 0.45, 'sine', 0.022 * V)); }
 function introSound() {
   if (!soundOn() || !document.getElementById('intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const a = ac(); if (!a) return;
@@ -113,8 +142,8 @@ function introSound() {
     const breath = (x, f1, f2, at, dur, vol) => { const n = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = n; f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(f1, at); f.frequency.exponentialRampToValueAtTime(f2, at + dur);
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      src.connect(f).connect(g); pan(x, g).connect(a.destination); src.start(at); src.stop(at + dur + 0.02); };
-    const ring = (x, f, at, dur, vol) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); pan(x, g).connect(a.destination); o.start(at); o.stop(at + dur + 0.02); };
+      src.connect(f).connect(g); pan(x, g).connect(OUT(a)); src.start(at); src.stop(at + dur + 0.02); };
+    const ring = (x, f, at, dur, vol) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(g); pan(x, g).connect(OUT(a)); o.start(at); o.stop(at + dur + 0.02); };
     const now = Math.max(t0, a.currentTime);
     if (t0 + 0.1 >= a.currentTime) { breath(-0.7, 400, 1200, Math.max(now, t0 + 0.05), 0.68, 0.05 * V); breath(0.7, 450, 1300, Math.max(now, t0 + 0.05), 0.68, 0.04 * V); }
     const m = t0 + 0.73; if (m > a.currentTime) { ring(0, 392, m, 0.9, 0.05 * V); ring(0, 587, m + 0.03, 0.8, 0.035 * V); ring(0, 784, m, 0.25, 0.015 * V); }
@@ -123,7 +152,7 @@ function introSound() {
   if (a.state === 'running') go(); else a.resume().then(() => { if (a.state === 'running') go(); }).catch(() => {});
 }
 // iOS only lets audio start inside a user gesture: unlock on every gesture until it runs
-function unlockAudio() { if (!soundOn()) return; const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(a.destination); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
+function unlockAudio() { if (!soundOn()) return; const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(OUT(a)); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
 ['touchend', 'click', 'pointerup'].forEach(ev => addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 // unlock audio on the first touch (iOS needs a user gesture)
 function haptic() { try { if (navigator.vibrate) { navigator.vibrate(12); return; } $('hap').click(); } catch (e) {} }
@@ -283,7 +312,7 @@ function fundDue(c, n, why) {
 }
 function depTodo() {
   return all('dep').filter(d => !(d.paid || {})[ME]).sort((a, b) => (a.day < b.day ? -1 : 1)).map(d => { const him = (d.paid || {})[other(ME)];
-    return '<div class="req">' + chip('card', d.c || CAT.us) + '<div class="t"><b>' + esc(d.t) + '：各存 $' + Number(d.amt).toLocaleString() + '</b><span>旅行基金 · ' + md(d.day) + ' · ' + esc(NAME[other(ME)]) + (him ? ' 已存' : ' 還沒存') + '</span></div><div class="acts2"><button class="btn sm" data-act="dep-paid" data-id="' + d.id + '">我存了</button></div></div>'; });
+    return '<div class="req">' + chip('card', d.c || CAT.us) + '<div class="t"><b>' + esc(d.t) + '：各存 $' + Number(d.amt).toLocaleString() + '</b><span>' + md(d.day) + ' · ' + esc(NAME[other(ME)]) + (him ? ' 已存' : ' 還沒存') + '</span></div><div class="acts2"><button class="btn sm" data-act="dep-paid" data-id="' + d.id + '">我存了</button></div></div>'; });
 }
 function agreeTodo() {
   return all('enjoy').filter(t => t.who === 'us' && !t.used && (t.agree || {})[other(ME)] && !(t.agree || {})[ME] && tkState(t) === 'ok').map(t =>
@@ -460,7 +489,7 @@ const PAGES = {
     } else if (homeSeg === 'supply') {
       const lowS = all('supply').filter(x => supLeft(x) <= 3);
       if (lowS.length) h += '<button class="tally shopb" data-act="shop-low">' + svg('cal') + '<span style="flex:1">把快用完的 ' + lowS.length + ' 樣加進週日採買</span>' + svg('chev') + '</button>';
-      h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">按幾次「補好了」之後，會依你們實際的速度自動調整天數</p>';
+      h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">補過幾次後，天數會自動調整</p>';
     } else {
       h += listView('bill', billRow, '<div class="empty">' + empty('card', CAT.bill) + '還沒有固定支出</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="bill">' + svg('plus') + '新增固定支出</button></div>';
     }
@@ -494,7 +523,7 @@ const PAGES = {
         const meta = [t.how || '', 'NT$ ' + (t.val ? Number(t.val).toLocaleString() : '心意無價')].filter(Boolean).map(esc).join(' · ');
         const end = can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : pend && n >= t.n ? '<span class="tw-st">等核准</span>' : '<span class="tw-n"><b>' + t.n + '</b>枚</span>';
         const why = can ? '' : pend && n >= t.n ? '已經送出申請，等 ' + NAME[other(ME)] + ' 核准' : n >= t.n ? '這是 ' + NAME[c.owner] + ' 的卡，集滿由 ' + NAME[c.owner] + ' 兌換' : '還差 ' + gap + ' 枚才能換「' + t.r + '」';
-        return '<div class="tw' + (can ? ' ready' : ' locked') + (nx ? ' tw-next' : '') + '"' + (why ? ' data-act="nope" data-id="' + c.id + '" data-k="' + esc(why) + '"' : '') + '><span class="tw-ic">' + svg(tkIc(t)) + '</span><span class="tw-t"><b>' + esc(t.r) + '</b><small>' + (nx ? '還差 ' + gap + ' 枚 · ' : '') + meta + '</small>' + (nx ? '<i class="tw-bar"><em style="width:' + pct + '%"></em></i>' : '') + '</span>' + end + '</div>'; }).join('') + '</div></div>';
+        return '<div class="tw' + (can ? ' ready' : ' locked') + (nx ? ' tw-next' : '') + '"' + (why ? ' data-act="nope" data-id="' + c.id + '" data-k="' + esc(why) + '"' : '') + '><span class="tw-ic">' + svg(tkIc(t)) + '</span><span class="tw-t"><b>' + esc(t.r) + '</b><small>' + (nx ? '還差 ' + gap + ' 枚' : esc(t.how || (t.val ? 'NT$ ' + Number(t.val).toLocaleString() : '心意無價'))) + '</small>' + (nx ? '<i class="tw-bar"><em style="width:' + pct + '%"></em></i>' : '') + '</span>' + end + '</div>'; }).join('') + '</div></div>';
     }).join('');
     return h;
   },
@@ -658,8 +687,8 @@ function coach() {
   const old = document.getElementById('coach'), w = !LS.get('swiped', 0) && main.querySelector('.swipe'), r = w && w.querySelector('.row');
   if (!r) { if (old) old.remove(); return; }
   const k = r.dataset.kind, done = k === 'supply' ? '補好了' : k === 'bill' ? '繳好了' : k === 'claim' ? '我來做' : '完成';
-  const html = '<div class="co-demo" aria-hidden="true"><i class="co-l">' + svg('chev') + '</i><span class="co-row"><em></em><em></em></span><i class="co-r">' + svg('chev') + '</i></div><div class="co-t"><b>清單可以滑動</b><span>往右滑' + done + '・往左滑更多・長按開選單</span></div><button class="co-x" data-act="coach-x">知道了</button>';
-  if (old) { old.querySelector('.co-t span').textContent = '右滑' + done + '・左滑更多・長按選單'; }
+  const html = '<div class="co-demo" aria-hidden="true"><i class="co-l">' + svg('chev') + '</i><span class="co-row"><em></em><em></em></span><i class="co-r">' + svg('chev') + '</i></div><div class="co-t"><b>右滑' + done + '・左滑更多</b><span>長按可以開選單</span></div><button class="co-x" data-act="coach-x">知道了</button>';
+  if (old) { old.querySelector('.co-t b').textContent = '右滑' + done + '・左滑更多'; }
   else { const c = document.createElement('div'); c.id = 'coach'; c.className = 'coach'; c.setAttribute('role', 'note'); c.innerHTML = html; document.body.appendChild(c); }
   if (!coachPlayed) { coachPlayed = true; setTimeout(() => { if (r.isConnected) { r.classList.remove('nudge'); void r.offsetWidth; r.classList.add('nudge'); } }, 700); }
 }
@@ -889,8 +918,8 @@ function ticket(t, big) {
 }
 function tkSheet(id) {
   const t = one(id); if (!t) return; const st = tkState(t), mine = tkMine(t);
-  sheet('<h3>' + (t.who === 'us' ? '我們的票券' : tkMine(t) ? '我的票券' : esc(NAME[t.who] || '') + ' 的票券') + '</h3><div class="tkview">' + ticket(t, true) + '</div>' + (t.why ? '<p class="tkwhy">「' + esc(t.why) + '」</p>' : '') + '<p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + (t.gift ? ' ' + esc(NAME[t.by] || '') + ' 送的' : t.sys ? ' 兩人集齊兌換' : ' 兌換') : '') + (t.n ? ' · 用了 ' + t.n + ' 枚章' : '') + (t.who === 'us' ? ' · 兩個人一起用' : !mine ? ' · ' + esc(NAME[t.who]) + ' 的票券' : '') + '</p>' +
-    (st === 'ok' && t.who === 'us' ? ((t.agree || {})[ME] ? '<p class="tkwhy" style="color:var(--mut)">你已同意，等 ' + esc(NAME[other(ME)]) + ' 也同意才會用掉</p>' : '<p class="tkwhy" style="color:var(--mut)">兩人共同持有：兩個人都同意才會用掉' + ((t.agree || {})[other(ME)] ? '，' + esc(NAME[other(ME)]) + ' 已經同意了' : '') + '</p><div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">同意使用</button></div>') :
+  sheet('<h3>' + (t.who === 'us' ? '我們的票券' : tkMine(t) ? '我的票券' : esc(NAME[t.who] || '') + ' 的票券') + '</h3><div class="tkview">' + ticket(t, true) + '</div>' + (t.why ? '<p class="tkwhy">「' + esc(t.why) + '」</p>' : '') + '<p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + (t.gift ? ' ' + esc(NAME[t.by] || '') + ' 送的' : t.sys ? ' 兩人集齊' : ' 兌換') : '') + (t.n ? ' · ' + t.n + ' 枚章' : '') + '</p>' +
+    (st === 'ok' && t.who === 'us' ? ((t.agree || {})[ME] ? '<p class="tkwhy" style="color:var(--mut)">你已同意，等 ' + esc(NAME[other(ME)]) + ' 同意</p>' : '<p class="tkwhy" style="color:var(--mut)">' + ((t.agree || {})[other(ME)] ? esc(NAME[other(ME)]) + ' 已同意，你同意就會用掉' : '兩人都同意才會用掉') + '</p><div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">同意使用</button></div>') :
      st === 'ok' && mine ? '<div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">現在使用</button></div>' : '') +
     (st !== 'used' ? '<div class="btns"><button class="btn soft" style="flex:1" data-act="tk-edit" data-id="' + t.id + '">編輯票券</button></div>' : ''));
 }
@@ -1082,7 +1111,6 @@ function cardForm(c0, draft) {
   const ow = c ? c.owner : ME, P = other(ME), dl = c ? c.daily || 0 : 0;
   const owOpt = [[ME, '我', NAME[P] + ' 幫我蓋'], [P, NAME[P], '我幫 ' + NAME[P] + ' 蓋'], ['us', '我們', '兩人一起集']];
   sheet('<h3>' + (c0 ? '修改集點卡' : '新增集點卡') + '</h3>' +
-    '<div class="cprev" id="cprev"></div>' +
     '<label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡">' +
     '<label>誰集這張卡</label><input type="hidden" id="co" value="' + ow + '"><div class="opt3" id="cos">' + owOpt.map(o => '<button type="button" class="' + (o[0] === ow ? 'on' : '') + '" data-act="co-pick" data-k="' + o[0] + '">' + (o[0] === 'us' ? '<span class="opt-us">' + svg('heart') + '</span>' : avHtml(o[0], 'xs')) + '<b>' + esc(o[1]) + '</b><small>' + esc(o[2]) + '</small></button>').join('') + '</div>' +
     '<label for="crule">什麼時候可以蓋一枚</label><textarea id="crule" rows="2" maxlength="80" placeholder="例如：每次早上 7 點前出門運動">' + (c ? esc(c.rule || '') : '') + '</textarea>' +
@@ -1097,7 +1125,8 @@ function cardForm(c0, draft) {
   drawTiers();
 }
 function cprev() {
-  const el = $('cprev'); if (!el) return; const ow = $('co').value, n = CF.sel.size, ks = tktList().filter(k => CF.sel.has(k.id)), mx = ks.reduce((a, k) => Math.max(a, +k.n || 0), 0);
+  if (!$('co')) return; const ow = $('co').value; const f0 = $('cfund'), q0 = f0 && f0.closest('.fq'); if (q0) q0.hidden = ow !== 'us' && !(+f0.value);
+  const el = $('cprev'); if (!el) return; const n = CF.sel.size, ks = tktList().filter(k => CF.sel.has(k.id)), mx = ks.reduce((a, k) => Math.max(a, +k.n || 0), 0);
   el.style.setProperty('--c', PAL[cardColor]);
   el.innerHTML = '<span class="cp-ic">' + svg(cardIcon) + '</span><span class="cp-t"><b>' + esc($('cn').value.trim() || '卡片名稱') + '</b><small>' + esc(ow === 'us' ? '我們一起集' : ow === ME ? '我的 · ' + NAME[other(ME)] + ' 幫我蓋' : NAME[ow] + ' 的 · 我幫忙蓋') + '</small></span><span class="cp-n">' + (mx ? '0<small>/' + mx + '</small>' : '') + '</span>' +
     '<span class="cp-dots">' + Array.from({ length: Math.min(10, mx || 10) }, (_, i) => '<i class="' + (ks.some(k => +k.n === i + 1) ? 'g' : '') + '"></i>').join('') + '</span>' + (n ? '<span class="cp-r">' + ks.map(k => svg(tkIc(k)) + esc(k.r)).slice(0, 3).join('<em>·</em>') + '</span>' : '');
@@ -1106,14 +1135,14 @@ function cprev() {
 document.addEventListener('input', e => { if (e.target.id === 'cn') cprev(); if (e.target.id === 'kr' || e.target.id === 'kv' || e.target.id === 'kh' || e.target.id === 'kn') tprev(); });
 const tktList = () => all('tkt').sort((x, y) => x.n - y.n || String(x.r).localeCompare(String(y.r), 'zh-Hant'));
 const moTxt = m => +m ? (+m === 1 ? '1 個月' : m + ' 個月') + '內使用' : '沒有期限';
-const tktMeta = k => [k.val ? '$' + Number(k.val).toLocaleString() : '', k.how || '', moTxt(k.mo)].filter(Boolean).join(' · ');
+const tktMeta = k => [k.val ? '$' + Number(k.val).toLocaleString() : '心意無價', +k.mo ? k.mo + ' 個月' : '無期限'].join(' · ');
 function drawTiers() {
   const ks = tktList(), on = ks.filter(k => CF.sel.has(k.id)), off = ks.filter(k => !CF.sel.has(k.id));
   const cards = all('card'), cardName = id => { const c = one(id); return c ? c.t : ''; };
   // tickets not on this card, grouped by the kind of card they already belong to
   const groups = new Map(); off.forEach(k => { const n = [...new Set((k.cards || []).map(cardName).filter(Boolean))][0] || '還沒套用'; if (!groups.has(n)) groups.set(n, []); groups.get(n).push(k); });
-  const meta = k => ['NT$ ' + (k.val ? Number(k.val).toLocaleString() : '心意無價'), k.how || ''].filter(Boolean).join(' · ');
-  $('tiers').innerHTML = '<div class="group tklist">' + (on.length ? on.map(k => '<div class="tkline"><span class="tkn" data-act="tkt-edit" data-id="' + k.id + '"><b>' + k.n + '</b><small>枚</small></span><button class="tkmid" data-act="tkt-edit" data-id="' + k.id + '"><b>' + svg(tkIc(k)) + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></button><button class="tkrm" data-act="tkt-tog" data-id="' + k.id + '" aria-label="從這張卡移除">' + svg('plus') + '</button></div>').join('') : '<p class="sub tkempty">還沒有票券。新增一個，或從下面加入已經有的。</p>') +
+  const meta = k => k.val ? 'NT$ ' + Number(k.val).toLocaleString() : '心意無價';
+  $('tiers').innerHTML = '<div class="group tklist">' + (on.length ? on.map(k => '<div class="tkline"><span class="tkn" data-act="tkt-edit" data-id="' + k.id + '"><b>' + k.n + '</b><small>枚</small></span><button class="tkmid" data-act="tkt-edit" data-id="' + k.id + '"><b>' + svg(tkIc(k)) + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></button><button class="tkrm" data-act="tkt-tog" data-id="' + k.id + '" aria-label="從這張卡移除">' + svg('plus') + '</button></div>').join('') : '<p class="sub tkempty">還沒有票券</p>') +
     '<button class="tkadd" data-act="tkt-new">' + svg('plus') + '新增票券</button></div>' +
     (off.length ? '<details class="tkmore"><summary>從其他卡加入<small>' + off.length + '</small>' + svg('chev') + '</summary>' + [...groups].map(([n, xs]) => '<div class="tkgl">' + esc(n) + '</div>' + xs.map(k => '<button class="tkline add" data-act="tkt-tog" data-id="' + k.id + '"><span class="tkn"><b>' + k.n + '</b><small>枚</small></span><span class="tkmid"><b>' + svg(tkIc(k)) + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></span><span class="tkplus">' + svg('plus') + '</span></button>').join('')).join('') + '</details>' : '');
 }
@@ -1134,11 +1163,11 @@ function tktForm(k, back) {
     '<label for="kn">要幾枚章才能換</label><div class="inline">' + num('kn', k ? k.n : 5, 1, 99) + '<span>枚章</span></div>' +
     '<label for="kv">價值<small class="lhint">不填就是「心意無價」，約 1 枚 60 元</small></label><div class="inline money"><span>NT$</span><input type="number" id="kv" min="0" inputmode="numeric" value="' + (k && k.val ? k.val : '') + '" placeholder="心意無價"></div>' +
     '<label for="kh">內容</label><input type="text" id="kh" maxlength="24" value="' + (k ? esc(k.how || '') : '') + '" placeholder="例如：15 分鐘、一頓晚餐">' +
-    '<label for="kw">為什麼有這張票券</label><textarea id="kw" rows="2" maxlength="40" placeholder="例如：謝謝你每天幫忙鏟貓砂">' + (k ? esc(k.why || '') : '') + '</textarea>' +
+    '<label for="kw">為什麼有這張票券</label><textarea id="kw" rows="2" maxlength="40" placeholder="例如：謝謝你每天幫忙清貓砂">' + (k ? esc(k.why || '') : '') + '</textarea>' +
     '<label>兌換後多久內要用</label><input type="hidden" id="km" value="' + mo + '"><div class="chips wrap" id="kms">' + [[1, '1 個月'], [2, '2 個月'], [3, '3 個月'], [6, '半年'], [12, '1 年'], [0, '沒有期限']].map(([v, t]) => '<button type="button" class="' + (v === mo ? 'on' : '') + '" data-act="km-pick" data-k="' + v + '">' + t + '</button>').join('') + '</div>' +
     '<label>圖示</label><div class="icpick tkic">' + TK_IC.map(x => '<button type="button" data-act="kic" data-k="' + x + '" class="' + (x === KIC ? 'on' : '') + '" aria-label="' + x + '">' + svg(x) + '</button>').join('') + '</div>' +
     '<label>哪些集點卡可以換</label>' + (cards.length ? cards.map(c => '<label class="set tkcard"><span>' + esc(c.t) + '<small>' + esc(c.owner === 'us' ? '我們一起' : c.owner === ME ? '我的' : NAME[c.owner] + ' 的') + '</small></span><input type="checkbox" class="sw" data-kc="' + c.id + '"' + (on.has(c.id) ? ' checked' : '') + '></label>').join('') : '<p class="sub">還沒有集點卡</p>') + (back && !back.id ? '<p class="hint">也會套用到正在新增的這張卡</p>' : '') +
-    '<p class="hint">已經換到手的票券不受影響，修改只套用到之後兌換的。</p>' +
+    '<p class="hint">只影響之後兌換的票券</p>' +
     (k ? '<button class="link delink" data-act="tkt-del" data-id="' + k.id + '">' + svg('trash') + '刪除這個票券類型</button>' : '') +
     '<div class="btns stick">' + (back ? '<button class="btn ghost" style="flex:1" data-act="tkt-back">返回集點卡</button>' : '') + '<button class="btn" style="flex:1" data-act="tkt-save" data-id="' + (k ? k.id : '') + '">儲存</button></div>');
   tprev();
@@ -1181,16 +1210,16 @@ function openSettingsNow() {
   const notifOn = typeof Notification !== 'undefined' && Notification.permission === 'granted';
   sheet('<h3>設定</h3><div id="setbox"><div class="glabel">頭貼</div><div class="group" style="padding:16px">' + avPicker() + '</div><div class="glabel">小窩和名字</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>小窩名稱<small>兩個人共用</small></span><input type="text" id="n0" maxlength="14" value="' + esc(s.homeName || '') + '" placeholder="我們的小窩" style="width:150px;min-height:38px"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>我</span><input type="text" id="n1" maxlength="12" value="' + esc(NAME[ME]) + '" style="width:150px;min-height:38px"></label>' + (JOINED ? '<div class="set"><span>' + esc(NAME[other(ME)]) + '<small>對方自己可以改</small></span></div>' : '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>對方</span><input type="text" id="n2" maxlength="12" value="' + esc(NAME[other(ME)]) + '" style="width:150px;min-height:38px"></label>') + '</div>' +
     '<div class="glabel">這支手機的通知</div><div class="group"><button class="set" style="width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left;padding:0" data-act="push"><span>' + (notifOn ? '通知已開啟' : '開啟通知') + '<small>' + (notifOn ? '重新連結這支手機' : '要先加到主畫面，iOS 16.4 以上') + '</small></span>' + chev + '</button>' +
-    sw('p-chore', '家事到期', '摘要裡列出今天要做的', p.chore) + sw('p-supply', '補貨', '剩 3 天時列在摘要裡', p.supply) + sw('p-partner', '對方的動作', '送章、申請兌換、便利貼即時通知', p.partner) + sw('p-thanks', '感謝提醒', '每週日提醒說聲謝謝', p.thanks) + sw('p-sound', '音效', '點按、完成和蓋章時的聲音', soundOn()) + '</div>' +
+    sw('p-chore', '家事到期', '摘要裡列出今天要做的', p.chore) + sw('p-supply', '補貨', '剩 3 天時列在摘要裡', p.supply) + sw('p-partner', '對方的動作', '蓋章、兌換、便利貼', p.partner) + sw('p-thanks', '感謝提醒', '每週日提醒說聲謝謝', p.thanks) + sw('p-sound', '音效', '點按、完成和蓋章時的聲音', soundOn()) + '<button type="button" class="setrow" data-act="snd-list"><span>試聽音效</span><b>每種動作一種聲音</b>' + svg('chev') + '</button></div>' +
     '<div class="glabel">集章規則</div><div class="group"><button type="button" class="setrow" data-act="easy-info"><span>家事怎麼集章</span><b>勾完請對方蓋</b>' + svg('chev') + '</button></div>' +
-    '<div class="glabel">兩個人共用</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每日摘要時間</span><input type="time" id="s-digest" value="' + esc(s.digest || '20:00') + '"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>繳費提前提醒</span><select id="s-bill">' + [1, 3, 5, 7].map(n => '<option value="' + n + '"' + (Number(s.bill || 3) === n ? ' selected' : '') + '>' + n + ' 天前</option>').join('') + '</select></label></div>' +
+    '<div class="glabel">兩個人共用</div><div class="group"><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每日摘要</span><input type="time" id="s-digest" value="' + esc(s.digest || '20:00') + '"></label><label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>繳費提前提醒</span><select id="s-bill">' + [1, 3, 5, 7].map(n => '<option value="' + n + '"' + (Number(s.bill || 3) === n ? ' selected' : '') + '>' + n + ' 天前</option>').join('') + '</select></label></div>' +
     '</div>' + acctRow() + '<div class="glabel">其他</div><div class="group">' + (ONLINE ? '<div class="set"><span>配對碼<small>新手機或對方重新加入時用</small></span><b style="letter-spacing:.12em">' + esc(HOME.code || '') + '</b></div>' : '') + '<button class="set" style="width:100%;border:0;background:none;text-align:left;padding:0" data-act="ob-open"><span>重新看使用介紹</span>' + chev + '</button></div>' +
-    (ONLINE ? '' : '<p class="demo">示範模式：資料只存在這支手機。接上雲端後就能兩支手機同步。</p>'));
+    (ONLINE ? '' : '<p class="demo">示範模式：資料只存在這支手機</p>'));
   setIcons();
 }
 
 /* ---------- onboarding ---------- */
-const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false, 1], ['洗碗', { type: 'daily' }, 'd', false, 1], ['鏟貓砂', { type: 'daily' }, 'd', false, 1], ['洗衣服', { type: 'interval', n: 3 }, 'b', false, 1], ['晾衣服', { type: 'interval', n: 3 }, 'd', false, 1], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false, 2], ['換床單', { type: 'interval', n: 14 }, 'd', false, 2], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true, 3], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true, 2], ['整理冰箱', { type: 'interval', n: 30 }, null, true, 2], ['擦窗戶', { type: 'interval', n: 60 }, null, true, 3], ['吸地板', { type: 'interval', n: 2 }, null, false, 1], ['洗瓶子', { type: 'daily' }, null, false, 1], ['換煙杯', { type: 'interval', n: 2 }, null, false, 1],
+const TPL_C = [['倒垃圾', { type: 'daily' }, 'b', false, 1], ['洗碗', { type: 'daily' }, 'd', false, 1], ['清貓砂', { type: 'daily' }, 'd', false, 1], ['洗衣服', { type: 'interval', n: 3 }, 'b', false, 1], ['晾衣服', { type: 'interval', n: 3 }, 'd', false, 1], ['拖地', { type: 'weekly', days: [3, 6] }, 'b', false, 2], ['換床單', { type: 'interval', n: 14 }, 'd', false, 2], ['刷浴室', { type: 'weekly', days: [0] }, 'd', true, 3], ['洗冷氣濾網', { type: 'interval', n: 90 }, null, true, 2], ['整理冰箱', { type: 'interval', n: 30 }, null, true, 2], ['擦窗戶', { type: 'interval', n: 60 }, null, true, 3], ['吸地板', { type: 'interval', n: 2 }, null, false, 1], ['洗瓶子', { type: 'daily' }, null, false, 1], ['換煙杯', { type: 'interval', n: 2 }, null, false, 1],
   ['大吸拖', { type: 'weekly', days: [6] }, null, true, 3], ['洗貓砂盆', { type: 'interval', n: 14 }, null, false, 3], ['剪貓指甲', { type: 'interval', n: 14 }, null, false, 2], ['剃頭髮', { type: 'interval', n: 21 }, null, false, 2], ['洗 Bong', { type: 'interval', n: 3 }, null, false, 1], ['洗廁所（客用）', { type: 'interval', n: 7 }, null, false, 3], ['洗廁所（主臥）', { type: 'interval', n: 7 }, null, false, 3], ['洗電風扇', { type: 'interval', n: 90 }, null, true, 3]];
 const SGRP = [['貓咪', 'cat'], ['日用品', 'box'], ['盥洗', 'drop'], ['清潔', 'spark'], ['菸具', 'can']];
 const TPL_S = [['貓砂', '貓咪', 14], ['飲水機濾芯', '貓咪', 30], ['貓罐頭', '貓咪', 10], ['貓飼料', '貓咪', 30], ['衛生紙', '日用品', 21], ['濾水壺濾心', '日用品', 60], ['垃圾袋', '日用品', 30], ['廚房紙巾', '日用品', 21],
@@ -1534,6 +1563,10 @@ const A = {
   'tk-save'(e) { const t = one(e.dataset.id); if (!t) return; const r = $('tk-r').value.trim(); if (!r) { bad('tk-r', '票券名稱不能空白'); return; } const exp = $('tk-exp').value || ''; put('enjoy', Object.assign(t, { r, how: $('tk-how').value.trim(), exp })); tkSheet(t.id); toast('票券更新了'); },
   'dep-paid'(e) { const d = one(e.dataset.id); if (!d) return; const prev = JSON.parse(JSON.stringify(d.paid || {})); d.paid = Object.assign({}, d.paid, { [ME]: T0() }); put('dep', d); ping(NAME[ME] + ' 存好旅行基金了', '$' + Number(d.amt).toLocaleString() + ' · ' + d.t); toast('存好了 $' + Number(d.amt).toLocaleString(), () => put('dep', Object.assign(d, { paid: prev }))); haptic(); },
   nope(e) { nope(e, e.dataset.k); if (e.classList.contains('slot') && e.dataset.id) { const nx = document.querySelector('.sc[data-card="' + e.dataset.id + '"] .slot.next'); if (nx) { nx.classList.remove('beckon'); void nx.offsetWidth; nx.classList.add('beckon'); } } },
+  'snd-list'() {
+    sheet('<h3>試聽音效</h3><p class="sub" style="margin-top:-8px">點一下聽，右邊是會出現這個聲音的動作</p><div class="group sndl">' + SOUNDS.map(([k, ic, n, w]) => '<button class="hist tap" data-act="snd-play" data-k="' + k + '">' + chip(ic, CAT.stamp) + '<p class="two"><b>' + n + '</b><span>' + w + '</span></p><span class="snd-p">' + svg('music') + '</span></button>').join('') + '</div>' + (soundOn() ? '' : '<p class="hint">音效目前關著，試聽時會暫時播放</p>') + '<p class="hint">iPhone 開靜音模式時聽不到 App 的音效</p>');
+  },
+  'snd-play'(e) { const k = e.dataset.k, was = soundOn(); if (!was) LS.set('sound', true); sfx(k); if (k === 'intro') introDemo(); if (!was) LS.set('sound', false); e.classList.remove('nope'); void e.offsetWidth; e.classList.add('played'); setTimeout(() => e.classList.remove('played'), 600); },
   'coach-x'() { LS.set('swiped', 1); document.querySelectorAll('.coach').forEach(c => { c.classList.add('bye'); setTimeout(() => c.remove(), 250); }); },
   'gift-new'() { giftForm(null); },
   'gift-pick'(e) { const w = $('g-w') ? $('g-w').value : ''; giftForm(e.dataset.id); if (w) $('g-w').value = w; },
@@ -1631,7 +1664,7 @@ const A = {
   history() { sheet('<h3>所有動態</h3><div class="group">' + (all('hist').sort(byNewest).slice(0, 200).map(histRow).join('') || '<div class="empty" style="background:none">還沒有動態</div>') + '</div>'); },
   'new-note'() {
     noteColor = 0; noteTtlSel = 1;
-    sheet('<h3>給 ' + esc(NAME[other(ME)]) + ' 的便利貼</h3><div id="npv">' + noteCompose() + '</div><label>快速選一句</label><div class="chips wrap">' + QUICK.map(q => '<button data-act="q" data-k="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><label>顏色</label><div class="colors">' + NOTECOL.map((c, i) => '<button data-act="nc" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '" style="background:' + c + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>貼多久</label><div class="seg" id="nttl">' + TTL.map(([v, t]) => '<button class="' + (v === 1 ? 'on' : '') + '" data-act="nttl" data-k="' + v + '">' + t + '</button>').join('') + '</div><p class="hint" style="text-align:left;margin-top:8px">時間到會從首頁收起來，之後還能在「全部」看到</p><div class="btns"><button class="btn" style="flex:1" data-act="send-note">貼上</button></div>');
+    sheet('<h3>給 ' + esc(NAME[other(ME)]) + ' 的便利貼</h3><div id="npv">' + noteCompose() + '</div><label>快速選一句</label><div class="chips wrap">' + QUICK.map(q => '<button data-act="q" data-k="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><label>顏色</label><div class="colors">' + NOTECOL.map((c, i) => '<button data-act="nc" data-i="' + i + '" class="' + (i === 0 ? 'on' : '') + '" style="background:' + c + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>貼多久</label><div class="seg" id="nttl">' + TTL.map(([v, t]) => '<button class="' + (v === 1 ? 'on' : '') + '" data-act="nttl" data-k="' + v + '">' + t + '</button>').join('') + '</div><p class="hint" style="text-align:left;margin-top:8px">到期後收進「全部」</p><div class="btns"><button class="btn" style="flex:1" data-act="send-note">貼上</button></div>');
     $('nt').addEventListener('input', notePv); notePv();
   },
   q(e) { $('nt').value = e.dataset.k; notePv(); }, tq(e) { $('tt').value = e.dataset.k; },
@@ -1670,7 +1703,7 @@ const A = {
       render();
     } catch (err) { btn.disabled = false; btn.textContent = '再試一次'; toast('上傳失敗，請再試一次'); }
   },
-  'new-mk'() { sheet('<h3>和好紀錄</h3><p class="sub" style="margin-top:-6px">不是記誰對誰錯。冷靜之後各自寫下來，兩個人都寫完才會互相看到。</p><label for="mt">這次是什麼事</label><input type="text" id="mt" placeholder="例如：週末要不要回家"><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf" placeholder="例如：覺得被忽略"><p class="hint" style="text-align:left;margin-top:16px">和好了就拍一張合照當證明。' + esc(NAME[other(ME)]) + ' 還沒寫也沒關係，可以之後再補上。</p><div class="btns stick"><button class="btn" style="flex:1" data-act="save-mk" data-k="photo">' + svg('photo') + '送出，拍合照和好</button><button class="link mkskip" data-act="save-mk">先送出，晚點再和好</button></div>'); },
+  'new-mk'() { sheet('<h3>和好紀錄</h3><p class="sub" style="margin-top:-6px">各自寫完，才會看到對方的</p><label for="mt">這次是什麼事</label><input type="text" id="mt" placeholder="例如：週末要不要回家"><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf" placeholder="例如：覺得被忽略"><p class="hint" style="text-align:left;margin-top:16px">和好後拍張合照，' + esc(NAME[other(ME)]) + ' 可以晚點寫</p><div class="btns stick"><button class="btn" style="flex:1" data-act="save-mk" data-k="photo">' + svg('photo') + '送出，拍合照和好</button><button class="link mkskip" data-act="save-mk">先送出，晚點再和好</button></div>'); },
   'save-mk'(e) { const t = $('mt').value.trim(), w = $('mw').value.trim(); if (!t || !w) { toast('寫一下是什麼事和發生什麼'); return; } const m = { id: uuid(), title: t, d: null, b: null, agree: '', done: false, day: T0(), at: nowIso() }; m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; const pr = put('makeup', m); ping(NAME[ME] + ' 寫了和好紀錄', '也可以補上你這邊的版本'); if (e && e.dataset.k === 'photo') { MKP = { id: m.id, agree: '' }; $('file').click(); } Promise.resolve(pr).then(() => { close(); tab = 'us'; render(); toast(e && e.dataset.k === 'photo' ? '已送出，選一張合照就和好了' : '已送出，隨時可以拍合照和好'); }); },
   'write-mk'(e) { const m = one(e.dataset.id); sheet('<h3>' + esc(m.title) + '</h3><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf"><div class="btns"><button class="btn" style="flex:1" data-act="save-mk2" data-id="' + m.id + '">送出我的版本</button></div>'); },
   'save-mk2'(e) { const m = one(e.dataset.id), w = $('mw').value.trim(); if (!w) { toast('寫一下發生什麼'); return; } m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; put('makeup', m); ping(NAME[ME] + ' 也寫好和好紀錄了', '可以一起看了'); close(); toast(m[other(ME)] ? '兩個人都寫好了，可以一起看' : '已送出'); },
@@ -1783,7 +1816,7 @@ document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); con
 document.addEventListener('pointermove', e => { if (lp && (Math.abs(e.clientX - lp.x) > 9 || Math.abs(e.clientY - lp.y) > 9)) lpCancel(); }, true);
 ['pointerup', 'pointercancel', 'scroll'].forEach(ev => addEventListener(ev, lpCancel, true));
 document.addEventListener('contextmenu', e => { const el = e.target.closest('[data-lp]'); if (!el) return; e.preventDefault(); lpCancel(); if (!lpFired) lpOpen(el); });
-const SND = { nope: '', 'stamp-info': 'open', snooze: 'done', handover: 'send', unstamp: 'del', 'row-del': 'del', 'm-done': '', 'm-heart': 'pop', stp: 'pick', done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
+const SND = { 'snd-play': '', nope: '', 'stamp-info': 'open', snooze: 'done', handover: 'send', unstamp: 'del', 'row-del': 'del', 'm-done': '', 'm-heart': 'pop', stp: 'pick', done: '', claim: '', slot: 'open', sheet: 'open', 'edit-card': 'open', 'av-pre': 'pop', 'ask-stamp': 'send', 'send-note': 'send', redeem: 'send', 'send-thx': '', approve: 'tap', del: 'del', 'del-card': 'del', 'del-photo': 'del', 'save-set': 'done', 'save-card': 'done', save: 'done', 'save-photo': 'done', heart: 'pop', paid: 'done', restock: 'done', thanks: 'open', 'new-note': 'open', 'new-mk': 'open', history: 'open' };
 const PICK = /(^|-)(pick|seg|who|lv|ftype|wday|dayp|dpick|dur|rp|rm|ty|when|cc|ci|kic|q|sq|chw|cardf|vopt|vw|vf|cv|fold-tg|cal-nav|ym|day|n|shift|view|nbox2|sd-q|sq-ch)$|^(cc|ci|kic|chw|cardf|seg|who|lv|cv)$/;
 const sndOf = k => k in SND ? SND[k] : k === 'close' ? 'close' : PICK.test(k) ? 'pick' : /^(new|edit|open|view|history|nbox|tk-|tkt-|gift-new|wish-edit|stamp-info|pot-info|plan-tpl|plan-tray|vw-menu|his)/.test(k) ? 'open' : /(del|remove|rm)$/.test(k) ? 'del' : 'tap';
 document.addEventListener('change', e => { if (e.target.matches('input[type=checkbox]')) sfx('toggle'); });
