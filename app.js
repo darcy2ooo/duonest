@@ -734,7 +734,7 @@ function ticket(t, big) {
   return '<div class="tk ' + st + (big ? ' big' : '') + (st === 'ok' && l <= 7 ? ' soon' : '') + '" style="--c:' + c + '"' + (big ? '' : ' data-act="tk-open" data-id="' + t.id + '"') + '>' +
     '<div class="tk-top"><span class="tk-ic">' + svg('gift') + '</span><span class="tk-from">' + esc(t.from || '集點卡') + '</span><b class="tk-name">' + esc(t.r) + '</b>' + (t.how ? '<span class="tk-how">' + esc(t.how) + '</span>' : '') + '</div>' +
     '<div class="tk-cut"></div>' +
-    '<div class="tk-bot"><span class="tk-val">' + (t.val ? '<small>NT$</small>' + Number(t.val).toLocaleString() : (t.n ? t.n + ' 枚章' : '心意券')) + '</span><span class="tk-exp">' + (t.exp ? '期限 ' + ymd(t.exp) : '沒有期限') + '</span><span class="tk-due">' + due + '</span></div>' +
+    '<div class="tk-bot"><span class="tk-val">' + (t.val ? '<small>NT$</small>' + Number(t.val).toLocaleString() : (t.n ? t.n + ' 枚章' : '心意券')) + '</span>' + (t.exp ? '<span class="tk-exp">期限 ' + ymd(t.exp) + '</span>' : '') + '<span class="tk-due">' + due + '</span></div>' +
     (st === 'used' ? '<span class="tk-stamp">已使用</span>' : st === 'exp' ? '<span class="tk-stamp">過期</span>' : '') + '</div>';
 }
 function tkSheet(id) {
