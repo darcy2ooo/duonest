@@ -72,6 +72,15 @@ function haptic() { try { if (navigator.vibrate) { navigator.vibrate(12); return
 
 /* ---------- icons ---------- */
 const P = {
+  lips: '<path d="M3 11.5c2-3.5 4.5-5 6.5-4.2 1 .4 1.6 1 2.5 1s1.5-.6 2.5-1c2-.8 4.5.7 6.5 4.2"/><path d="M3 11.5c3 5 6 6.5 9 6.5s6-1.5 9-6.5c-3 1-6 1.5-9 1.5s-6-.5-9-1.5z"/>',
+  flame: '<path d="M12 21.5c-4 0-7-2.8-7-6.8 0-3.6 2.5-5.6 3.7-8 .5 1.9 1.4 3 2.6 3.6C11 7 12 4.5 14.5 2.5c-.3 3 1 5 2.6 7 1.4 1.7 1.9 3.3 1.9 5.2 0 4-3 6.8-7 6.8z"/><path d="M12 21.5c-1.7 0-3-1.3-3-3.1 0-1.9 1.6-2.9 2.4-4.4.9 1.6 3.6 2.4 3.6 4.4 0 1.8-1.3 3.1-3 3.1z"/>',
+  cuffs: '<circle cx="7" cy="15.5" r="4"/><circle cx="17" cy="15.5" r="4"/><path d="M9.5 9.5 11 8h2l1.5 1.5M7 11.5V9.8M17 11.5V9.8"/><path d="M11 8V6.5h2V8"/>',
+  candle: '<rect x="8" y="10" width="8" height="11" rx="1.5"/><path d="M12 10V7.5"/><path d="M12 6.5c1 0 1.7-.8 1.7-1.7 0-1.2-1.7-2.8-1.7-2.8s-1.7 1.6-1.7 2.8c0 .9.7 1.7 1.7 1.7z"/><path d="M8 14h3"/>',
+  peach: '<path d="M12 7c-4.5-1.5-8.5 1.5-8.5 6.5 0 4.4 3.8 7.5 8.5 7.5s8.5-3.1 8.5-7.5C20.5 8.5 16.5 5.5 12 7z"/><path d="M12 7c-1.5 3-1.5 9 0 14"/><path d="M12 7c.5-2 2-3.5 4.5-4-.3 2.3-1.8 3.7-4.5 4z"/>',
+  eggplant: '<path d="M15.5 6.5c-3 0-5.5 2-7.5 5s-4 6-2.5 8 4.5.5 7.5-1.5 5.5-4.5 5.5-7.5c0-2.3-1-4-3-4z"/><path d="M15.5 6.5c.5-1.5 1.5-2.5 3-3M14 7.5c1-.2 2.4.3 3 1.5"/>',
+  mask: '<path d="M2.5 9.5c0-1.5 1-2.5 2.5-2.5h14c1.5 0 2.5 1 2.5 2.5 0 4-2.5 6.5-5.5 6.5-2 0-3-1.5-4-1.5s-2 1.5-4 1.5c-3 0-5.5-2.5-5.5-6.5z"/><path d="M6.5 11c.8-.8 2.2-.8 3 0M14.5 11c.8-.8 2.2-.8 3 0"/>',
+  feather: '<path d="M20 4c-6 0-11 3-13 9l-2.5 7"/><path d="M20 4c0 6-3 11-9 12.5L7 17"/><path d="M15 9 9 15"/>',
+  kiss: '<path d="M12 20.5s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7.8a4.4 4.4 0 0 1 8 2.3c0 5.8-8 10.4-8 10.4z"/><path d="M9.5 12.5c.8.9 1.6 1.3 2.5 1.3s1.7-.4 2.5-1.3"/>',
   coffee: '<path d="M5 9h11v4.5A4.5 4.5 0 0 1 11.5 18h-2A4.5 4.5 0 0 1 5 13.5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5c0 1 1 1 1 2M12 3.5c0 1 1 1 1 2"/><path d="M4 21h13"/>',
   cake: '<path d="M4 20h16v-6.5A2.5 2.5 0 0 0 17.5 11h-11A2.5 2.5 0 0 0 4 13.5z"/><path d="M4 15.5c2.3 1.4 3.7 1.4 5.3 0 1.6 1.4 3.8 1.4 5.4 0 1.6 1.4 3 1.4 5.3 0"/><path d="M12 11V7.5"/><path d="M12 5.5c.8 0 1.3-.6 1.3-1.3S12 2.5 12 2.5s-1.3 1-1.3 1.7.5 1.3 1.3 1.3z"/>',
   plane: '<path d="M2.5 12.5 21 4.5l-4.5 15-5-5.5-4.5 2.5.5-5z"/><path d="M11.5 14 21 4.5"/>',
@@ -782,7 +791,7 @@ function ticket(t, big) {
 }
 function tkSheet(id) {
   const t = one(id); if (!t) return; const st = tkState(t), mine = tkMine(t);
-  sheet('<div class="tkview">' + ticket(t, true) + '</div><p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + ' 兌換' : '') + (t.n ? ' · 用了 ' + t.n + ' 枚章' : '') + (t.who === 'us' ? ' · 兩個人一起用' : !mine ? ' · ' + esc(NAME[t.who]) + ' 的票券' : '') + '</p>' +
+  sheet('<div class="tkview">' + ticket(t, true) + '</div>' + (t.why ? '<p class="tkwhy">「' + esc(t.why) + '」</p>' : '') + '<p class="sub" style="text-align:center;margin-top:12px">' + (t.at ? ymd(t.at) + (t.gift ? ' ' + esc(NAME[t.by] || '') + ' 送的' : ' 兌換') : '') + (t.n ? ' · 用了 ' + t.n + ' 枚章' : '') + (t.who === 'us' ? ' · 兩個人一起用' : !mine ? ' · ' + esc(NAME[t.who]) + ' 的票券' : '') + '</p>' +
     (st === 'ok' && mine ? '<div class="btns"><button class="btn" style="flex:1" data-act="used" data-id="' + t.id + '">現在使用</button></div>' : '') +
     (st !== 'used' ? '<div class="btns"><button class="btn soft" style="flex:1" data-act="tk-edit" data-id="' + t.id + '">編輯票券</button></div>' : ''));
 }
@@ -794,11 +803,27 @@ function tkEdit(id) {
     '<label for="tk-exp">使用期限</label><input type="date" id="tk-exp" value="' + esc(t.exp || '') + '" min="' + T0() + '">' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="tk-save" data-id="' + t.id + '">儲存</button></div>');
 }
+// Give the partner a ticket straight away, no stamps: pick a ticket type as a start or write your own
+let GIFT = { ic: 'gift', from: '' };
+function giftForm(pre) {
+  const P2 = other(ME), ks = tktList(), k = pre ? one(pre) : null;
+  GIFT = { ic: k ? tkIc(k) : 'gift', from: k ? k.id : '' };
+  sheet('<h3>送 ' + esc(NAME[P2]) + ' 一張票券</h3><p class="sub" style="margin-top:-8px">不用集章，直接放進 ' + esc(NAME[P2]) + ' 的票券夾</p>' +
+    (ks.length ? '<div class="glabel">從票券類型挑一張</div><div class="chips wrap gpick">' + ks.map(x => '<button type="button" class="' + (k && k.id === x.id ? 'on' : '') + '" data-act="gift-pick" data-id="' + x.id + '">' + svg(tkIc(x)) + esc(x.r) + '</button>').join('') + '</div>' : '') +
+    '<div class="glabel">票券內容</div><div class="group pad">' +
+    '<label for="g-r">票券名稱</label><input type="text" id="g-r" maxlength="20" value="' + (k ? esc(k.r) : '') + '" placeholder="例如：按摩券、今晚聽你的">' +
+    '<label for="g-v">價值（NT$）</label><input type="number" id="g-v" min="0" inputmode="numeric" value="' + (k && k.val ? k.val : '') + '" placeholder="沒有金錢價值可以不填">' +
+    '<label for="g-h">用途／怎麼用</label><input type="text" id="g-h" maxlength="24" value="' + (k ? esc(k.how || '') : '') + '" placeholder="例如 30 分鐘、一頓飯">' +
+    '<label>圖示</label><div class="icpick tkic gic">' + TK_IC.map(x => '<button type="button" data-act="gift-ic" data-k="' + x + '" class="' + (x === GIFT.ic ? 'on' : '') + '" aria-label="' + x + '">' + svg(x) + '</button>').join('') + '</div>' +
+    '<label for="g-m">使用期限</label><select id="g-m">' + [[1, '1 個月內'], [2, '2 個月內'], [3, '3 個月內'], [6, '半年內'], [12, '一年內'], [0, '沒有期限']].map(([v, t]) => '<option value="' + v + '"' + (v === (k ? (+k.mo || 0) : 2) ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+    '<div class="glabel">為什麼送這張</div><div class="group pad"><label for="g-w">原因</label><input type="text" id="g-w" maxlength="40" placeholder="例如：最近加班很累，給你放鬆一下"></div>' +
+    '<div class="btns"><button class="btn" style="flex:1" data-act="gift-send">送給 ' + esc(NAME[P2]) + '</button></div>');
+}
 function tkAll(k) {
   const a = all('enjoy'), mine = a.filter(tkMine).sort(tkSort), his = a.filter(t => t.who === other(ME)).sort(tkSort);
   const sec = (l, xs) => xs.length ? '<div class="glabel">' + l + ' · ' + xs.length + '</div><div class="tkgrid">' + xs.map(t => ticket(t)).join('') + '</div>' : '';
   const live = mine.filter(t => tkState(t) === 'ok').length;
-  sheet('<h3>票券夾</h3><p class="sub" style="margin-top:-8px">' + (live ? '有 ' + live + ' 張可以用' : '集滿章兌換後，票券會收在這裡') + '</p>' + (sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">' + empty('gift', CAT.stamp) + '還沒有票券</div>') + '<div class="btns"><button class="btn soft" style="flex:1" data-act="tkt-manage">票券類型設定</button></div>');
+  sheet('<h3>票券夾</h3><p class="sub" style="margin-top:-8px">' + (live ? '有 ' + live + ' 張可以用' : '集滿章兌換後，票券會收在這裡') + '</p>' + (sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">' + empty('gift', CAT.stamp) + '還沒有票券</div>') + '<div class="btns"><button class="btn" style="flex:1" data-act="gift-new">' + svg('gift') + '送 ' + esc(NAME[other(ME)]) + ' 一張票券</button></div><div class="btns"><button class="btn soft" style="flex:1" data-act="tkt-manage">票券類型設定</button></div>');
 }
 /* gifts the partner approved for me: celebrate each one once, wherever it first shows up */
 function checkEnjoy() {
@@ -923,8 +948,9 @@ function nextLine(c, n) {
 }
 const CARD_IC = ['star', 'heart', 'house', 'gift', 'check', 'cat', 'paw', 'dish', 'talk', 'plane', 'sun', 'moon', 'flower', 'leaf', 'smile', 'crown'];
 // ticket icons, and a first guess from the ticket's name
-const TK_IC = ['gift', 'hand', 'bowl', 'coffee', 'cake', 'mail', 'heart', 'plane', 'mountain', 'spark', 'crown', 'bag', 'film', 'music', 'game', 'wine'];
-const tkGuess = r => { r = String(r || ''); return /按摩/.test(r) ? 'hand' : /信/.test(r) ? 'mail' : /晚餐|請客|吃|飯/.test(r) ? 'bowl' : /肉桂|甜|蛋糕/.test(r) ? 'cake' : /飲|咖啡|小確幸/.test(r) ? 'coffee' : /日本|泰國|出國|機/.test(r) ? 'plane' : /旅行|旅遊|露營|爬山/.test(r) ? 'mountain' : /驚喜/.test(r) ? 'spark' : /願望/.test(r) ? 'crown' : /電影/.test(r) ? 'film' : 'gift'; };
+const TK_IC = ['gift', 'hand', 'bowl', 'coffee', 'cake', 'mail', 'heart', 'plane', 'mountain', 'spark', 'crown', 'bag', 'film', 'music', 'game', 'wine',
+  'kiss', 'lips', 'flame', 'bed', 'bath', 'candle', 'mask', 'feather', 'cuffs', 'peach', 'eggplant', 'moon'];
+const tkGuess = r => { r = String(r || ''); return /吻|親親/.test(r) ? 'kiss' : /泡澡|洗澡|共浴/.test(r) ? 'bath' : /床|今晚|過夜/.test(r) ? 'bed' : /蠟燭|浪漫/.test(r) ? 'candle' : /按摩/.test(r) ? 'hand' : /信/.test(r) ? 'mail' : /晚餐|請客|吃|飯/.test(r) ? 'bowl' : /肉桂|甜|蛋糕/.test(r) ? 'cake' : /飲|咖啡|小確幸/.test(r) ? 'coffee' : /日本|泰國|出國|機/.test(r) ? 'plane' : /旅行|旅遊|露營|爬山/.test(r) ? 'mountain' : /驚喜/.test(r) ? 'spark' : /願望/.test(r) ? 'crown' : /電影/.test(r) ? 'film' : 'gift'; };
 const tkIc = k => (k && k.ic) || tkGuess(k && k.r);
 const cardIc = c => c.ic || (String(c.t).includes('感謝') ? 'heart' : c.owner === 'us' ? 'star' : 'house');
 let cardIcon = 'star';
@@ -973,7 +999,8 @@ function tktForm(k, back) {
     '<div class="group pad"><label for="kr">票券名稱</label><input type="text" id="kr" maxlength="20" value="' + (k ? esc(k.r) : '') + '" placeholder="例如：按摩券">' +
     '<label for="kn">需要幾枚章</label><input type="number" id="kn" min="1" inputmode="numeric" value="' + (k ? k.n : 5) + '">' +
     '<label for="kv">價值（NT$）</label><input type="number" id="kv" min="0" inputmode="numeric" value="' + (k && k.val ? k.val : '') + '" placeholder="約 1 枚 60 元">' +
-    '<label for="kh">使用時長或說明</label><input type="text" id="kh" maxlength="24" value="' + (k ? esc(k.how || '') : '') + '" placeholder="例如 30 分鐘、一頓飯">' +
+    '<label for="kh">用途／怎麼用</label><input type="text" id="kh" maxlength="24" value="' + (k ? esc(k.how || '') : '') + '" placeholder="例如 30 分鐘、一頓飯">' +
+    '<label for="kw">為什麼有這張票券</label><input type="text" id="kw" maxlength="40" value="' + (k ? esc(k.why || '') : '') + '" placeholder="例如：謝謝你每天幫忙鏟貓砂">' +
     '<label>圖示</label><div class="icpick tkic">' + TK_IC.map(x => '<button type="button" data-act="kic" data-k="' + x + '" class="' + (x === KIC ? 'on' : '') + '" aria-label="' + x + '">' + svg(x) + '</button>').join('') + '</div>' +
     '<label for="km">使用期限</label><select id="km">' + [[1, '兌換後 1 個月'], [2, '兌換後 2 個月'], [3, '兌換後 3 個月'], [6, '兌換後 6 個月'], [12, '兌換後 1 年'], [0, '沒有期限']].map(([v, t]) => '<option value="' + v + '"' + (v === mo ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
     '<div class="glabel">套用到哪些集點卡</div><div class="group">' + (cards.length ? cards.map(c => '<label class="set tkcard"><span>' + esc(c.t) + '<small>' + esc(c.owner === 'us' ? '我們一起' : c.owner === ME ? '我的' : NAME[c.owner] + ' 的') + '</small></span><input type="checkbox" class="sw" data-kc="' + c.id + '"' + (on.has(c.id) ? ' checked' : '') + '></label>').join('') : '<p class="sub" style="padding:12px 16px">還沒有集點卡</p>') + (back && !back.id ? '<p class="sub" style="padding:0 16px 12px">也會套用到正在新增的這張卡</p>' : '') + '</div>' +
@@ -1302,7 +1329,7 @@ const A = {
   async approve(e) {
     const r = one(e.dataset.id), c = one(r.card); if (!c) { del(r.id); return; }
     if (r.type === 'stamp') { stampSheet(c, 'give', r); return; }
-    else { const t = Object.assign({}, (r.tk && (c.tiers || []).find(x => x.tk === r.tk)) || c.tiers[r.tier]); if (!t.r) { del(r.id); toast('這個票券已經不能換了'); return; } spendTier(c, t); await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', ic: tkIc(t), tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2), by: ME }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
+    else { const t = Object.assign({}, (r.tk && (c.tiers || []).find(x => x.tk === r.tk)) || c.tiers[r.tier]); if (!t.r) { del(r.id); toast('這個票券已經不能換了'); return; } spendTier(c, t); await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', why: ((t.tk && one(t.tk)) || {}).why || '', ic: tkIc(t), tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2), by: ME }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
     del(r.id);
   },
   cardf(e) { cardF = cardF === e.dataset.k ? 'all' : e.dataset.k; render(); },
@@ -1350,6 +1377,17 @@ const A = {
   'tk-edit'(e) { tkEdit(e.dataset.id); },
   'tk-save'(e) { const t = one(e.dataset.id); if (!t) return; const r = $('tk-r').value.trim(); if (!r) { bad('tk-r', '票券名稱不能空白'); return; } const exp = $('tk-exp').value || ''; put('enjoy', Object.assign(t, { r, how: $('tk-how').value.trim(), exp })); tkSheet(t.id); toast('票券更新了'); },
   'dep-paid'(e) { const d = one(e.dataset.id); if (!d) return; const prev = JSON.parse(JSON.stringify(d.paid || {})); d.paid = Object.assign({}, d.paid, { [ME]: T0() }); put('dep', d); ping(NAME[ME] + ' 存好旅行基金了', '$' + Number(d.amt).toLocaleString() + ' · ' + d.t); toast('存好了 $' + Number(d.amt).toLocaleString(), () => put('dep', Object.assign(d, { paid: prev }))); haptic(); },
+  'gift-new'() { giftForm(null); },
+  'gift-pick'(e) { giftForm(e.dataset.id); },
+  'gift-ic'(e) { GIFT.ic = e.dataset.k; document.querySelectorAll('.gic button').forEach(b => b.classList.toggle('on', b.dataset.k === GIFT.ic)); },
+  async 'gift-send'() {
+    const r = $('g-r').value.trim(); if (!r) { bad('g-r', '先填票券名稱'); return; }
+    const why = $('g-w').value.trim(); if (!why) { bad('g-w', '寫一下為什麼送這張'); return; }
+    const P2 = other(ME), mo = +$('g-m').value || 0, k = GIFT.from ? one(GIFT.from) : null;
+    await put('enjoy', { r, who: P2, from: NAME[ME] + ' 送的', gift: true, by: ME, why, c: 'var(--pink)', val: Math.max(0, Math.round(+$('g-v').value || 0)), how: $('g-h').value.trim(), ic: GIFT.ic, tk: k ? k.id : null, at: T0(), exp: mo ? tkExp(T0(), mo) : '' });
+    log('gift', '送 ' + NAME[P2] + ' 一張「' + r + '」', 'redeem'); ping(NAME[ME] + ' 送你一張票券', r + '：' + why);
+    close(); celebrate('送出了：' + r, 'var(--pink)'); haptic();
+  },
   'tk-all'() { tkAll(); },
   async reply(e) { const n = one(e.dataset.id), i = $('rp'), t = i ? i.value.trim() : ''; if (!n) return; if (!t) { bad('rp', '先寫一句話'); return; } n.replies = [...(n.replies || []), { by: ME, text: t, at: nowIso() }].slice(-20); await put('note', n); sfx('send'); haptic(); ping(NAME[ME] + ' 回了你的便利貼', t); A['view-note']({ dataset: { id: n.id } }); render(); },
   'heart-info'(e) { const n = one(e.dataset.id); if (!n) return; const d = n.heartAt && new Date(n.heartAt); haptic(); sfx('pop'); toast('❤️ ' + NAME[n.to] + (d ? ' 在 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '') + ' 回了你一個愛心'); },
@@ -1412,7 +1450,7 @@ const A = {
     const r = $('kr').value.trim(); if (!r) { bad('kr', '先填票券名稱'); return; }
     const k = (e.dataset.id ? one(e.dataset.id) : null) || { id: uuid() }, before = k.cards || [];
     const cards = [...document.querySelectorAll('[data-kc]')].filter(x => x.checked).map(x => x.dataset.kc), b = TKT_BACK;
-    Object.assign(k, { r, ic: KIC, n: Math.max(1, Math.round(+$('kn').value || 1)), val: Math.max(0, Math.round(+$('kv').value || 0)), how: $('kh').value.trim(), mo: +$('km').value || 0, cards });
+    Object.assign(k, { r, ic: KIC, n: Math.max(1, Math.round(+$('kn').value || 1)), val: Math.max(0, Math.round(+$('kv').value || 0)), how: $('kh').value.trim(), why: $('kw').value.trim(), mo: +$('km').value || 0, cards });
     put('tkt', k); applyTkt([...before, ...cards]); TKT_BACK = null;
     if (b) { if (!b.id || cards.includes(b.id)) b.sel.add(k.id); else b.sel.delete(k.id); cardForm(b.id ? one(b.id) : null, b); } else tktManage();
     toast('票券類型已儲存');
