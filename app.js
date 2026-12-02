@@ -107,7 +107,7 @@ let ME = 'd';
 const NAME = { d: '', b: '' };
 let JOINED = false;         // has the partner joined?
 const ENTS = new Map();     // id -> row
-let cardF = 'all';
+let cardF = null; // null = not picked yet: open on my own cards
 let hisOpen = false;
 let tab = 'today', homeSeg = 'chore', choreF = '全部', noteColor = 0, cardColor = 0;
 const other = u => (u === 'd' ? 'b' : 'd');
@@ -363,6 +363,7 @@ const PAGES = {
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     if (en.length) h += '<h2><span class="hd">' + chip('gift', CAT.stamp) + '待享用</span><small>對方已核准</small></h2><div class="list">' + en.map(e => '<div class="row">' + chip('gift', 'var(--pink)') + '<div class="t"><b>' + esc(e.r) + '</b><span>' + esc(e.from) + '</span></div><div class="end"><button class="btn sm soft" data-act="used" data-id="' + e.id + '">用掉了</button></div></div>').join('') + '</div>';
     h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
+    if (cardF === null) cardF = ME;
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
     const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => rank(a) - rank(b));
     if (allCards.length && !cards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '這個分類還沒有卡片</div>';
