@@ -359,7 +359,7 @@ const PAGES = {
     const allCards = all('card'), cnt = o => allCards.filter(c => c.owner === o).reduce((a, c) => a + (c.stamps || []).length, 0);
     const duo = '<span class="duo">' + avHtml(ME, 'xs') + avHtml(other(ME), 'xs') + '</span>';
     const F2 = [['all', '全部', allCards.reduce((x, c) => x + (c.stamps || []).length, 0)], [ME, '我', cnt(ME)], [other(ME), NAME[other(ME)], cnt(other(ME))], ['us', '一起', cnt('us')]];
-    const myAsk = reqs.filter(r => r.from === ME && r.type === 'stamp');
+    const myAsk = reqs.filter(r => r.from === ME && r.type === 'stamp').sort(byDay);
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     if (en.length) h += '<h2><span class="hd">' + chip('gift', CAT.stamp) + '待享用</span><small>對方已核准</small></h2><div class="list">' + en.map(e => '<div class="row">' + chip('gift', 'var(--pink)') + '<div class="t"><b>' + esc(e.r) + '</b><span>' + esc(e.from) + '</span></div><div class="end"><button class="btn sm soft" data-act="used" data-id="' + e.id + '">用掉了</button></div></div>').join('') + '</div>';
     h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
@@ -421,6 +421,7 @@ const VGRP = {
   supply: { cat: x => { const i = SGRP.findIndex(g => g[0] === x.g); return [i < 0 ? 99 : i, x.g || '其他']; }, left: x => { const l = supLeft(x); return l <= 0 ? [0, '該換了'] : l <= 7 ? [1, '7 天內'] : l <= 30 ? [2, '一個月內'] : [3, '還很久']; } },
   bill: { payer: b => whoG(b.payer), state: b => b.paidMonth === ym(T0()) ? [1, '已繳'] : [0, '還沒繳'] }
 };
+const byDay = (a, b) => String(b.day || '').localeCompare(String(a.day || ''));
 const byName = (a, b) => String(a.t).localeCompare(String(b.t), 'zh-Hant');
 const VSORT = {
   chore: { due: (a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : byName(a, b)), name: byName, lv: (a, b) => (+b.lv || 1) - (+a.lv || 1) || byName(a, b), st: (a, b) => chSt(b) - chSt(a) || byName(a, b) },
@@ -437,7 +438,7 @@ function listView(kind, rowFn, emptyHtml) {
   return h + [...G.values()].sort((a, b) => a.o - b.o).map(g => { const key = kind + ':' + v[2] + ':' + g.l, off = !!FOLD[key]; return '<section class="grp' + (off ? ' off' : '') + '"><button class="gh" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + !off + '"><b>' + esc(g.l) + '</b><small>' + g.a.length + '</small>' + svg('chev') + '</button>' + (off ? '' : '<div class="list">' + g.a.map(rowFn).join('') + '</div>') + '</section>'; }).join('');
 }
 const nxStale = () => all('chore').filter(c => !c.last && left(c.next) <= 0 && ((c.f.type === 'interval' && c.f.n >= 7) || c.f.type === 'monthly')).sort(byName);
-const stampReqs = () => all('req').filter(r => r.to === ME && r.type === 'stamp' && one(r.card));
+const stampReqs = () => all('req').filter(r => r.to === ME && r.type === 'stamp' && one(r.card)).sort(byDay);
 const reqN = r => Math.max(1, Math.min(5, +r.n || 1));
 const reqU = r => r.u != null ? Math.max(1, +r.u || 0) : 12 * reqN(r);
 /* add twelfths of a stamp to a card: whole stamps land, the rest waits on the card as part of the next one */
