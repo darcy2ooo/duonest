@@ -1463,3 +1463,7 @@ main{padding-top:20px!important}
 .tk.big .tk-exp{font-size:13px}
 .tk.big .tk-due{font-size:14px}
 input[type=date]{width:100%;font-size:16px;border:1px solid var(--edge);background:var(--glass2);border-radius:var(--r-s);padding:10px 14px;min-height:46px;color:var(--ink);font-family:inherit;-webkit-appearance:none;appearance:none}
+
+/* card definition can run two lines */
+.sc .rule:not(.part){align-items:flex-start;line-height:1.45}
+.sc .rule:not(.part) svg{margin-top:3px}
