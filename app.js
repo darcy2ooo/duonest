@@ -1602,7 +1602,7 @@ const A = {
     const h = one(e.dataset.id); if (!h) return;
     sheet('<h3>' + esc(h.text) + '</h3><p class="sub" style="margin-top:-8px">' + esc(NAME[h.who] || '') + ' · ' + md(h.day) + ' 週' + WD[parse(h.day).getDay()] + '</p><div class="menu">' +
       '<button data-act="wk-date" data-id="' + h.id + '">' + svg('cal') + '<span>改成別天做的</span></button>' +
-      (h.ref ? '<button data-act="wk-undo" data-id="' + h.id + '">' + svg('swap') + '<span>撤銷這次完成<small>回到沒做的狀態，還沒蓋的章也收回</small></span></button>' : '') +
+      (h.ref ? '<button data-act="wk-undo" data-id="' + h.id + '">' + svg('swap') + '<span>撤銷這次完成<small>只刪這筆紀錄，章不受影響</small></span></button>' : '') +
       '</div><div class="btns"><button class="btn ghost" style="flex:1" data-act="week-log">返回本週分工</button></div>');
   },
   'wk-date'(e) {
@@ -1612,11 +1612,17 @@ const A = {
   'wk-date-save'(e) {
     const h = one(e.dataset.id), nd = $('wkd') && $('wkd').value; if (!h || !nd) return; const od = h.day; if (nd === od) { A['week-log'](); return; }
     const undo = [snap(h.id)]; h.day = nd; put('hist', h);
-    const rq = all('req').find(r => r.type === 'stamp' && r.chore === h.ref && r.day === od); if (rq) { undo.push(snap(rq.id)); rq.day = nd; put('req', rq); }
     const c = h.ref && one(h.ref); if (c && c.last === od) { undo.push(snap(c.id)); c.last = nd; try { const nx = nextDate(c.f, nd, false); if (nx) c.next = nx; } catch (_) {} put('chore', c); }
     toast('改成 ' + md(nd) + ' 做的', () => { undo.forEach(unsnap); setTimeout(() => { render(); }, 50); }); render(); A['week-log']();
   },
-  'wk-undo'(e) { A['hist-undo'](e); setTimeout(() => A['week-log'](), 60); },
+  // week-log fixes only tidy the record and the chore's schedule; stamps and stamp requests are never touched
+  'wk-undo'(e) {
+    const h = one(e.dataset.id); if (!h) return; const undo = [snap(h.id)];
+    const c = h.ref && one(h.ref), latest = c && !all('hist').some(x => x.id !== h.id && x.ref === h.ref && x.type === 'chore' && x.day > h.day);
+    if (latest && h.prev) { undo.push(snap(c.id)); c.next = h.prev.next || c.next; c.last = h.prev.last || null; put('chore', c); }
+    del(h.id); toast('已撤銷：' + (c ? c.t : h.text) + '，章不受影響', () => { undel(h.id); undo.slice(1).forEach(unsnap); setTimeout(() => { render(); if ($('sheet').classList.contains('on')) A['week-log'](); }, 60); });
+    render(); A['week-log']();
+  },
   'coach-x'() { LS.set('swiped', 1); document.querySelectorAll('.coach').forEach(c => { c.classList.add('bye'); setTimeout(() => c.remove(), 250); }); },
   'gift-new'() { giftForm(null); },
   'gift-pick'(e) { const w = $('g-w') ? $('g-w').value : ''; giftForm(e.dataset.id); if (w) $('g-w').value = w; },
