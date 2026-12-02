@@ -2002,3 +2002,15 @@ html.lock #coach{display:none}
 .hist p:not(.two){white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.45;padding:2px 0}
 .hist p.two b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.4}
 .tkmid b,.tw-t b,.tw-t small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.4}
+/* chore picker groups in the stamp sheet */
+.chg+.chg{margin-top:14px}
+.chg-h{display:block;margin:0 2px 8px;font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.06em}
+/* calendars are the same size everywhere: full card width, big tappable days */
+.isform .fq .calbox{width:100%;max-width:none}
+.isform .fq .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0}
+.isform .fq .calwd{display:grid;grid-template-columns:repeat(7,1fr)}
+.isform .fq .calgrid button,.isform .fq .calgrid span{width:auto;height:44px;min-height:44px;margin:0 auto;aspect-ratio:1;border-radius:50%;font-size:16px}
+.isform .fq .calhd{margin-bottom:6px}
+.isform .fold .fold-b .fq-anon{padding-top:4px}
+.isform .fold .fold-b{padding:0!important;margin:0!important}
+.isform .fold .fold-b .fq{padding:16px 18px 18px}

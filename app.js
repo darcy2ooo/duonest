@@ -739,6 +739,7 @@ function formify(root) {
     [...box.children].forEach(el => {
       if (el.tagName === 'LABEL' && !el.classList.contains('set')) { cur = document.createElement('section'); cur.className = 'fq'; el.before(cur); el.classList.add('fq-h'); cur.appendChild(el); return; }
       if (el.matches(BRK)) { cur = null; return; }
+      if (!cur && box.classList.contains('fold-b') && !(el.tagName === 'INPUT' && el.type === 'hidden')) { cur = document.createElement('section'); cur.className = 'fq fq-anon'; el.before(cur); }
       if (cur) cur.appendChild(el);
     });
     box.querySelectorAll(':scope > .fold > .fold-b').forEach(walk);
@@ -777,6 +778,15 @@ addEventListener('popstate', () => { if (popSkip > 0) { popSkip--; return; } clo
   document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input:not([type=checkbox]),textarea') && s.contains(e.target)) setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 350); });
 })();
 /* stamping: tap the blinking slot, pick a reason, press and hold the stamp until the ring fills */
+// chores grouped for picking: what is due today first, then by area of the home
+const CH_CAT = [['廚房', /碗|煮|飯|備料|冰箱|廚|瓶|菜/], ['貓咪', /貓/], ['衣物', /衣|床單|被/], ['浴廁', /廁|馬桶|洗手台|浴|鏡/], ['打掃', /地|窗|風扇|冷氣|清淨機|灰|擦|吸|拖/], ['日常', /./]];
+const chCat = t => CH_CAT.find(([, re]) => re.test(t))[0];
+function chGroups(xs) {
+  const due = xs.filter(x => x.next && x.next <= T0()), rest = xs.filter(x => !(x.next && x.next <= T0())), out = [];
+  if (due.length) out.push(['今天要做', due]);
+  CH_CAT.forEach(([g]) => { const a = rest.filter(x => chCat(x.t) === g); if (a.length) out.push([g, a]); });
+  return out;
+}
 function stampSheet(c, mode, req, thx, pre0) {
   const st = c.stamps || [], today = st.filter(s => s.day === T0()).length;
   if (mode === 'give' && c.daily && today >= c.daily) { nope(document.querySelector('.sc[data-card="' + c.id + '"] .slot.next'), '今天已經蓋了 ' + today + ' 枚，明天再來'); return; }
@@ -787,7 +797,7 @@ function stampSheet(c, mode, req, thx, pre0) {
   const chs = !req && !thx && ((mode === 'give' && c.owner === P && (helpCard(P) || {}).id === c.id) || (mode === 'ask' && (helpCard(ME) || {}).id === c.id)) ? all('chore').slice().sort((a, b) => (a.next || '9') < (b.next || '9') ? -1 : 1) : [];
   const d0 = (req && req.day && req.day < T0()) ? req.day : T0();
   const when = thx ? '' : '<label>什麼時候做的<small class="lhint">之前做的也可以補蓋</small></label><div class="chips wrap dayp sdq">' + [[0, '今天'], [1, '昨天'], [2, '前天'], ['x', '更早…']].map(o => '<button type="button" data-act="sd-q" data-k="' + o[0] + '">' + o[1] + '</button>').join('') + '</div><div id="sdcal" hidden>' + calGrid('sd', d0, null, true) + '</div>';
-  const pick = chs.length ? '<label>' + (mode === 'ask' ? '我做了哪一件家事' : esc(NAME[P]) + ' 做了哪一件家事') + '<small class="lhint">點一件就好，右邊是這件可以得到的章數</small></label><div class="chips wrap chpick">' + chs.map(x => '<button data-act="sq-ch" data-id="' + x.id + '"' + (x.id === pre0 ? ' class="on"' : '') + '>' + svg(look(x.t, 'house', '')[0]) + esc(x.t) + (chV(x) ? '<small class="cv">+' + frac(chV(x)) + '</small>' : '') + '</button>').join('') + '</div>' : '';
+  const pick = chs.length ? '<label>' + (mode === 'ask' ? '我做了哪一件家事' : esc(NAME[P]) + ' 做了哪一件家事') + '<small class="lhint">點一件就好，右邊是這件可以得到的章數</small></label>' + chGroups(chs).map(([g, xs]) => '<div class="chg"><span class="chg-h">' + g + '</span><div class="chips wrap chpick">' + xs.map(x => '<button data-act="sq-ch" data-id="' + x.id + '"' + (x.id === pre0 ? ' class="on"' : '') + '>' + svg(look(x.t, 'house', '')[0]) + esc(x.t) + (chV(x) ? '<small class="cv">+' + frac(chV(x)) + '</small>' : '') + '</button>').join('') + '</div></div>').join('') : '';
   sheet('<h3>' + (thx ? '送 ' + esc(target) + ' 一枚感謝章' : mode === 'ask' ? '請 ' + esc(NAME[other(ME)]) + ' 幫我蓋章' : '幫 ' + esc(target) + ' 蓋' + (req && reqU(req) !== 12 ? ' ' + frac(reqU(req)) + ' 枚' : '一枚') + '章') + '</h3><p class="sub" style="margin-top:-8px">' + (thx ? '蓋在 ' + esc(target) + ' 的「' + esc(c.t) + '」 · 第 ' + (st.length + 1) + ' 枚' : esc(c.t) + ' · 第 ' + (st.length + 1) + ' 枚') + (req ? ' · ' + esc(NAME[req.from]) + (req.direct ? ' 做的' : ' 的申請') : '') + '</p>' + pick + when +
     '<label for="sw-why">' + (thx ? '想謝謝什麼' : mode === 'ask' ? '為什麼值得一枚章' : pick ? '或是其他原因' : '蓋章的原因') + '</label>' + (pick || req ? '' : '<div class="chips wrap">' + reasons.map(q => '<button data-act="sq" data-k="' + esc(q) + '"' + (q === pre ? ' class="on"' : '') + '>' + esc(q) + '</button>').join('') + '</div>') + '<input type="text" id="sw-why" maxlength="30" value="' + esc(pre) + '" placeholder="' + (pick ? '自己寫原因' : '或自己寫') + '">' +
     (mode === 'ask' ? '<div class="btns"><button class="btn" style="flex:1" id="askBtn" data-act="ask-stamp" data-id="' + c.id + '">送出，請 ' + esc(NAME[other(ME)]) + ' 蓋章</button></div>'
