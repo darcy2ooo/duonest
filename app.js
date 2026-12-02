@@ -140,7 +140,8 @@ let INTRO_OK = false;
 function introSound(base) {
   base = base || 0;
   if (!soundOn() || !document.getElementById('intro') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const a = ac(); if (!a) return;
+  // never create the audio engine before the first touch: iPhone can leave an engine made that early stuck in silence
+  const a = AC; if (!a) return;
   const go = () => {
     const el = performance.now() / 1000 - base; if (el > 1.1) return; // too late to line up with the picture
     INTRO_OK = true;
@@ -158,7 +159,7 @@ function introSound(base) {
   if (a.state === 'running') go(); else a.resume().then(() => { if (a.state === 'running') go(); }).catch(() => {});
 }
 // iOS only lets audio start inside a user gesture: unlock on every gesture until it runs
-function unlockAudio() { if (!soundOn()) return; const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(OUT(a)); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
+function unlockAudio() { if (!soundOn()) return; if (AC && (AC.state === 'closed' || AC.state === 'interrupted')) { try { AC.close(); } catch (_) {} AC = null; BUS = null; unlockAudio.ok = false; } const a = ac(); if (!a) return; if (a.state === 'running' && unlockAudio.ok) return; const b = a.createBuffer(1, 1, 22050), src = a.createBufferSource(); src.buffer = b; src.connect(OUT(a)); src.start(0); a.resume().then(() => { unlockAudio.ok = true; }); }
 ['touchend', 'click', 'pointerup'].forEach(ev => addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 // unlock audio on the first touch (iOS needs a user gesture)
 function haptic() { try { if (navigator.vibrate) { navigator.vibrate(12); return; } $('hap').click(); } catch (e) {} }
@@ -513,7 +514,7 @@ const PAGES = {
     const nCards = o => allCards.filter(c => c.owner === o).length, F2 = [['all', '全部', allCards.length], [ME, '我', nCards(ME)], [other(ME), NAME[other(ME)], nCards(other(ME))], ['us', '一起', nCards('us')]];
     const myAsk = reqs.filter(r => r.from === ME && r.type === 'stamp').sort(byDay);
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
-    h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
+    // the page is already called 集點, so no second 集點卡 header; the add button sits under the cards like 新增家事 does
     if (cardF === null) cardF = ME;
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
     const KORD = ['感謝卡', '家事幫手卡', '就愛卡'], kr = c => { const i = KORD.indexOf(c.t); return i < 0 ? 9 : i; };
@@ -531,6 +532,7 @@ const PAGES = {
         const why = can ? '' : pend && n >= t.n ? '已經送出申請，等 ' + NAME[other(ME)] + ' 核准' : n >= t.n ? '這是 ' + NAME[c.owner] + ' 的卡，集滿由 ' + NAME[c.owner] + ' 兌換' : '還差 ' + gap + ' 枚才能換「' + t.r + '」';
         return '<div class="tw' + (can ? ' ready' : ' locked') + (nx ? ' tw-next' : '') + '"' + (why ? ' data-act="nope" data-id="' + c.id + '" data-k="' + esc(why) + '"' : '') + '><span class="tw-ic">' + svg(tkIc(t)) + '</span><span class="tw-t"><b>' + esc(t.r) + '</b><small>' + (nx ? '還差 ' + gap + ' 枚' : esc(t.how || (t.val ? 'NT$ ' + Number(t.val).toLocaleString() : '心意無價'))) + '</small>' + (nx ? '<i class="tw-bar"><em style="width:' + pct + '%"></em></i>' : '') + '</span>' + end + '</div>'; }).join('') + '</div></div>';
     }).join('');
+    h += '<div class="btns"><button class="btn add" style="flex:1" data-act="edit-card">' + svg('plus') + '新增集點卡</button></div>';
     return h;
   },
   us() {
