@@ -72,6 +72,26 @@ function haptic() { try { if (navigator.vibrate) { navigator.vibrate(12); return
 
 /* ---------- icons ---------- */
 const P = {
+  coffee: '<path d="M5 9h11v4.5A4.5 4.5 0 0 1 11.5 18h-2A4.5 4.5 0 0 1 5 13.5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5c0 1 1 1 1 2M12 3.5c0 1 1 1 1 2"/><path d="M4 21h13"/>',
+  cake: '<path d="M4 20h16v-6.5A2.5 2.5 0 0 0 17.5 11h-11A2.5 2.5 0 0 0 4 13.5z"/><path d="M4 15.5c2.3 1.4 3.7 1.4 5.3 0 1.6 1.4 3.8 1.4 5.4 0 1.6 1.4 3 1.4 5.3 0"/><path d="M12 11V7.5"/><path d="M12 5.5c.8 0 1.3-.6 1.3-1.3S12 2.5 12 2.5s-1.3 1-1.3 1.7.5 1.3 1.3 1.3z"/>',
+  plane: '<path d="M2.5 12.5 21 4.5l-4.5 15-5-5.5-4.5 2.5.5-5z"/><path d="M11.5 14 21 4.5"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+  hand: '<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5"/><path d="M11 10.5V4.5a1.5 1.5 0 0 1 3 0v6"/><path d="M14 10.5V6a1.5 1.5 0 0 1 3 0v5.5"/><path d="M17 11a1.5 1.5 0 0 1 3 0v3a7 7 0 0 1-7 7h-1.3a6 6 0 0 1-4.9-2.6l-2.9-4.2a1.6 1.6 0 0 1 2.6-1.9L8 14"/>',
+  ticket: '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14.5 7.5v1.5M14.5 11.25v1.5M14.5 15v1.5"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  flower: '<circle cx="12" cy="9" r="2"/><path d="M12 7c-.5-3 3.5-4 4-1.5C18.5 5 19 9 16 9.3c2.5 1.7.5 5.2-2 3.7C13.5 16 10 15.5 10 13c-2.5 1.5-4.5-2-2-3.7C5 9 5.5 5 8 5.5 8.5 3 12.5 4 12 7z"/><path d="M12 13v8.5M12 18.5c-2 0-3.5-1-4-2.5"/>',
+  leaf: '<path d="M5 19.5C5 10.5 11 5 20 4.5c0 9-5.5 15-15 15z"/><path d="M5 19.5l8.5-8.5"/>',
+  crown: '<path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z"/><path d="M6 21h12"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9.5h18M3 14.5h18M8 5v4.5M16 5v4.5M8 14.5V19M16 14.5V19"/>',
+  music: '<path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  game: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><path d="M15.5 11.5h.01M17.5 13.5h.01"/>',
+  bag: '<path d="M5 8h14l-1.2 12.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>',
+  wine: '<path d="M7 3h10l-.8 6.5a4.2 4.2 0 0 1-8.4 0z"/><path d="M12 14v6.5M8.5 21h7"/>',
+  paw: '<circle cx="6.5" cy="10.5" r="1.7"/><circle cx="10.5" cy="6.5" r="1.7"/><circle cx="15" cy="6.8" r="1.7"/><circle cx="18" cy="11" r="1.7"/><path d="M8.5 17c0-3 1.8-5.2 4-5.2s4 2.2 4 5.2c0 2.1-2 2.6-4 2.6s-4-.5-4-2.6z"/>',
+  mountain: '<path d="M2.5 20 9 9.5l4 6.5 2.5-3.5 6 7.5z"/><path d="M9 9.5l1.7 2.8"/><circle cx="17" cy="6" r="1.8"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5V5.5M20 18v3H6.5"/><path d="M8.5 7.5h7"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', dish: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>',
   cat: '<path d="M5 20v-8L4 5l4 3h8l4-3-1 7v8z"/><path d="M9.5 14h.01M14.5 14h.01"/>', laundry: '<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8.5 6.5h.01"/>',
   mop: '<path d="M12 3v10M7 21l2-8h6l2 8z"/>', bed: '<path d="M3 19v-9h18v9M3 15h18M6 10V7h5v3"/>', air: '<rect x="3" y="5" width="18" height="8" rx="3"/><path d="M7 17v2M12 17v3M17 17v2"/>',
@@ -94,6 +114,10 @@ const P = {
 const svg = k => '<svg viewBox="0 0 24 24">' + (P[k] || P.house) + '</svg>';
 const KW = [['Bong', 'drop', 'var(--sky)'], ['吸拖', 'mop', 'var(--teal)'], ['風扇', 'air', 'var(--sky)'], ['頭髮', 'spark', 'var(--lilac)'], ['牙', 'spark', 'var(--sky)'], ['紙巾', 'roll', 'var(--pink)'], ['Paper', 'roll', 'var(--amber)'], ['濾嘴', 'roll', 'var(--amber)'], ['瓶', 'drop', ''], ['煙', 'can', ''], ['菸', 'can', ''], ['垃圾', 'trash', 'var(--teal)'], ['回收', 'trash', 'var(--teal)'], ['碗', 'dish', 'var(--sky)'], ['貓砂', 'cat', 'var(--amber)'], ['貓', 'cat', 'var(--amber)'], ['衣', 'laundry', 'var(--peri)'], ['拖地', 'mop', 'var(--teal)'], ['吸地', 'mop', 'var(--teal)'], ['床', 'bed', 'var(--lilac)'], ['冷氣', 'air', 'var(--sky)'], ['冰箱', 'fridge', 'var(--lime)'], ['浴', 'bath', 'var(--sky)'], ['廁所', 'bath', 'var(--sky)'], ['窗', 'window', 'var(--sky)'], ['修', 'tool', 'var(--coral)'], ['濾', 'drop', 'var(--sky)'], ['衛生紙', 'roll', 'var(--pink)'], ['罐', 'can', 'var(--coral)'], ['房租', 'house', 'var(--or)'], ['網路', 'wifi', 'var(--peri)'], ['電', 'bolt', 'var(--amber)'], ['水費', 'drop', 'var(--sky)'], ['Netflix', 'tv', 'var(--coral)'], ['Spotify', 'tv', 'var(--lime)'], ['精', 'drop', 'var(--lime)']];
 /* color logic: every icon is colored by WHAT it is (category); people get their own two colors */
+/* Colour system: one colour per kind of thing, never per person (avatars say whose).
+   orange = 家事 / 家事幫手卡 · pink = 心意 (便利貼, 感謝卡, 心意券) · lilac = 我們 (就愛卡)
+   amber = 集點 in general · teal = 補貨 · periwinkle = 帳單 · lime = 行程 · sky = 和好
+   coral = needs you now (等你處理, 存旅行基金) · green = done */
 const CAT = { chore: 'var(--or)', supply: 'var(--teal)', bill: 'var(--peri)', stamp: 'var(--amber)', note: 'var(--pink)', us: 'var(--lilac)', talk: 'var(--sky)', plan: 'var(--lime)' };
 const PCOL = { d: 'var(--pd)', b: 'var(--pb)' };
 const HCAT = { chore: CAT.chore, add: CAT.chore, supply: CAT.supply, bill: CAT.bill, stamp: CAT.stamp, redeem: CAT.stamp, note: CAT.note, makeup: CAT.talk, photo: CAT.us };
@@ -361,7 +385,7 @@ const PAGES = {
     if (homeSeg === 'chore') {
       
       if (nxStale().length) h += '<button class="tally nxl" data-act="nx-fix">' + svg('clock') + '<span style="flex:1">' + nxStale().length + ' 件長週期家事排在今天，最近做過就改日期</span>' + svg('chev') + '</button>';
-      if (all('chore').length && cardOf(other(ME), '家事幫手卡')) h += '<button class="tally forb" data-act="for-stamp">' + svg('star') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 做了家事，幫他蓋章</span>' + svg('chev') + '</button>';
+      if (all('chore').length && cardOf(other(ME), '家事幫手卡')) h += '<button class="tally forb" data-act="for-stamp">' + svg('star') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 做了家事，幫忙蓋章</span>' + svg('chev') + '</button>';
       h += choreTools() + '<div id="chList">' + choreList() + '</div><div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + '';
     } else if (homeSeg === 'supply') {
       const lowS = all('supply').filter(x => supLeft(x) <= 3);
@@ -384,7 +408,8 @@ const PAGES = {
     h += '<h2><span class="hd">' + chip('star', CAT.stamp) + '集點卡</span><button class="btn sm soft" data-act="edit-card">' + svg('plus') + '新增</button></h2>';
     if (cardF === null) cardF = ME;
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
-    const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => rank(a) - rank(b));
+    const KORD = ['感謝卡', '家事幫手卡', '就愛卡'], kr = c => { const i = KORD.indexOf(c.t); return i < 0 ? 9 : i; };
+    const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => kr(a) - kr(b) || rank(a) - rank(b));
     if (allCards.length && !cards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '這個分類還沒有卡片</div>';
     if (!allCards.length) h += '<div class="empty">' + empty('star', CAT.stamp) + '還沒有集點卡，按「新增卡片」建立第一張</div>';
     h += cards.map(c => {
@@ -392,7 +417,7 @@ const PAGES = {
       const tierAt = new Set(tiers.map(t => t.n));
       let g = ''; for (let i = 1; i <= shown; i++) { const on = i <= n, gift = tierAt.has(i), s = st[i - 1], nx = i === n + 1; g += (nx ? '<button class="slot next' + (gift ? ' gift' : '') + (potMax(c) ? ' part' : '') + '"' + (potMax(c) ? ' style="--fp:' + (potMax(c) / 12).toFixed(3) + '"' : '') + ' data-act="slot" data-id="' + c.id + '" aria-label="' + (c.owner === ME && !c.self ? '請對方蓋章' : '蓋一枚章') + '">' + '<svg class="plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>' + '</button>' : (on ? '<button class="slot on' + (gift ? ' gift' : '') + (s && s.src ? ' mix' : '') + '" data-act="stamp-info" data-lp="stamp:' + c.id + '#' + (i - 1) + '" data-id="' + c.id + '" data-i="' + (i - 1) + '" aria-label="第 ' + i + ' 枚章">' + (gift ? svg('gift') : svg('star')) + '</button>' : '<div class="slot' + (gift ? ' gift' : '') + '">' + (gift ? svg('gift') : i) + '</div>')); }
       const pend = reqs.some(r => r.type === 'redeem' && r.card === c.id);
-      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + (c.rounds ? '<span class="pill" style="--c:' + c.c + '">第 ' + (c.rounds + 1) + ' 輪</span>' : '') + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + (c.rule || +c.fund ? '<div class="cdef">' + (c.rule ? '<p>' + esc(c.rule) + '</p>' : '') + (+c.fund || c.daily ? '<div class="cdef-tags">' + (+c.fund ? '<span>' + svg('card') + '每枚各存 $' + Number(c.fund).toLocaleString() + '</span>' : '') + (c.daily ? '<span>' + svg('clock') + '一天最多 ' + c.daily + ' 枚</span>' : '') + '</div>' : '') + '</div>' : '') + nextLine(c, n) + (potList(c).length ? '<p class="rule part" data-act="pot-info" data-id="' + c.id + '">' + svg('star') + esc(potTxt(c)) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend; return '<div class="tier' + (t.got ? ' got' : '') + '"><span class="n">' + t.n + ' 枚</span><span class="r">' + esc(t.r) + (t.val || t.how ? '<small class="tv">' + [t.val ? '$' + Number(t.val).toLocaleString() : '', t.how || ''].filter(Boolean).map(esc).join(' · ') + '</small>' : '') + '</span><span class="act3">' + (can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : t.got ? '<span class="pill" style="--c:var(--ok)">已換</span>' : pend && n >= t.n ? '<span class="pill">等核准</span>' : '') + '</span></div>'; }).join('') + '</div></div>';
+      return '<div class="sc" data-card="' + c.id + '" style="--c:' + c.c + '"><div class="head" data-open="card:' + c.id + '" data-lp="card:' + c.id + '">' + chip(cardIc(c), c.c) + '<div style="flex:1;min-width:0"><h3>' + esc(c.t) + '</h3><span class="owner">' + label(c.owner) + (c.rounds ? '<span class="pill" style="--c:' + c.c + '">第 ' + (c.rounds + 1) + ' 輪</span>' : '') + '</span></div><div class="cnt">' + n + '<small> / ' + max + '</small></div></div>' + (c.rule || +c.fund ? '<div class="cdef">' + (c.rule ? '<p>' + esc(c.rule) + '</p>' : '') + (+c.fund || c.daily ? '<div class="cdef-tags">' + (+c.fund ? '<span>' + svg('card') + '每枚各存 $' + Number(c.fund).toLocaleString() + '</span>' : '') + (c.daily ? '<span>' + svg('clock') + '一天最多 ' + c.daily + ' 枚</span>' : '') + '</div>' : '') + '</div>' : '') + nextLine(c, n) + (potList(c).length ? '<p class="rule part" data-act="pot-info" data-id="' + c.id + '">' + svg('star') + esc(potTxt(c)) + '</p>' : '') + '<div class="grid">' + g + '</div><div class="tiers">' + tiers.map((t, i) => { const can = !t.got && n >= t.n && (c.owner === ME || c.owner === 'us') && !pend; return '<div class="tier' + (t.got ? ' got' : '') + '"><span class="n">' + t.n + ' 枚</span><span class="r"><b class="tr-n">' + svg(tkIc(t)) + esc(t.r) + '</b>' + (t.val || t.how ? '<small class="tv">' + [t.val ? '$' + Number(t.val).toLocaleString() : '', t.how || ''].filter(Boolean).map(esc).join(' · ') + '</small>' : '') + '</span><span class="act3">' + (can ? '<button class="btn sm" data-act="redeem" data-id="' + c.id + '" data-i="' + i + '">兌換</button>' : t.got ? '<span class="pill" style="--c:var(--ok)">已換</span>' : pend && n >= t.n ? '<span class="pill">等核准</span>' : '') + '</span></div>'; }).join('') + '</div></div>';
     }).join('');
     return h;
   },
@@ -747,7 +772,7 @@ function ticket(t, big) {
   const st = tkState(t), l = tkLeft(t), c = t.c || 'var(--or)';
   const due = st === 'used' ? '已使用 · ' + md(t.used) : st === 'exp' ? '已過期' : l === Infinity ? '沒有期限' : l === 0 ? '今天到期' : '剩 ' + l + ' 天';
   return '<div class="tk ' + st + (big ? ' big' : '') + (st === 'ok' && l <= 7 ? ' soon' : '') + '" style="--c:' + c + '"' + (big ? '' : ' data-act="tk-open" data-id="' + t.id + '"') + '>' +
-    '<div class="tk-top"><span class="tk-ic">' + svg('gift') + '</span><span class="tk-from">' + esc(t.from || '集點卡') + '</span><b class="tk-name">' + esc(t.r) + '</b>' + (t.how ? '<span class="tk-how">' + esc(t.how) + '</span>' : '') + '</div>' +
+    '<div class="tk-top"><span class="tk-ic">' + svg(tkIc(t)) + '</span><span class="tk-from">' + esc(t.from || '集點卡') + '</span><b class="tk-name">' + esc(t.r) + '</b>' + (t.how ? '<span class="tk-how">' + esc(t.how) + '</span>' : '') + '</div>' +
     '<div class="tk-cut"></div>' +
     '<div class="tk-bot"><span class="tk-val">' + (t.val ? '<small>NT$</small>' + Number(t.val).toLocaleString() : '心意券') + '</span>' + (t.exp ? '<span class="tk-exp">期限 ' + ymd(t.exp) + '</span>' : '') + '<span class="tk-due">' + due + '</span></div>' +
     (st === 'used' ? '<span class="tk-stamp">已使用</span>' : st === 'exp' ? '<span class="tk-stamp">過期</span>' : '') + '</div>';
@@ -787,7 +812,7 @@ function longPress(kind, id) {
   let pday = ''; if (kind === 'plan') [id, pday] = id.split('@');
   const it = kind === 'reply' ? {} : one(id); if (!it) return;
   const ed = k => ['row-edit', 'tune', '編輯', id, ' data-k="' + k + '"'], rm = ['row-del', 'trash', '刪除', id, '', 1];
-  if (kind === 'chore') menu(it.t, freqTxt(it.f) + ' · ' + dueTxt(left(it.next)), [it.owner == null ? ['m-claim', 'users', '我來做', id] : ['m-done', 'check', '完成', id], JOINED || !ONLINE ? ['m-for', 'star', NAME[other(ME)] + (pEarns(it) ? ' 做的，幫他蓋章' : ' 做完了'), id] : null, ['snooze', 'clock', '明天再做', id], it.owner === 'd' || it.owner === 'b' ? ['handover', 'swap', '交給 ' + NAME[other(it.owner)], id] : null, ed('chore'), rm]);
+  if (kind === 'chore') menu(it.t, freqTxt(it.f) + ' · ' + dueTxt(left(it.next)), [it.owner == null ? ['m-claim', 'users', '我來做', id] : ['m-done', 'check', '完成', id], JOINED || !ONLINE ? ['m-for', 'star', NAME[other(ME)] + (pEarns(it) ? ' 做的，幫忙蓋章' : ' 做完了'), id] : null, ['snooze', 'clock', '明天再做', id], it.owner === 'd' || it.owner === 'b' ? ['handover', 'swap', '交給 ' + NAME[other(it.owner)], id] : null, ed('chore'), rm]);
   else if (kind === 'supply') menu(it.t, '每 ' + it.every + ' 天', [['m-restock', 'check', '已補貨', id], ['shop-add', 'cal', '加進週日採買', id], ed('supply'), rm]);
   else if (kind === 'bill') menu(it.t, '每月 ' + it.day + ' 號 · $' + Number(it.amt).toLocaleString(), [['m-paid', 'check', '已繳', id], ed('bill'), rm]);
   else if (kind === 'note') menu('便利貼', it.text, [it.to === ME ? ['m-heart', 'heart', it.heart ? '收回愛心' : '回一個愛心', id] : null, it.from === ME ? ['repost', 'pin', noteOn(it) ? '再貼久一點' : '再貼一次', id] : null, ['view-note', 'note', '打開', id], ['del-note', 'trash', '撕掉', id, '', 1]]);
@@ -886,14 +911,18 @@ function openCard(id) {
   const st = [...(c.stamps || [])].reverse();
   sheet('<h3>' + esc(c.t) + '</h3><p class="sub" style="margin-top:-8px">' + st.length + ' 枚章，點一枚看詳細</p><div class="group" style="margin-top:12px">' + (st.map((s, j) => '<div class="hist tap" data-act="stamp-info" data-id="' + c.id + '" data-i="' + (st.length - 1 - j) + '">' + chip('star', c.c) + '<p class="two"><b>' + esc(stampWhy(c, s)) + '</b><span>' + esc(stampBy(c, s)) + ' · ' + ago(s.day) + '</span></p>' + svg('chev') + '</div>').join('') || '<div class="empty" style="background:none">還沒有章</div>') + '</div>' + ((c.spent || []).length ? '<div class="glabel">兌換用掉的 ' + c.spent.length + ' 枚</div><div class="group">' + [...c.spent].reverse().map(s => '<div class="hist">' + chip('gift', c.c) + '<p class="two"><b>' + esc(stampWhy(c, s)) + '</b><span>換了「' + esc(s.for || '') + '」 · ' + ago(s.day) + '</span></p></div>').join('') + '</div>' : '') + '<div class="btns"><button class="btn soft" style="flex:1" data-act="edit-card" data-id="' + c.id + '">修改卡片和獎品</button></div>');
 }
-let TIERS = [], CF = { id: '', sel: new Set() }, TKT_BACK = null;
+let TIERS = [], CF = { id: '', sel: new Set() }, TKT_BACK = null, KIC = 'gift';
 function nextLine(c, n) {
   const t = (c.tiers || []).find(x => !x.got); if (!t) return '<div class="next done">' + svg('check') + '<span>獎品都換完了</span></div>';
   if (n >= t.n) return '<div class="next ready">' + svg('gift') + '<span>可以換「' + esc(t.r) + '」了</span></div>';
   const prev = (c.tiers || []).filter(x => x.n < t.n).reduce((a, x) => Math.max(a, x.n), 0), pct = Math.round((n - prev) / (t.n - prev) * 100);
   return '<div class="next"><span>再 <b>' + (t.n - n) + '</b> 枚換「' + esc(t.r) + '」</span><i><em style="width:' + Math.max(4, pct) + '%"></em></i></div>';
 }
-const CARD_IC = ['star', 'heart', 'house', 'gift', 'check', 'cat', 'dish', 'talk'];
+const CARD_IC = ['star', 'heart', 'house', 'gift', 'check', 'cat', 'paw', 'dish', 'talk', 'plane', 'sun', 'moon', 'flower', 'leaf', 'smile', 'crown'];
+// ticket icons, and a first guess from the ticket's name
+const TK_IC = ['gift', 'hand', 'bowl', 'coffee', 'cake', 'mail', 'heart', 'plane', 'mountain', 'spark', 'crown', 'bag', 'film', 'music', 'game', 'wine'];
+const tkGuess = r => { r = String(r || ''); return /按摩/.test(r) ? 'hand' : /信/.test(r) ? 'mail' : /晚餐|請客|吃|飯/.test(r) ? 'bowl' : /肉桂|甜|蛋糕/.test(r) ? 'cake' : /飲|咖啡|小確幸/.test(r) ? 'coffee' : /日本|泰國|出國|機/.test(r) ? 'plane' : /旅行|旅遊|露營|爬山/.test(r) ? 'mountain' : /驚喜/.test(r) ? 'spark' : /願望/.test(r) ? 'crown' : /電影/.test(r) ? 'film' : 'gift'; };
+const tkIc = k => (k && k.ic) || tkGuess(k && k.r);
 const cardIc = c => c.ic || (String(c.t).includes('感謝') ? 'heart' : c.owner === 'us' ? 'star' : 'house');
 let cardIcon = 'star';
 function cardForm(c0, draft) {
@@ -906,11 +935,11 @@ function cardForm(c0, draft) {
   cardColor = draft ? draft.ci : c ? Math.max(0, PAL.indexOf(c.c)) : 0; cardIcon = draft ? draft.ic : c ? cardIc(c) : 'star';
   const ow = c ? c.owner : ME;
   sheet('<h3>' + (c0 ? '修改集點卡' : '新增集點卡') + '</h3>' +
-    '<div class="glabel">基本</div><div class="group pad"><label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡"><label for="co">集給誰</label><select id="co"><option value="' + ME + '"' + (ow === ME ? ' selected' : '') + '>我（對方幫我蓋）</option><option value="' + other(ME) + '"' + (ow === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '（我幫對方蓋）</option><option value="us"' + (ow === 'us' ? ' selected' : '') + '>我們一起（誰都能蓋）</option></select><label for="cfund">旅行基金：每蓋一枚，兩人各存（可不填）</label><div class="inline" style="gap:6px"><span class="sub">$</span><input type="number" id="cfund" min="0" step="100" inputmode="numeric" style="width:140px" value="' + (c && c.fund ? c.fund : '') + '" placeholder="例如 2000"></div><label for="crule">這張卡的定義</label><input type="text" id="crule" maxlength="80" value="' + (c ? esc(c.rule || '') : '') + '" placeholder="什麼時候可以記一枚章、獎品是什麼性質"></div>' +
-    '<div class="glabel">外觀</div><div class="group pad"><label>顏色</label><div class="colors">' + PAL.map((p, i) => '<button data-act="cc" data-i="' + i + '" class="' + (i === cardColor ? 'on' : '') + '" style="background:' + p + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>卡片圖示</label><div class="icpick">' + CARD_IC.map(k => '<button data-act="ci" data-k="' + k + '" class="' + (k === cardIcon ? 'on' : '') + '" aria-label="' + k + '">' + svg(k) + '</button>').join('') + '</div></div>' +
-    '<div class="glabel">規則</div><div class="group">' + sw('cself', '不用對方確認', '集給自己的卡，自己就能直接蓋', c && c.self) +
-    '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每天最多蓋幾枚<small>避免一天集太快</small></span><select id="cdaily" style="width:auto">' + [[0, '不限'], [1, '1 枚'], [2, '2 枚'], [3, '3 枚'], [5, '5 枚']].map(([v, t]) => '<option value="' + v + '"' + ((c ? c.daily || 0 : 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>' +
+    '<div class="glabel">基本</div><div class="group pad"><label for="cn">卡片名稱</label><input type="text" id="cn" maxlength="16" value="' + (c ? esc(c.t) : '') + '" placeholder="例如：早起運動卡"><label for="co">集給誰</label><select id="co"><option value="' + ME + '"' + (ow === ME ? ' selected' : '') + '>我（對方幫我蓋）</option><option value="' + other(ME) + '"' + (ow === other(ME) ? ' selected' : '') + '>' + esc(NAME[other(ME)]) + '（我幫對方蓋）</option><option value="us"' + (ow === 'us' ? ' selected' : '') + '>我們一起（誰都能蓋）</option></select><label for="crule">這張卡的定義</label><input type="text" id="crule" maxlength="80" value="' + (c ? esc(c.rule || '') : '') + '" placeholder="什麼時候可以記一枚章、獎品是什麼性質"></div>' +
     '<div class="glabel">集滿可以換</div><div id="tiers"></div>' +
+    '<div class="glabel">規則</div><div class="group"><div class="pad" style="padding:12px 16px 4px"><label for="cfund">旅行基金：每蓋一枚，兩人各存（可不填）</label><div class="inline" style="gap:6px"><span class="sub">$</span><input type="number" id="cfund" min="0" step="100" inputmode="numeric" style="width:140px" value="' + (c && c.fund ? c.fund : '') + '" placeholder="例如 2000"></div></div>' + sw('cself', '不用對方確認', '集給自己的卡，自己就能直接蓋', c && c.self) +
+    '<label class="set" style="margin:0;color:var(--ink);font-size:15px"><span>每天最多蓋幾枚<small>避免一天集太快</small></span><select id="cdaily" style="width:auto">' + [[0, '不限'], [1, '1 枚'], [2, '2 枚'], [3, '3 枚'], [5, '5 枚']].map(([v, t]) => '<option value="' + v + '"' + ((c ? c.daily || 0 : 0) === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label></div>' +
+    '<div class="glabel">外觀</div><div class="group pad"><label>顏色</label><div class="colors">' + PAL.map((p, i) => '<button data-act="cc" data-i="' + i + '" class="' + (i === cardColor ? 'on' : '') + '" style="background:' + p + '" aria-label="顏色 ' + (i + 1) + '"></button>').join('') + '</div><label>卡片圖示</label><div class="icpick">' + CARD_IC.map(k => '<button data-act="ci" data-k="' + k + '" class="' + (k === cardIcon ? 'on' : '') + '" aria-label="' + k + '">' + svg(k) + '</button>').join('') + '</div></div>' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="save-card" data-id="' + (c0 ? c0.id : '') + '">' + (c0 ? '儲存' : '建立') + '</button></div>' + (c0 ? '<div class="btns"><button class="btn ghost danger" style="flex:1" data-act="del-card" data-id="' + c0.id + '">刪除這張卡</button></div>' : ''));
   drawTiers();
 }
@@ -923,25 +952,26 @@ function drawTiers() {
   // tickets not on this card, grouped by the kind of card they already belong to
   const groups = new Map(); off.forEach(k => { const n = [...new Set((k.cards || []).map(cardName).filter(Boolean))][0] || '還沒套用'; if (!groups.has(n)) groups.set(n, []); groups.get(n).push(k); });
   const meta = k => [k.val ? '$' + Number(k.val).toLocaleString() : '心意', k.how || ''].filter(Boolean).join(' · ');
-  $('tiers').innerHTML = '<div class="group tklist">' + (on.length ? on.map(k => '<div class="tkline"><span class="tkn" data-act="tkt-edit" data-id="' + k.id + '"><b>' + k.n + '</b><small>枚</small></span><button class="tkmid" data-act="tkt-edit" data-id="' + k.id + '"><b>' + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></button><button class="tkrm" data-act="tkt-tog" data-id="' + k.id + '" aria-label="從這張卡移除">' + svg('plus') + '</button></div>').join('') : '<p class="sub tkempty">還沒有票券。新增一個，或從下面加入已經有的。</p>') +
+  $('tiers').innerHTML = '<div class="group tklist">' + (on.length ? on.map(k => '<div class="tkline"><span class="tkn" data-act="tkt-edit" data-id="' + k.id + '"><b>' + k.n + '</b><small>枚</small></span><button class="tkmid" data-act="tkt-edit" data-id="' + k.id + '"><b>' + svg(tkIc(k)) + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></button><button class="tkrm" data-act="tkt-tog" data-id="' + k.id + '" aria-label="從這張卡移除">' + svg('plus') + '</button></div>').join('') : '<p class="sub tkempty">還沒有票券。新增一個，或從下面加入已經有的。</p>') +
     '<button class="tkadd" data-act="tkt-new">' + svg('plus') + '新增票券</button></div>' +
-    (off.length ? '<details class="tkmore"><summary>從其他卡加入<small>' + off.length + '</small>' + svg('chev') + '</summary>' + [...groups].map(([n, xs]) => '<div class="tkgl">' + esc(n) + '</div>' + xs.map(k => '<button class="tkline add" data-act="tkt-tog" data-id="' + k.id + '"><span class="tkn"><b>' + k.n + '</b><small>枚</small></span><span class="tkmid"><b>' + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></span><span class="tkplus">' + svg('plus') + '</span></button>').join('')).join('') + '</details>' : '');
+    (off.length ? '<details class="tkmore"><summary>從其他卡加入<small>' + off.length + '</small>' + svg('chev') + '</summary>' + [...groups].map(([n, xs]) => '<div class="tkgl">' + esc(n) + '</div>' + xs.map(k => '<button class="tkline add" data-act="tkt-tog" data-id="' + k.id + '"><span class="tkn"><b>' + k.n + '</b><small>枚</small></span><span class="tkmid"><b>' + svg(tkIc(k)) + esc(k.r) + '</b><small>' + esc(meta(k)) + '</small></span><span class="tkplus">' + svg('plus') + '</span></button>').join('')).join('') + '</details>' : '');
 }
 // What the open card form holds right now, so it can come back after editing a ticket type
 function cardDraft() { return { t: $('cn').value, owner: $('co').value, rule: $('crule').value, fund: +$('cfund').value || 0, self: $('cself').checked, daily: +$('cdaily').value || 0, ci: cardColor, ic: cardIcon, sel: new Set(CF.sel), id: CF.id }; }
 // Rebuild each card's reward list from the ticket types applied to it (keeps redeem logic on c.tiers)
 function applyTkt(cardIds) {
   const ks = tktList();
-  [...new Set(cardIds)].forEach(id => { const c = one(id); if (!c) return; const tiers = ks.filter(k => (k.cards || []).includes(id)).map(k => ({ tk: k.id, n: +k.n, r: k.r, val: +k.val || 0, how: k.how || '', mo: +k.mo || 0, got: false })); if (JSON.stringify(tiers) !== JSON.stringify(c.tiers || [])) put('card', Object.assign(c, { tiers })); });
+  [...new Set(cardIds)].forEach(id => { const c = one(id); if (!c) return; const tiers = ks.filter(k => (k.cards || []).includes(id)).map(k => ({ tk: k.id, n: +k.n, r: k.r, ic: tkIc(k), val: +k.val || 0, how: k.how || '', mo: +k.mo || 0, got: false })); if (JSON.stringify(tiers) !== JSON.stringify(c.tiers || [])) put('card', Object.assign(c, { tiers })); });
 }
 function tktForm(k, back) {
-  TKT_BACK = back || null;
+  TKT_BACK = back || null; KIC = tkIc(k);
   const cards = all('card'), on = new Set(k ? k.cards || [] : back && back.id ? [back.id] : []), mo = k ? +k.mo || 0 : 2;
   sheet('<h3>' + (k ? '修改票券類型' : '新增票券類型') + '</h3><p class="sub" style="margin-top:-8px">兌換後會變成一張票券收進票券夾</p>' +
     '<div class="group pad"><label for="kr">票券名稱</label><input type="text" id="kr" maxlength="20" value="' + (k ? esc(k.r) : '') + '" placeholder="例如：按摩券">' +
     '<label for="kn">需要幾枚章</label><input type="number" id="kn" min="1" inputmode="numeric" value="' + (k ? k.n : 5) + '">' +
-    '<label for="kv">價值（NT$）</label><input type="number" id="kv" min="0" inputmode="numeric" value="' + (k && k.val ? k.val : '') + '" placeholder="約 1 枚 50 元">' +
+    '<label for="kv">價值（NT$）</label><input type="number" id="kv" min="0" inputmode="numeric" value="' + (k && k.val ? k.val : '') + '" placeholder="約 1 枚 60 元">' +
     '<label for="kh">使用時長或說明</label><input type="text" id="kh" maxlength="24" value="' + (k ? esc(k.how || '') : '') + '" placeholder="例如 30 分鐘、一頓飯">' +
+    '<label>圖示</label><div class="icpick tkic">' + TK_IC.map(x => '<button type="button" data-act="kic" data-k="' + x + '" class="' + (x === KIC ? 'on' : '') + '" aria-label="' + x + '">' + svg(x) + '</button>').join('') + '</div>' +
     '<label for="km">使用期限</label><select id="km">' + [[1, '兌換後 1 個月'], [2, '兌換後 2 個月'], [3, '兌換後 3 個月'], [6, '兌換後 6 個月'], [12, '兌換後 1 年'], [0, '沒有期限']].map(([v, t]) => '<option value="' + v + '"' + (v === mo ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
     '<div class="glabel">套用到哪些集點卡</div><div class="group">' + (cards.length ? cards.map(c => '<label class="set tkcard"><span>' + esc(c.t) + '<small>' + esc(c.owner === 'us' ? '我們一起' : c.owner === ME ? '我的' : NAME[c.owner] + ' 的') + '</small></span><input type="checkbox" class="sw" data-kc="' + c.id + '"' + (on.has(c.id) ? ' checked' : '') + '></label>').join('') : '<p class="sub" style="padding:12px 16px">還沒有集點卡</p>') + (back && !back.id ? '<p class="sub" style="padding:0 16px 12px">也會套用到正在新增的這張卡</p>' : '') + '</div>' +
     '<p class="hint">已經換到手的票券不受影響；修改後只套用到之後兌換的。</p>' +
@@ -954,7 +984,7 @@ function tktManage() {
   const order = ['感謝卡', '家事幫手卡'], names = [...new Set(cards.map(c => c.t))].sort((x, y) => (order.indexOf(x) + 1 || 9) - (order.indexOf(y) + 1 || 9));
   const whoOf = c => c.owner === 'us' ? '' : c.owner === ME ? '我' : NAME[c.owner];
   const row = (k, grp) => { const on = grp ? grp.filter(c => (k.cards || []).includes(c.id)) : [], part = grp && on.length < grp.length && grp.length > 1 ? on.map(whoOf).filter(Boolean).join('、') + ' 的卡' : '';
-    return '<button class="hist tap tkrowbtn" data-act="tkt-edit" data-id="' + k.id + '">' + chip(grp ? cardIc(grp[0]) : 'gift', grp ? grp[0].c : CAT.stamp) + '<p class="two"><b>' + k.n + ' 枚 · ' + esc(k.r) + '</b><span>' + esc([tktMeta(k), part].filter(Boolean).join(' · ')) + '</span></p>' + svg('chev') + '</button>'; };
+    return '<button class="hist tap tkrowbtn" data-act="tkt-edit" data-id="' + k.id + '">' + chip(tkIc(k), grp ? grp[0].c : CAT.stamp) + '<p class="two"><b>' + k.n + ' 枚 · ' + esc(k.r) + '</b><span>' + esc([tktMeta(k), part].filter(Boolean).join(' · ')) + '</span></p>' + svg('chev') + '</button>'; };
   let h = '';
   names.forEach(n => { const grp = cards.filter(c => c.t === n), ids = new Set(grp.map(c => c.id)), xs = ks.filter(k => (k.cards || []).some(id => ids.has(id)));
     h += '<div class="glabel">' + esc(n) + ' · ' + xs.length + '</div><div class="group">' + (xs.map(k => row(k, grp)).join('') || '<p class="sub" style="padding:12px 16px">這張卡還沒有票券</p>') + '</div>'; });
@@ -1073,7 +1103,7 @@ async function obCreate() {
     for (const x of OB.cc) if (x.on) await put('chore', { t: x.t, f: { type: 'weekly', days: [6] }, owner: null, rot: false, big: false, next: nextDate({ type: 'weekly', days: [6] }, t0, true), by: 'd' });
     for (const x of OB.sc) if (x.on) await put('supply', { t: x.t, g: '日用品', every: 30, lastAt: t0, dates: [], auto: true });
     for (let i = 0; i < TPL_S.length; i++) { const t = TPL_S[i]; if (!OB.s[i].on) continue; await put('supply', { t: t[0], g: t[1], every: t[2], lastAt: t0, dates: [], auto: true }); }
-    const CARDS = [['家事幫手卡', 'd', 'var(--or)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--peri)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--sky)', [[10, '一封手寫信']]], ['就愛卡', 'us', 'var(--lime)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
+    const CARDS = [['家事幫手卡', 'd', 'var(--or)', [[5, '手搖飲一杯'], [10, '選週末晚餐'], [20, '免洗碗一週']]], ['家事幫手卡', 'b', 'var(--or)', [[5, '按摩 15 分鐘'], [10, '打一整晚電動不被念']]], ['感謝卡', 'd', 'var(--pink)', [[10, '一封手寫信']]], ['感謝卡', 'b', 'var(--pink)', [[10, '一封手寫信']]], ['就愛卡', 'us', 'var(--lilac)', [[10, '週末散步小約會'], [30, '一起去外縣市玩']]]];
     for (const c of CARDS) await put('card', { t: c[0], owner: c[1], c: c[2], tiers: c[3].map(([n, r]) => ({ n, r, got: false })), stamps: [] });
     OB.busy = false; OB.step = 7; ob();
     afterEnter();
@@ -1259,7 +1289,7 @@ const A = {
   async approve(e) {
     const r = one(e.dataset.id), c = one(r.card); if (!c) { del(r.id); return; }
     if (r.type === 'stamp') { stampSheet(c, 'give', r); return; }
-    else { const t = Object.assign({}, (r.tk && (c.tiers || []).find(x => x.tk === r.tk)) || c.tiers[r.tier]); if (!t.r) { del(r.id); toast('這個票券已經不能換了'); return; } spendTier(c, t); await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2), by: ME }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
+    else { const t = Object.assign({}, (r.tk && (c.tiers || []).find(x => x.tk === r.tk)) || c.tiers[r.tier]); if (!t.r) { del(r.id); toast('這個票券已經不能換了'); return; } spendTier(c, t); await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', ic: tkIc(t), tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2), by: ME }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
     del(r.id);
   },
   cardf(e) { cardF = cardF === e.dataset.k ? 'all' : e.dataset.k; render(); },
@@ -1357,6 +1387,7 @@ const A = {
   del(e) { const id = e.dataset.id, it = one(id); del(id); close(); toast('已刪除', () => undel(id)); if (ONLINE && it && it.path) setTimeout(() => { const x = ENTS.get(id); if (x && x.deleted) sb.storage.from('photos').remove([it.path]); }, 9000); },
   'rp-del'(e) { const n = one(e.dataset.id), i = +e.dataset.i; if (!n || !(n.replies || [])[i]) return; const s0 = snap(n.id); n.replies = n.replies.filter((_, k) => k !== i); put('note', n); close(); toast('已刪除回覆', () => unsnap(s0)); },
   'edit-card'(e) { const id = e.dataset && e.dataset.id; cardForm(id ? one(id) : null); },
+  kic(e) { KIC = e.dataset.k; document.querySelectorAll('.tkic button').forEach(b => b.classList.toggle('on', b.dataset.k === KIC)); },
   ci(e) { cardIcon = e.dataset.k; document.querySelectorAll('.icpick button').forEach(b => b.classList.toggle('on', b.dataset.k === cardIcon)); },
   cc(e) { cardColor = +e.dataset.i; document.querySelectorAll('.colors button').forEach((b, i) => b.classList.toggle('on', i === cardColor)); },
   'tkt-tog'(e) { const id = e.dataset.id, d = document.querySelector('.tkmore'), op = d && d.open; CF.sel.has(id) ? CF.sel.delete(id) : CF.sel.add(id); drawTiers(); const d2 = document.querySelector('.tkmore'); if (d2 && op) d2.open = true; },
@@ -1368,7 +1399,7 @@ const A = {
     const r = $('kr').value.trim(); if (!r) { bad('kr', '先填票券名稱'); return; }
     const k = (e.dataset.id ? one(e.dataset.id) : null) || { id: uuid() }, before = k.cards || [];
     const cards = [...document.querySelectorAll('[data-kc]')].filter(x => x.checked).map(x => x.dataset.kc), b = TKT_BACK;
-    Object.assign(k, { r, n: Math.max(1, Math.round(+$('kn').value || 1)), val: Math.max(0, Math.round(+$('kv').value || 0)), how: $('kh').value.trim(), mo: +$('km').value || 0, cards });
+    Object.assign(k, { r, ic: KIC, n: Math.max(1, Math.round(+$('kn').value || 1)), val: Math.max(0, Math.round(+$('kv').value || 0)), how: $('kh').value.trim(), mo: +$('km').value || 0, cards });
     put('tkt', k); applyTkt([...before, ...cards]); TKT_BACK = null;
     if (b) { if (!b.id || cards.includes(b.id)) b.sel.add(k.id); else b.sel.delete(k.id); cardForm(b.id ? one(b.id) : null, b); } else tktManage();
     toast('票券類型已儲存');

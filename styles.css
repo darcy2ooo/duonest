@@ -1519,3 +1519,10 @@ header h1.greet{font-size:24px;letter-spacing:-.01em}
 .sticky .by .av{flex:none;width:22px;height:22px;min-width:22px;display:inline-grid;place-items:center;padding:0;line-height:1;text-indent:0;font-size:11px;overflow:hidden;border-radius:50%}
 .sticky .by .av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .sticky .by>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* ticket icons in lists */
+.tkmid b,.tier .tr-n{display:flex;align-items:center;gap:6px;min-width:0}
+.tkmid b svg,.tier .tr-n svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--c,var(--or));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tier .tr-n{font-weight:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icpick.tkic{grid-template-columns:repeat(8,minmax(0,1fr))}
+.icpick button.on svg{stroke:var(--or)}
