@@ -1467,3 +1467,6 @@ input[type=date]{width:100%;font-size:16px;border:1px solid var(--edge);backgrou
 /* card definition can run two lines */
 .sc .rule:not(.part){align-items:flex-start;line-height:1.45}
 .sc .rule:not(.part) svg{margin-top:3px}
+
+/* home greeting is a sentence, not a page name: smaller */
+header h1.greet{font-size:24px;letter-spacing:-.01em}

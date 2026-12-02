@@ -340,6 +340,11 @@ const PAGES = {
     h += '<section class="hero"><button class="hero-a" data-act="due-list"><span class="hero-x"><span class="lab">今天</span><span class="hero-h">' + headline + '</span><span class="mini">' + sub + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
       '<button class="hero-p" data-act="go-plan"><span class="pc-h">' + chip('cal', CAT.plan) + '<b>今天行程</b><em>' + (tp.length ? tp.length + ' 項' : '') + '</em><i>' + (tp.length ? '看全部' : '排行程') + svg('chev') + '</i></span>' + (tp.length ? '<span class="pc-l">' + tp.slice(0, 3).map(p => '<span class="' + (p === np ? 'nx' : '') + '"><u>' + pad(Math.floor(p.s / 60)) + ':' + pad(p.s % 60) + '</u><b>' + esc(p.t) + '</b></span>').join('') + '</span>' : '<span class="pc-e">' + (plans(t0).length ? '今天的行程都完成了' : '') + '</span>') + (tm.length ? '<span class="pc-tm"><u>明天</u><b>' + esc(tm.slice(0, 2).map(p => hm(p.s) + ' ' + p.t).join('　')) + (tm.length > 2 ? '　+' + (tm.length - 2) : '') + '</b></span>' : '') + '</button>' +
       (flags.length ? '<div class="hero-f">' + flags.map(f => '<button data-go="' + f[0] + '" style="--c:' + f[2] + '">' + svg(f[1]) + '<span>' + f[3] + '</span>' + (f[4] !== '' ? '<b>' + f[4] + '</b>' : '') + '</button>').join('') + '</div>' : '') + '</section>';
+    // Sticky notes always have a place on the home page: what's up now (to me first), else the latest ones I got.
+    const gotLive = live.filter(n => n.to === ME), sentLive = live.filter(n => n.from === ME), lastGot = all('note').filter(n => n.to === ME).sort(byNewest).slice(0, 3);
+    const showN = gotLive.length || sentLive.length ? [...gotLive, ...sentLive] : lastGot;
+    h += '<h2><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-act="notes">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2>' +
+      (showN.length ? '<div class="stickies row1">' + showN.map(n => sticky(n)).join('') + '</div>' : '<div class="empty sm">' + empty('note', CAT.note) + '還沒有便利貼，貼一張給 ' + esc(NAME[other(ME)]) + '</div>');
     const myDo = [...mineC, ...usC, ...freeC];
     h += '<h2><span class="hd">' + avHtml(ME, 'sm') + '今天要做</span>' + (myDo.length ? '<small>' + myDo.length + '</small>' : '') + '</h2><div class="list">' + (myDo.map(choreRow).join('') || '<div class="empty sm">' + empty('check', 'var(--ok)') + '今天的都做完了</div>') + '</div>';
     if (hisC.length) h += '<button class="tally his' + (hisOpen ? ' open' : '') + '" data-act="his-open">' + avHtml(other(ME), 'xs') + '<span style="flex:1">' + esc(NAME[other(ME)]) + ' 今天還有 ' + hisC.length + ' 件</span>' + svg('chev') + '</button>' + (hisOpen ? '<div class="list hisl">' + hisC.map(choreRow).join('') + '</div>' : '');
@@ -351,11 +356,6 @@ const PAGES = {
       (nt ? '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">下一個獎勵</span><span class="val"><span class="big">' + (nt.n - hn) + '</span><small>枚就換</small></span><span class="mini">' + esc(nt.r) + (potList(hc).length ? ' · ' + potTxt(hc, true) : '') + '</span></button>' : '<button class="tile" data-tab="cards">' + chip('gift', CAT.stamp) + '<span class="lab">我的印章</span><span class="val"><span class="big">' + hn + '</span><small>枚</small></span><span class="mini">看集點卡</span></button>') + '</div>';
     const rec = all('hist').sort(byNewest).slice(0, 3);
     if (rec.length) h += '<h2><span class="hd">最近動態</span><span class="h2b"><button class="btn sm ghost" data-act="history">全部</button></span></h2><div class="panel" style="padding:4px 20px">' + rec.map(histRow).join('') + '</div>';
-    // Sticky notes always have a place on the home page: what's up now (to me first), else the latest ones I got.
-    const gotLive = live.filter(n => n.to === ME), sentLive = live.filter(n => n.from === ME), lastGot = all('note').filter(n => n.to === ME).sort(byNewest).slice(0, 3);
-    const showN = gotLive.length || sentLive.length ? [...gotLive, ...sentLive] : lastGot;
-    h += '<h2><span class="hd">' + chip('note', CAT.note) + '便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-act="notes">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2>' +
-      (showN.length ? '<div class="stickies row1">' + showN.map(n => sticky(n)).join('') + '</div>' : '<div class="empty sm">' + empty('note', CAT.note) + '還沒有便利貼，貼一張給 ' + esc(NAME[other(ME)]) + '</div>');
     return h;
   },
   home() {
@@ -538,7 +538,7 @@ function render() {
   const a = document.activeElement;
   if (a && main.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) { a.addEventListener('blur', soon, { once: true }); return; }
   const d = new Date();
-  $('title').textContent = tab === 'today' ? greet() + '，' + NAME[ME] : TITLE[tab];
+  $('title').textContent = tab === 'today' ? greet() + '，' + NAME[ME] : TITLE[tab]; $('title').classList.toggle('greet', tab === 'today');
   $('date').textContent = (settings().homeName ? settings().homeName + ' · ' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日 週' + WD[d.getDay()];
   $('who').innerHTML = avHtml(ME) + avHtml(other(ME)) + svg('tune'); if ($('mtitle')) { $('mtitle').textContent = tab === 'today' ? '今天' : TITLE[tab]; $('mwho').innerHTML = avHtml(ME, 'xs') + avHtml(other(ME), 'xs'); }
   const y = scrollY, pst = $('pwrap') ? $('pwrap').scrollTop : null;
