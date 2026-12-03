@@ -887,7 +887,9 @@ async function markFor(c, day) {
   return () => { unsnap(s0); del(hid); };
 }
 async function giveStamp(cid, rid, chid) {
-  const c = one(cid); if (!c) return; const s0 = snap(cid);
+  const c = one(cid); if (!c) return;
+  if (chid && !rid) { const ask = all('req').find(r => r.type === 'stamp' && r.to === ME && r.from === c.owner && r.chore === chid && r.card === cid); if (ask) { rid = ask.id; chid = null; } }
+  const s0 = snap(cid);
   const day = sdDay(), ch = chid && one(chid), rq = rid && one(rid), why = ch ? ch.t : ($('sw-why') && $('sw-why').value.trim()) || (rq && rq.text) || '謝謝你';
   const u = ch ? chV(ch) || 12 : rq ? reqU(rq) : 12, add = addU(c, u, why, null, false, (rq && askItems(rq)) || undefined, day), n = add.length, idx = c.stamps.length;
   close(); if (n) await ritual(ini(ME), c.c, idx, day); await put('card', c); if (rid) del(rid); fundDue(c, n, why);
@@ -1962,13 +1964,14 @@ async function loadMembers() {
   (data || []).forEach(m => { NAME[m.slot] = m.name; if (m.slot === 'b') JOINED = true; }); LS.set('joined', JOINED);
 }
 let chan = null;
+const tms = t => Date.parse(t) || 0;
 function subscribe() {
   if (chan) sb.removeChannel(chan);
   chan = sb.channel('home-' + HOME.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'entities', filter: 'home_id=eq.' + HOME.id }, p => {
       const row = p.new; if (!row || !row.id) return;
       const prev = ENTS.get(row.id);
-      if (prev && prev.updated_at > row.updated_at) return;
+      if (prev && tms(prev.updated_at) > tms(row.updated_at)) return;
       if (row.kind === 'card' && !row.deleted && (row.data.owner === ME || row.data.owner === 'us')) {
         const before = prev ? (prev.data.stamps || []).length : 0, after = (row.data.stamps || []).length;
         const last = (row.data.stamps || [])[after - 1];
@@ -1976,8 +1979,23 @@ function subscribe() {
       }
       ENTS.set(row.id, row); persist(); soon();
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: 'home_id=eq.' + HOME.id }, async () => { await loadMembers(); soon(); })
-    .subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'members', filter: 'home_id=eq.' + HOME.id }, async () => { await loadMembers(); soon(); });
+  /* phones drop the live connection when the app sleeps or the network blips: reconnect and catch up instead of going quiet */
+  const mine = chan;
+  mine.subscribe(st => {
+    if (chan !== mine) return;
+    if (st === 'SUBSCRIBED') { if (subscribe.lost) { subscribe.lost = false; syncEnts(); } return; }
+    if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { subscribe.lost = true; clearTimeout(subscribe.t); subscribe.t = setTimeout(() => { if (chan === mine && HOME && document.visibilityState === 'visible') subscribe(); }, 2500); }
+  });
+}
+/* fetch everything and keep whichever copy of each row is newer; re-render only when something changed */
+async function syncEnts() {
+  if (!ONLINE || !HOME || syncEnts.busy) return; syncEnts.busy = true;
+  try {
+    const { data, error } = await sb.from('entities').select('*').eq('home_id', HOME.id); if (error || !data) return;
+    let ch = false; data.forEach(r => { const p = ENTS.get(r.id); if (!p || tms(p.updated_at) < tms(r.updated_at) || (p.deleted !== r.deleted && tms(p.updated_at) <= tms(r.updated_at))) { ENTS.set(r.id, r); ch = true; } });
+    if (ch) { persist(); soon(); }
+  } finally { syncEnts.busy = false; }
 }
 // Redeeming a reward spends that many stamps (oldest first); the card counts again from what is left.
 function spendTier(c, t) {
@@ -2001,7 +2019,7 @@ async function enterHome(m) {
   await loadEnts(); settleCards(); await loadMembers(); subscribe(); render();
   refreshUser().then(u => { if (u && u.email && !u.is_anonymous && LS.get('pendingPw', 0)) { toast('Email 確認好了，設定一個密碼'); A['acct-pw'](); } });
 }
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && ONLINE && HOME) { await loadEnts(); settleCards(); await loadMembers(); soon(); } else if (document.visibilityState === 'visible') soon(); });
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && ONLINE && HOME) { await loadEnts(); settleCards(); await loadMembers(); subscribe(); soon(); } else if (document.visibilityState === 'visible') soon(); });
 
 /* ---------- planner: calendar + timeline for a day off ---------- */
 Object.assign(P, {
@@ -2248,6 +2266,8 @@ introSound();
 })();
 boot();
 setInterval(() => { if (HOME) soon(); }, 60000);
+setInterval(() => { if (ONLINE && HOME && document.visibilityState === 'visible') syncEnts(); }, 15000);
+addEventListener('online', () => { if (ONLINE && HOME) { syncEnts(); subscribe(); } });
 setInterval(async () => { if (ONLINE && HOME && !JOINED && document.visibilityState === 'visible') { await loadMembers(); if (JOINED) { await loadEnts(); soon(); toast(NAME.b + ' 加入了'); } } }, 8000);
 })();
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'obadd' && !e.isComposing) { e.preventDefault(); const b = document.querySelector('[data-act=ob-add]'); if (b) b.click(); } });
