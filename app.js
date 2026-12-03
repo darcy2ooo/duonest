@@ -853,6 +853,7 @@ function holdToStamp(b) {
   b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !done) { e.preventDefault(); finish(); } });
 }
 async function giveBatch() {
+  await syncEnts();
   const rs = stampReqs(); if (!rs.length) { close(); return; }
   const by = new Map(); rs.forEach(r => { if (!by.has(r.card)) by.set(r.card, []); by.get(r.card).push(r); });
   const done = []; let total = 0, totU = 0; const allU = [];
@@ -887,7 +888,8 @@ async function markFor(c, day) {
   return () => { unsnap(s0); del(hid); };
 }
 async function giveStamp(cid, rid, chid) {
-  const c = one(cid); if (!c) return;
+  if (rid && !(await fresh(rid))) { close(); toast('對方已經收回這個申請了'); render(); return; }
+  await fresh(cid); const c = one(cid); if (!c) return;
   if (chid && !rid) { const ask = all('req').find(r => r.type === 'stamp' && r.to === ME && r.from === c.owner && r.chore === chid && r.card === cid); if (ask) { rid = ask.id; chid = null; } }
   const s0 = snap(cid);
   const day = sdDay(), ch = chid && one(chid), rq = rid && one(rid), why = ch ? ch.t : ($('sw-why') && $('sw-why').value.trim()) || (rq && rq.text) || '謝謝你';
@@ -1458,7 +1460,7 @@ async function completeFor(id) {
   tab = 'cards'; render(); stampSheet(card, 'give', null, null, c.id);
 }
 const A = {
-  'ask-undo'(e) { const r = one(e.dataset.id); if (!r) return; del(r.id); toast('收回了：' + r.text, () => undel(r.id)); haptic(); },
+  async 'ask-undo'(e) { const r = await fresh(e.dataset.id); if (!r) { toast('對方已經處理好了'); render(); return; } del(r.id); toast('收回了：' + r.text, () => undel(r.id)); haptic(); },
   'due-list'() {
     const t0 = T0(), due = all('chore').filter(c => left(c.next) <= 0).sort(choreOrder), P = other(ME);
     const done = all('hist').filter(x => x.type === 'chore' && x.day === t0).sort(byNewest);
@@ -1522,7 +1524,7 @@ const A = {
       (mine ? '<label for="rv-why">撤銷的原因（可以不填）</label><div class="chips wrap">' + ['蓋錯了', '重複蓋了', '蓋錯卡片'].map(q => '<button data-act="rvq" data-k="' + q + '">' + q + '</button>').join('') + '</div><input type="text" id="rv-why" maxlength="30" placeholder="或自己寫"><div class="btns"><button class="btn ghost danger" style="flex:1" data-act="unstamp" data-id="' + c.id + '" data-i="' + i + '">撤銷這枚章</button></div>' : '<p class="hint">只有蓋章的人可以撤銷</p>'));
   },
   rvq(e) { $('rv-why').value = e.dataset.k; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); },
-  unstamp(e) { const c = one(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = [...(c.stamps || [])]; if (!st[i] || (st[i].by !== ME && !st[i].auto)) return; const [rm] = st.splice(i, 1), rv = ($('rv-why') && $('rv-why').value.trim()) || ''; c.stamps = st; put('card', c); close(); const hid = log('star', '撤銷一枚章：' + rm.why + (rv ? '（' + rv + '）' : ''), 'stamp'); if (c.owner !== ME) ping(NAME[ME] + ' 撤銷了一枚章', rm.why + (rv ? '，原因：' + rv : '')); toast('已撤銷這枚章', () => { const c2 = one(c.id); if (!c2) return; const s2 = [...(c2.stamps || [])]; s2.splice(Math.min(i, s2.length), 0, rm); c2.stamps = s2; put('card', c2); del(hid); }); haptic(); },
+  async unstamp(e) { const c = await fresh(e.dataset.id), i = +e.dataset.i; if (!c) return; const st = [...(c.stamps || [])]; if (!st[i] || (st[i].by !== ME && !st[i].auto)) return; const [rm] = st.splice(i, 1), rv = ($('rv-why') && $('rv-why').value.trim()) || ''; c.stamps = st; put('card', c); close(); const hid = log('star', '撤銷一枚章：' + rm.why + (rv ? '（' + rv + '）' : ''), 'stamp'); if (c.owner !== ME) ping(NAME[ME] + ' 撤銷了一枚章', rm.why + (rv ? '，原因：' + rv : '')); toast('已撤銷這枚章', () => { const c2 = one(c.id); if (!c2) return; const s2 = [...(c2.stamps || [])]; s2.splice(Math.min(i, s2.length), 0, rm); c2.stamps = s2; put('card', c2); del(hid); }); haptic(); },
   stp(e) { const i = e.parentElement.querySelector('input'), mn = +i.min || 0, mx = i.max ? +i.max : 999; const v0 = +i.value || 0; i.value = Math.min(mx, Math.max(mn, v0 + +e.dataset.d)); if (+i.value !== v0) { i.classList.remove('tick-u', 'tick-d'); void i.offsetWidth; i.classList.add(+e.dataset.d > 0 ? 'tick-u' : 'tick-d'); } haptic(); syncDayp(i); if (i.id === 'kn') tprev(); },
   dayp(e) { const i = $(e.parentElement.dataset.for); i.value = e.dataset.k; syncDayp(i); haptic(); },
   sheet() {
@@ -1543,7 +1545,7 @@ const A = {
   },
   paid(e) { const b = one(e.dataset.id), s0 = snap(b.id); put('bill', Object.assign(b, { paidMonth: ym(billDate(b)) })); const h = log('card', '繳費：' + b.t, 'bill', b.id); toast(b.t + ' 已繳，下個月再提醒', () => { unsnap(s0); del(h); }); haptic(); },
   async approve(e) {
-    const r = one(e.dataset.id), c = one(r.card); if (!c) { del(r.id); return; }
+    const r = await fresh(e.dataset.id); if (!r) { toast('對方已經收回這個申請了'); render(); return; } await fresh(r.card); const c = one(r.card); if (!c) { del(r.id); return; }
     if (r.type === 'stamp') { stampSheet(c, 'give', r); return; }
     else { const t = Object.assign({}, (r.tk && (c.tiers || []).find(x => x.tk === r.tk)) || c.tiers[r.tier]); if (!t.r) { del(r.id); toast('這個票券已經不能換了'); return; } spendTier(c, t); await put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]); await put('enjoy', { id: eid, r: t.r, who: c.owner === 'us' ? 'us' : r.from, from: c.t, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', why: ((t.tk && one(t.tk)) || {}).why || '', ic: tkIc(t), tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2), by: ME }); log('gift', '核准兌換：' + t.r, 'redeem'); celebrate('兌換成功：' + t.r, c.c); ping(NAME[ME] + ' 核准了你的兌換', t.r); }
     del(r.id);
@@ -1587,14 +1589,14 @@ const A = {
   'sd-q'(e) { const k = e.dataset.k; if (k === 'x') { $('sdcal').hidden = !$('sdcal').hidden; return; } $('sdcal').hidden = true; $('sd-box').outerHTML = calGrid('sd', addD(T0(), -k), null, true); sdSync(); haptic(); },
   'sq-ch'(e) { const x = one(e.dataset.id), sb = $('stampBtn') || $('askBtn'); if (!x || !sb) return; if (sb.dataset.chore === x.id) { delete sb.dataset.chore; $('sw-why').value = ''; e.classList.remove('on'); return; } $('sw-why').value = x.t; sb.dataset.chore = x.id; document.querySelectorAll('.sheet .chips button').forEach(b => b.classList.toggle('on', b === e)); haptic(); },
   'for-stamp'() { const c = cardOf(other(ME), '家事幫手卡'); if (!c) { toast('先幫 ' + NAME[other(ME)] + ' 建一張「家事幫手卡」'); return; } stampSheet(c, 'give'); },
-  decline(e) { const id = e.dataset.id; del(id); toast('已略過', () => undel(id)); },
+  async decline(e) { const id = e.dataset.id; if (!(await fresh(id))) { toast('對方已經收回了'); render(); return; } del(id); toast('已略過', () => undel(id)); },
   redeem(e) { const c = one(e.dataset.id), i = +e.dataset.i;
     // A card the two of you fill together needs no approval: whoever taps 兌換, the app hands you both the ticket
     if (c.owner === 'us') { const t = Object.assign({}, c.tiers[i]), k = t.tk && one(t.tk); spendTier(c, t); put('card', c); const eid = uuid(); LS.set('enjoySeen', [...(LS.get('enjoySeen', []) || []), eid]);
       put('enjoy', { id: eid, r: t.r, who: 'us', from: c.t + ' · 兩人集齊', sys: true, by: ME, card: c.id, c: c.c, n: t.n, val: +t.val || 0, how: t.how || '', why: (k && k.why) || '', ic: tkIc(t), tk: t.tk || null, at: T0(), exp: t.mo === 0 ? '' : tkExp(T0(), t.mo || 2) });
       log('gift', '兩人集齊，換到「' + t.r + '」', 'redeem'); ping('你們集齊了 ' + t.n + ' 枚', '換到「' + t.r + '」，收在票券夾'); celebrate('換到了：' + t.r, c.c); return; }
     put('req', { type: 'redeem', from: ME, to: other(ME), card: c.id, tier: i, tk: c.tiers[i].tk || null, text: '想換：' + c.tiers[i].r }); ping(NAME[ME] + ' 想兌換獎品', c.tiers[i].r); toast('已送出，等 ' + NAME[other(ME)] + ' 核准'); },
-  used(e) { const t = one(e.dataset.id); if (!t) return; const prev = JSON.parse(JSON.stringify(t));
+  async used(e) { const t = await fresh(e.dataset.id); if (!t) return; if (t.used) { close(); toast('這張已經用掉了'); render(); return; } const prev = JSON.parse(JSON.stringify(t));
     // tickets the two of you hold together are only used once both have agreed
     if (t.who === 'us') { const ag = Object.assign({}, t.agree, { [ME]: T0() }), both = ag.d && ag.b;
       put('enjoy', Object.assign(t, { agree: ag }, both ? { used: T0() } : {})); close(); haptic();
@@ -1604,7 +1606,7 @@ const A = {
   'tk-open'(e) { tkSheet(e.dataset.id); },
   'tk-edit'(e) { tkEdit(e.dataset.id); },
   'tk-save'(e) { const t = one(e.dataset.id); if (!t) return; const r = $('tk-r').value.trim(); if (!r) { bad('tk-r', '票券名稱不能空白'); return; } const exp = $('tk-exp').value || ''; put('enjoy', Object.assign(t, { r, how: $('tk-how').value.trim(), exp })); tkSheet(t.id); toast('票券更新了'); },
-  'dep-paid'(e) { const d = one(e.dataset.id); if (!d) return; const prev = JSON.parse(JSON.stringify(d.paid || {})); d.paid = Object.assign({}, d.paid, { [ME]: T0() }); put('dep', d); ping(NAME[ME] + ' 存好旅行基金了', '$' + Number(d.amt).toLocaleString() + ' · ' + d.t); toast('存好了 $' + Number(d.amt).toLocaleString(), () => put('dep', Object.assign(d, { paid: prev }))); haptic(); },
+  async 'dep-paid'(e) { const d = await fresh(e.dataset.id); if (!d) return; const prev = JSON.parse(JSON.stringify(d.paid || {})); d.paid = Object.assign({}, d.paid, { [ME]: T0() }); put('dep', d); ping(NAME[ME] + ' 存好旅行基金了', '$' + Number(d.amt).toLocaleString() + ' · ' + d.t); toast('存好了 $' + Number(d.amt).toLocaleString(), () => put('dep', Object.assign(d, { paid: prev }))); haptic(); },
   nope(e) { nope(e, e.dataset.k); if (e.classList.contains('slot') && e.dataset.id) { const nx = document.querySelector('.sc[data-card="' + e.dataset.id + '"] .slot.next'); if (nx) { nx.classList.remove('beckon'); void nx.offsetWidth; nx.classList.add('beckon'); } } },
   'snd-list'() {
     sheet('<h3>試聽音效</h3><p class="sub" style="margin-top:-8px">點一下聽，右邊是會出現這個聲音的動作</p><div class="group sndl">' + SOUNDS.map(([k, ic, n, w]) => '<button class="hist tap" data-act="snd-play" data-k="' + k + '">' + chip(ic, CAT.stamp) + '<p class="two"><b>' + n + '</b><span>' + w + '</span></p><span class="snd-p">' + svg('music') + '</span></button>').join('') + '</div>' + (soundOn() ? '' : '<p class="hint">音效目前關著，試聽時會暫時播放</p>') + '<p class="hint">iPhone 開靜音模式時聽不到 App 的音效</p>');
@@ -1782,9 +1784,9 @@ const A = {
   'new-mk'() { sheet('<h3>和好紀錄</h3><p class="sub" style="margin-top:-6px">各自寫完，才會看到對方的</p><label for="mt">這次是什麼事</label><input type="text" id="mt" placeholder="例如：週末要不要回家"><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf" placeholder="例如：覺得被忽略"><p class="hint" style="text-align:left;margin-top:16px">和好後拍張合照，' + esc(NAME[other(ME)]) + ' 可以晚點寫</p><div class="btns stick"><button class="btn" style="flex:1" data-act="save-mk" data-k="photo">' + svg('photo') + '送出，拍合照和好</button><button class="link mkskip" data-act="save-mk">先送出，晚點再和好</button></div>'); },
   'save-mk'(e) { const t = $('mt').value.trim(), w = $('mw').value.trim(); if (!t || !w) { toast('寫一下是什麼事和發生什麼'); return; } const m = { id: uuid(), title: t, d: null, b: null, agree: '', done: false, day: T0(), at: nowIso() }; m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; const pr = put('makeup', m); ping(NAME[ME] + ' 寫了和好紀錄', '也可以補上你這邊的版本'); if (e && e.dataset.k === 'photo') { MKP = { id: m.id, agree: '' }; $('file').click(); } Promise.resolve(pr).then(() => { close(); tab = 'us'; render(); toast(e && e.dataset.k === 'photo' ? '已送出，選一張合照就和好了' : '已送出，隨時可以拍合照和好'); }); },
   'write-mk'(e) { const m = one(e.dataset.id); sheet('<h3>' + esc(m.title) + '</h3><label for="mw">發生了什麼（我這邊的版本）</label><textarea id="mw"></textarea><label for="mf">我當時的感受</label><input type="text" id="mf"><div class="btns"><button class="btn" style="flex:1" data-act="save-mk2" data-id="' + m.id + '">送出我的版本</button></div>'); },
-  'save-mk2'(e) { const m = one(e.dataset.id), w = $('mw').value.trim(); if (!w) { toast('寫一下發生什麼'); return; } m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; put('makeup', m); ping(NAME[ME] + ' 也寫好和好紀錄了', '可以一起看了'); close(); toast(m[other(ME)] ? '兩個人都寫好了，可以一起看' : '已送出'); },
+  async 'save-mk2'(e) { const m = await fresh(e.dataset.id), w = $('mw').value.trim(); if (!m) return; if (!w) { toast('寫一下發生什麼'); return; } m[ME] = { what: w, feel: $('mf').value.trim() || '沒寫' }; put('makeup', m); ping(NAME[ME] + ' 也寫好和好紀錄了', '可以一起看了'); close(); toast(m[other(ME)] ? '兩個人都寫好了，可以一起看' : '已送出'); },
   async makeup(e) { const m = one(e.dataset.id), a = $('agree' + m.id), v = a ? a.value.trim() : ''; if (a) a.blur(); await A._mk(m, v); render(); },
-  async _mk(m, agree) { m.agree = agree || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '就愛卡'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); fundDue(c, 1, '和好：' + m.title); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
+  async _mk(m, agree) { m = (await fresh(m.id)) || m; m.agree = agree || '下次先好好說'; m.done = true; await put('makeup', m); const c = cardOf('us', '就愛卡'); if (c) { c.stamps = [...(c.stamps || []), { by: ME, why: '和好：' + m.title, day: T0() }]; await put('card', c); stampFx('♥', c.c, '和好了'); fundDue(c, 1, '和好：' + m.title); } log('talk', '和好了：' + m.title, 'makeup'); ping('和好了', m.agree); },
   'save-set'() { saveSet(); },
   async push() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) { sheet('<h3>先加到主畫面</h3><p>iPhone 要先把 DuoNest 加到主畫面才能收通知：</p><ol style="line-height:2;padding-left:20px"><li>用 Safari 打開這個網址</li><li>按下方的「分享」按鈕</li><li>選「加入主畫面」</li><li>從主畫面打開 DuoNest，再回到這裡開啟通知</li></ol><p class="sub">需要 iOS 16.4 以上。</p>'); return; }
@@ -1989,6 +1991,10 @@ function subscribe() {
   });
 }
 /* fetch everything and keep whichever copy of each row is newer; re-render only when something changed */
+async function fresh(id) {
+  if (ONLINE && HOME && id) { try { const { data } = await sb.from('entities').select('*').eq('id', id).maybeSingle(); if (data) { const p = ENTS.get(id); if (!p || tms(p.updated_at) <= tms(data.updated_at)) { ENTS.set(id, data); persist(); } } } catch (_) {} }
+  return one(id);
+}
 async function syncEnts() {
   if (!ONLINE || !HOME || syncEnts.busy) return; syncEnts.busy = true;
   try {
