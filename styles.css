@@ -2061,3 +2061,9 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text!important;user-
 img,svg{-webkit-user-drag:none}
 /* when a line must wrap, break between words/phrases instead of in the middle of one (倒垃|圾) */
 .hist p,.hist p.two b,.tw-t b,.tkmid b,.row .t b,.tk-name,.coach .co-t b{word-break:keep-all;overflow-wrap:anywhere;line-break:strict}
+/* note reply while the keyboard is up: hide the extra buttons, shrink the note, keep the text visible */
+#sheet.typing .viewnote+p.sub,#sheet.typing .rpbox~.btns{display:none!important}
+#sheet.typing .viewnote .sticky{min-height:0!important;padding-bottom:14px}
+#sheet.typing .viewnote .sticky .meta{display:none}
+#sheet.typing .viewnote{margin-bottom:10px}
+#sheet.typing .rpbox{position:sticky;bottom:0;background:var(--bg);padding:8px 0 10px;z-index:2}

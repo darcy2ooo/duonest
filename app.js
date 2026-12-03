@@ -768,7 +768,7 @@ function sheet(html) {
   s.classList.add('on'); $('bg').classList.add('on'); document.documentElement.classList.add('lock');
   if (!was) { try { if (!(history.state && history.state.sheet)) history.pushState({ sheet: 1 }, ''); } catch (e) {} }
 }
-function closeNow() { TKT_BACK = null; // a closed sheet never leaves a half-finished flow behind
+function closeNow() { TKT_BACK = null; $('sheet').classList.remove('typing'); // a closed sheet never leaves a half-finished flow behind
   const s = $('sheet'); s.style.transform = ''; $('bg').style.opacity = ''; s.classList.remove('on', 'drag'); $('bg').classList.remove('on'); document.documentElement.classList.remove('lock'); if (document.activeElement && s.contains(document.activeElement)) document.activeElement.blur(); }
 function close() { const was = $('sheet').classList.contains('on'); closeNow(); if (was) { try { if (history.state && history.state.sheet) { popSkip++; history.back(); } } catch (e) {} } }
 addEventListener('popstate', () => { if (popSkip > 0) { popSkip--; return; } closeNow(); });
@@ -786,7 +786,10 @@ addEventListener('popstate', () => { if (popSkip > 0) { popSkip--; return; } clo
   $('bg').addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   /* keep the sheet above the on-screen keyboard */
   if (window.visualViewport) { const vv = visualViewport, R = document.documentElement, upd = () => { const kb = Math.max(0, R.clientHeight - vv.height - vv.offsetTop); R.style.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); R.style.setProperty('--vvh', Math.round(vv.height) + 'px'); }; vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); upd(); }
-  document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('input:not([type=checkbox]),textarea') && s.contains(e.target)) setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 350); });
+  document.addEventListener('focusin', e => { if (e.target.id === 'rp') return; if (e.target.matches && e.target.matches('input:not([type=checkbox]),textarea') && s.contains(e.target)) setTimeout(() => { try { e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 350); });
+  /* replying to a note: the sheet becomes a compact chat — note on top, replies, and the input right above the keyboard */
+  document.addEventListener('focusin', e => { if (e.target.id !== 'rp') return; s.classList.add('typing'); setTimeout(() => { const b = $('shb'); if (b) b.scrollTop = b.scrollHeight; }, 380); });
+  document.addEventListener('focusout', e => { if (e.target.id !== 'rp') return; setTimeout(() => { if (document.activeElement && document.activeElement.id === 'rp') return; s.classList.remove('typing'); }, 120); });
 })();
 /* stamping: tap the blinking slot, pick a reason, press and hold the stamp until the ring fills */
 // chores grouped for picking: what is due today first, then by area of the home
