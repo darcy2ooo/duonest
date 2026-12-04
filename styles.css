@@ -2194,3 +2194,45 @@ html body .sticky .top{gap:6px}
    Meaning colours (icons only): orange 家事 · yellow 集點/票券 · pink 便利貼 · green 行程/完成 · teal 補貨/採買 · blue 帳單 · purple 兩個人的事 · red 提醒 only. */
 :root{--peach:var(--or);--sky:var(--lilac);--lime:#7fb98a;--ok:var(--lime);--pd:var(--pink);--pb:var(--peri)}
 .sheet-bg{background:light-dark(rgba(46,46,44,.2),rgba(0,0,0,.5))!important}
+
+/* v146 — 票券夾: mine / partner's switch, wide tickets with a tear-off stub */
+.sheet .seg.tkseg{margin:4px 0 20px}
+.seg.tkseg button small{font-family:"Montserrat",var(--ff);opacity:.7;margin-left:2px}
+.tkl{display:flex;flex-direction:column;gap:12px}
+.tkh{--n:9px;--sw:104px;position:relative;display:flex;align-items:stretch;width:100%;min-height:104px;padding:0;border:0;border-radius:20px;background:var(--card);color:var(--ink);font:inherit;text-align:left;overflow:hidden;
+  box-shadow:0 1px 0 light-dark(rgba(255,255,255,.9),rgba(255,255,255,.04)) inset,0 10px 24px -14px light-dark(rgba(46,46,44,.28),rgba(0,0,0,.7)),0 1px 2px light-dark(rgba(46,46,44,.06),rgba(0,0,0,.4));
+  -webkit-mask:radial-gradient(circle var(--n) at calc(100% - var(--sw)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--n) at calc(100% - var(--sw)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle var(--n) at calc(100% - var(--sw)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--n) at calc(100% - var(--sw)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  transition:transform .18s}
+.tkh:active{transform:scale(.98)}
+.tkl{filter:drop-shadow(0 8px 14px light-dark(rgba(46,46,44,.09),rgba(0,0,0,.45)))}
+.tkh::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.tkh-ic{flex:none;align-self:center;width:44px;height:44px;margin-left:20px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.tkh-ic svg{width:22px;height:22px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tkh-m{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:16px 12px 16px 14px}
+.tkh-m small{font-size:var(--fs-micro,11px);letter-spacing:.08em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkh-n{font-size:17px;font-weight:700;line-height:1.3;letter-spacing:.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere}
+.tkh-how{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkh-s{flex:0 0 var(--sw);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border-left:1.5px dashed color-mix(in srgb,var(--ink) 14%,transparent);text-align:center}
+.tkh-s b{font-family:"Montserrat",var(--ff);font-size:20px;font-weight:600;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:2px}
+.tkh-s b small{font-size:11px;font-weight:500;color:var(--mut)}
+.tkh-s b svg{width:22px;height:22px;fill:color-mix(in srgb,var(--c) 22%,transparent);stroke:var(--c);stroke-width:1.9;align-self:center}
+.tkh-s em{font-style:normal;font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--mut);padding:4px 8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 5%,transparent);white-space:nowrap}
+.tkh.soon .tkh-s em{color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,transparent)}
+.tkh.used,.tkh.exp{box-shadow:none;background:color-mix(in srgb,var(--card) 60%,transparent)}
+.tkh.used::before,.tkh.exp::before{background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.tkh.used .tkh-ic,.tkh.exp .tkh-ic{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.tkh.used .tkh-ic svg,.tkh.exp .tkh-ic svg,.tkh.used .tkh-s b svg,.tkh.exp .tkh-s b svg{stroke:var(--mut);fill:none}
+.tkh.used .tkh-n,.tkh.exp .tkh-n,.tkh.used .tkh-s b,.tkh.exp .tkh-s b{color:var(--mut)}
+.tkold{margin-top:20px}
+.tkold summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;font-size:13px;color:var(--mut);cursor:pointer}
+.tkold summary::-webkit-details-marker{display:none}
+.tkold summary small{font-family:"Montserrat",var(--ff)}
+.tkold summary svg{margin-left:auto;width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:2;transition:transform .2s}
+.tkold[open] summary svg{transform:rotate(90deg)}
+.tkold .tkl{filter:none;padding-top:4px}
+.tknone{display:flex;flex-direction:column;align-items:center;gap:6px;padding:36px 24px;border-radius:var(--r-m);border:1.5px dashed color-mix(in srgb,var(--ink) 12%,transparent);text-align:center}
+.tknone b{font-size:15px;font-weight:600;margin-top:8px}
+.tknone span:last-child{font-size:13px;color:var(--mut);line-height:1.6}
+.sheet .tkl+.btns,.sheet .tknone+.btns,.sheet .tkold+.btns{margin-top:24px}
+.tkset{display:block;margin:12px auto 0;min-height:44px;padding:0 16px;border:0;background:none;font:inherit;font-size:13px;color:var(--mut)}

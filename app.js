@@ -519,7 +519,7 @@ const PAGES = {
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     // the page is already called 集點, so no second 集點卡 header; the add button sits under the cards like 新增家事 does
     if (cardF === null) cardF = ME;
-    { const lv = tkLive(), tot = all('enjoy').length; h += '<button class="tkbar' + (lv ? ' has' : '') + '" data-act="tk-all">' + chip('ticket', CAT.stamp) + '<span class="t"><b>票券夾</b><small>' + (lv ? '有 ' + lv + ' 張可以用' : tot ? '目前沒有可以用的票券' : '集滿章兌換後，票券會收在這裡') + '</small></span>' + (lv ? '<i class="tkbar-n">' + lv + '</i>' : '') + svg('chev') + '</button>'; }
+    { const lv = tkLive(), tot = all('enjoy').length, plv = all('enjoy').filter(t => (t.who === other(ME) || t.who === 'us') && tkState(t) === 'ok').length; h += '<button class="tkbar' + (lv ? ' has' : '') + '" data-act="tk-all">' + chip('ticket', CAT.stamp) + '<span class="t"><b>票券夾</b><small>' + (lv && plv ? '我 ' + lv + ' 張 · ' + esc(NAME[other(ME)]) + ' ' + plv + ' 張' : lv ? '有 ' + lv + ' 張可以用' : plv ? esc(NAME[other(ME)]) + ' 有 ' + plv + ' 張可以用' : tot ? '目前沒有可以用的票券' : '集滿章兌換後，票券會收在這裡') + '</small></span>' + (lv ? '<i class="tkbar-n">' + lv + '</i>' : '') + svg('chev') + '</button>'; }
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
     const KORD = ['感謝卡', '家事幫手卡', '就愛卡'], kr = c => { const i = KORD.indexOf(c.t); return i < 0 ? 9 : i; };
     const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => kr(a) - kr(b) || rank(a) - rank(b));
@@ -1013,11 +1013,28 @@ function gprev() {
 }
 document.addEventListener('input', e => { if (/^g-[rvh]$/.test(e.target.id)) gprev(); });
 const tkLive = () => all('enjoy').filter(t => (t.who === 'us' || t.who === ME) && tkState(t) === 'ok').length;
+/* wallet row: a wide ticket, body on the left, a tear-off stub with value and days left on the right */
+function ticketRow(t) {
+  const st = tkState(t), l = tkLeft(t), c = t.c || 'var(--or)';
+  const ag = t.who === 'us' ? (t.agree || {}) : {}, half = st === 'ok' && (ag.d || ag.b);
+  const due = half ? (ag[ME] ? '等 ' + NAME[other(ME)] + ' 同意' : NAME[other(ME)] + ' 想使用') : st === 'used' ? '已使用' : st === 'exp' ? '已過期' : l === Infinity ? '沒有期限' : l === 0 ? '今天到期' : '剩 ' + l + ' 天';
+  return '<button class="tkh ' + st + (st === 'ok' && l <= 7 ? ' soon' : '') + '" style="--c:' + c + '" data-act="tk-open" data-id="' + t.id + '">' +
+    '<span class="tkh-ic">' + svg(tkIc(t)) + '</span>' +
+    '<span class="tkh-m"><small>' + esc(t.from || '集點卡') + '</small><b class="tkh-n">' + esc(t.r) + '</b>' + (t.how ? '<span class="tkh-how">' + esc(t.how) + '</span>' : '') + '</span>' +
+    '<span class="tkh-s"><b>' + (t.val ? '<small>NT$</small>' + Number(t.val).toLocaleString() : svg('heart')) + '</b><em>' + due + '</em></span></button>';
+}
+let TK_TAB = '';
 function tkAll(k) {
-  const a = all('enjoy'), ours = a.filter(t => t.who === 'us').sort(tkSort), mine = a.filter(t => t.who === ME).sort(tkSort), his = a.filter(t => t.who === other(ME)).sort(tkSort);
-  const sec = (l, xs) => xs.length ? '<div class="glabel">' + l + ' · ' + xs.length + '</div><div class="tkgrid">' + xs.map(t => ticket(t)).join('') + '</div>' : '';
-  const live = [...ours, ...mine].filter(t => tkState(t) === 'ok').length;
-  sheet('<h3>票券夾</h3><p class="sub" style="margin-top:-8px">' + (live ? '有 ' + live + ' 張可以用' : '集滿章兌換後，票券會收在這裡') + '</p>' + (sec('我們的票券', ours) + sec('我的票券', mine) + sec(esc(NAME[other(ME)]) + ' 的票券', his) || '<div class="empty">' + empty('gift', CAT.stamp) + '還沒有票券</div>') + '<div class="btns"><button class="btn" style="flex:1" data-act="gift-new">' + svg('gift') + '送 ' + esc(NAME[other(ME)]) + ' 一張票券</button></div><div class="btns"><button class="btn soft" style="flex:1" data-act="tkt-manage">票券類型設定</button></div>');
+  const P2 = other(ME), a = all('enjoy'), by = { me: a.filter(t => t.who === ME || t.who === 'us'), p: a.filter(t => t.who === P2 || t.who === 'us') };
+  const live = xs => xs.filter(t => tkState(t) === 'ok');
+  const tabs = [['me', '我的'], ['p', esc(NAME[P2]) + ' 的']];
+  if (k) TK_TAB = k; else if (!TK_TAB || !tabs.some(x => x[0] === TK_TAB) || !by[TK_TAB].length) TK_TAB = (tabs.find(x => live(by[x[0]]).length) || tabs.find(x => by[x[0]].length) || tabs[0])[0];
+  const cur = by[TK_TAB].slice().sort(tkSort), on = live(cur), old = cur.filter(t => tkState(t) !== 'ok');
+  const none = TK_TAB === 'me' ? ['還沒有可以用的票券', '集滿章兌換，或 ' + esc(NAME[P2]) + ' 送你的票券會收在這裡'] : [esc(NAME[P2]) + ' 還沒有可以用的票券', '送一張，給 ' + esc(NAME[P2]) + ' 一個驚喜'];
+  sheet('<h3>票券夾</h3><div class="seg tkseg">' + tabs.map(([x, l]) => '<button class="' + (TK_TAB === x ? 'on' : '') + '" data-act="tk-tab" data-k="' + x + '">' + l + ' <small>' + live(by[x]).length + '</small></button>').join('') + '</div>' +
+    (on.length ? '<div class="tkl">' + on.map(ticketRow).join('') + '</div>' : '<div class="tknone">' + empty('ticket', CAT.stamp) + '<b>' + none[0] + '</b><span>' + none[1] + '</span></div>') +
+    (old.length ? '<details class="tkold"><summary>用過或過期的 <small>' + old.length + '</small>' + svg('chev') + '</summary><div class="tkl">' + old.map(ticketRow).join('') + '</div></details>' : '') +
+    '<div class="btns"><button class="btn" style="flex:1" data-act="gift-new">' + svg('gift') + '送 ' + esc(NAME[P2]) + ' 一張票券</button></div><button class="tkset" data-act="tkt-manage">票券類型設定</button>');
 }
 /* gifts the partner approved for me: celebrate each one once, wherever it first shows up */
 function checkEnjoy() {
@@ -1694,7 +1711,8 @@ const A = {
     close(); celebrate('送出了：' + r, 'var(--pink)'); haptic();
   },
   'go-chores'() { tab = 'home'; homeSeg = 'chore'; render(); scrollTo(0, 0); },
-  'tk-all'() { tkAll(); },
+  'tk-all'() { TK_TAB = ''; tkAll(); },
+  'tk-tab'(e) { tkAll(e.dataset.k); },
   async reply(e) { const n = one(e.dataset.id), i = $('rp'), t = i ? i.value.trim() : ''; if (!n) return; if (!t) { bad('rp', '先寫一句話'); return; } n.replies = [...(n.replies || []), { by: ME, text: t, at: nowIso() }].slice(-20); await put('note', n); sfx('send'); haptic(); ping(NAME[ME] + ' 回了你的便利貼', t); A['view-note']({ dataset: { id: n.id } }); render(); },
   'heart-info'(e) { const n = one(e.dataset.id); if (!n) return; const d = n.heartAt && new Date(n.heartAt); haptic(); sfx('pop'); toast('❤️ ' + NAME[n.to] + (d ? ' 在 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '') + ' 回了你一個愛心'); },
   heart(e) { const n = one(e.dataset.id); n.heart = !n.heart; n.heartAt = n.heart ? new Date().toISOString() : null; put('note', n); if ($('sheet').classList.contains('on')) A['view-note']({ dataset: { id: n.id } }); if (n.heart) { haptic(); ping(NAME[ME] + ' 回了你一個愛心', n.text); } },
