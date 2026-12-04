@@ -2083,3 +2083,24 @@ main .grp + .grp{margin-top:20px}
 main .seg + .fchips{margin-top:12px}
 main .fchips + .vbar{margin-top:6px}
 main .vbar.chbar + div{margin-top:8px}
+
+/* v139: swipe between tabs, and the ticket wallet at the top of 集點 */
+main.pg-r{animation:pgR .3s cubic-bezier(.25,1,.4,1)}
+main.pg-l{animation:pgL .3s cubic-bezier(.25,1,.4,1)}
+@keyframes pgR{from{opacity:.2;transform:translateX(34px)}to{opacity:1;transform:none}}
+@keyframes pgL{from{opacity:.2;transform:translateX(-34px)}to{opacity:1;transform:none}}
+.tkbar{width:100%;display:flex;align-items:center;gap:14px;min-height:68px;padding:13px 16px;margin:0 0 16px;border:0;border-radius:var(--r-l);background:var(--card);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.tkbar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tkbar .t b{font-size:var(--fs-item);font-weight:600}
+.tkbar .t small{font-size:var(--fs-meta);color:var(--mut)}
+.tkbar.has .t small{color:var(--or)}
+.tkbar>svg:last-child{width:18px;height:18px;flex:none;fill:none;stroke:var(--mut);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tkbar-n{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;display:grid;place-items:center;background:var(--or);color:#fff;font-style:normal;font-size:12px;font-weight:700}
+.tkbar:active{transform:scale(.98)}
+.list + .tkbar,h2 + .list + .tkbar{margin-top:20px}
+/* v139: make-up records are calmer: slimmer action, less air between the parts */
+main .mk .btns .btn:not(.sm){min-height:46px;font-size:var(--fs-item)}
+main .mk label{margin-top:14px}
+main .mk .btns{margin-top:10px}
+main .mk .mkskip{margin-top:6px;min-height:32px}
+main .mk + .mk{margin-top:14px}

@@ -472,10 +472,10 @@ const PAGES = {
     /* hero: the one block that says how today stands — chores left, what is next, and anything waiting on you */
     const headline = due.length ? '還有 <b>' + due.length + '</b> 件家事' : total ? '今天的家事都做完了' : '今天沒有排家事';
     const sub = due.length ? [mineC.length ? '你負責 ' + mineC.length + ' 件' : '', usC.length ? '一起做 ' + usC.length + ' 件' : '', freeC.length ? freeC.length + ' 件誰有空都能做' : '', hisC.length ? esc(NAME[other(ME)]) + ' 負責 ' + hisC.length + ' 件' : ''].filter(Boolean).join('<br>') : total ? '完成 ' + doneToday + ' 件，好好休息' : '可以排點想做的事';
-    const flags = [low.length ? ['supply', 'box', CAT.supply, '快用完', low.length] : null, bills[0] && bills[0]._l <= 3 ? ['bill', 'card', CAT.bill, esc(bills[0].t) + (bills[0]._l <= 0 ? ' 今天繳' : ' ' + bills[0]._l + ' 天後'), ''] : null].filter(Boolean);
+    const flags = [low.length ? ['supply', 'box', CAT.supply, '快用完', low.length] : null, bills[0] && bills[0]._l <= 3 ? ['bill', 'card', CAT.bill, esc(bills[0].t) + (bills[0]._l <= 0 ? ' 今天繳' : ' ' + bills[0]._l + ' 天後'), ''] : null, tkLive() ? ['tk', 'gift', CAT.stamp, '票券', tkLive()] : null].filter(Boolean);
     h += '<section class="hero"><button class="hero-a" data-act="go-chores"><span class="hero-x"><span class="hero-h">' + headline + '</span>' + '' + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
       '<button class="hero-p" data-act="go-plan"><span class="pc-h">' + chip('cal', CAT.plan) + '<b>今天行程</b><em>' + (tp.length ? tp.length + ' 項' : '') + '</em><i>' + (tp.length ? '看全部' : '排行程') + svg('chev') + '</i></span>' + (tp.length ? '<span class="pc-l">' + tp.slice(0, 3).map(p => '<span class="' + (p === np ? 'nx' : '') + '"><u>' + pad(Math.floor(p.s / 60)) + ':' + pad(p.s % 60) + '</u><b>' + esc(p.t) + '</b></span>').join('') + '</span>' : '<span class="pc-e">' + (plans(t0).length ? '今天的行程都完成了' : '') + '</span>') + (tm.length ? '<span class="pc-tm"><u>明天</u><b>' + esc(tm.slice(0, 2).map(p => hm(p.s) + ' ' + p.t).join('　')) + (tm.length > 2 ? '　+' + (tm.length - 2) : '') + '</b></span>' : '') + '</button>' +
-      (flags.length ? '<div class="hero-f">' + flags.map(f => '<button data-go="' + f[0] + '" style="--c:' + f[2] + '">' + svg(f[1]) + '<span>' + f[3] + '</span>' + (f[4] !== '' ? '<b>' + f[4] + '</b>' : '') + '</button>').join('') + '</div>' : '') + '</section>';
+      (flags.length ? '<div class="hero-f">' + flags.map(f => '<button ' + (f[0] === 'tk' ? 'data-act="tk-all"' : 'data-go="' + f[0] + '"') + ' style="--c:' + f[2] + '">' + svg(f[1]) + '<span>' + f[3] + '</span>' + (f[4] !== '' ? '<b>' + f[4] + '</b>' : '') + '</button>').join('') + '</div>' : '') + '</section>';
     // Home shows only notes still up, plus 貼一張; the full history lives on 我們 (全部 goes there)
     const showN = [...live.filter(n => n.to === ME), ...live.filter(n => n.from === ME)];
     h += '<h2><span class="hd">便利貼</span><span class="h2b">' + (all('note').length ? '<button class="btn sm ghost" data-tab="us">全部</button>' : '') + '<button class="btn sm soft" data-act="new-note">' + svg('plus') + '貼一張</button></span></h2>' +
@@ -516,6 +516,7 @@ const PAGES = {
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     // the page is already called 集點, so no second 集點卡 header; the add button sits under the cards like 新增家事 does
     if (cardF === null) cardF = ME;
+    { const lv = tkLive(), tot = all('enjoy').length; h += '<button class="tkbar' + (lv ? ' has' : '') + '" data-act="tk-all">' + chip('gift', CAT.stamp) + '<span class="t"><b>票券夾</b><small>' + (lv ? '有 ' + lv + ' 張可以用' : tot ? '目前沒有可以用的票券' : '集滿章兌換後，票券會收在這裡') + '</small></span>' + (lv ? '<i class="tkbar-n">' + lv + '</i>' : '') + svg('chev') + '</button>'; }
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
     const KORD = ['感謝卡', '家事幫手卡', '就愛卡'], kr = c => { const i = KORD.indexOf(c.t); return i < 0 ? 9 : i; };
     const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => kr(a) - kr(b) || rank(a) - rank(b));
@@ -1007,6 +1008,7 @@ function gprev() {
   el.innerHTML = ticket({ id: 'pv', r: r || '票券名稱', ic: GIFT.ic, how: $('g-h').value.trim(), val: +$('g-v').value || 0, from: NAME[ME] + ' 送的', c: GIFT.c, exp: mo ? addD(T0(), mo * 30) : '' }, true);
 }
 document.addEventListener('input', e => { if (/^g-[rvh]$/.test(e.target.id)) gprev(); });
+const tkLive = () => all('enjoy').filter(t => (t.who === 'us' || t.who === ME) && tkState(t) === 'ok').length;
 function tkAll(k) {
   const a = all('enjoy'), ours = a.filter(t => t.who === 'us').sort(tkSort), mine = a.filter(t => t.who === ME).sort(tkSort), his = a.filter(t => t.who === other(ME)).sort(tkSort);
   const sec = (l, xs) => xs.length ? '<div class="glabel">' + l + ' · ' + xs.length + '</div><div class="tkgrid">' + xs.map(t => ticket(t)).join('') + '</div>' : '';
@@ -1909,6 +1911,29 @@ function swipeEnd(e) {
   else closeRow(r);
 }
 addEventListener('pointerup', swipeEnd, true); addEventListener('pointercancel', swipeEnd, true);
+/* swipe the page sideways to move between tabs. Rows, notes and anything that scrolls sideways keep their own swipes,
+   and the outer 28px are left to the phone's own back gesture */
+(() => {
+  let g = null;
+  const own = t => { for (let e = t; e && e !== main && e.nodeType === 1; e = e.parentElement) { if (e.matches('.swipe,.chips,.stickies,input,textarea,select,[data-noswipe],#pwrap,.pcal,.crop,.dragging')) return true; if (e.scrollWidth > e.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return true; } return false; };
+  const rest = () => { main.style.transform = ''; main.style.opacity = ''; };
+  main.addEventListener('touchstart', e => { g = null; if (e.touches.length !== 1 || $('sheet').classList.contains('on') || document.documentElement.classList.contains('fs')) return; const t = e.touches[0]; if (t.clientX < 28 || t.clientX > innerWidth - 28 || own(e.target)) return; g = { x: t.clientX, y: t.clientY, t: Date.now(), on: false, dx: 0 }; }, { passive: true });
+  main.addEventListener('touchmove', e => {
+    if (!g) return; const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 16 || Math.abs(dx) < Math.abs(dy) * 1.8) return; g.on = true; lpCancel(); }
+    g.dx = dx; const i = TABS.indexOf(tab), edge = (dx > 0 && i === 0) || (dx < 0 && i === TABS.length - 1);
+    main.style.transition = 'none'; main.style.transform = 'translateX(' + Math.round(dx * (edge ? .1 : .32)) + 'px)'; main.style.opacity = edge ? '' : Math.max(.55, 1 - Math.abs(dx) / 520);
+  }, { passive: true });
+  const end = () => {
+    if (!g) return; const x = g; g = null; if (!x.on) return;
+    const v = Math.abs(x.dx) / Math.max(1, Date.now() - x.t), to = TABS[TABS.indexOf(tab) + (x.dx < 0 ? 1 : -1)];
+    if (to && (Math.abs(x.dx) > 72 || (v > .5 && Math.abs(x.dx) > 36))) {
+      choreS = false; choreQ = ''; tab = to; haptic(); sfx('tap'); rest(); render();
+      if (!CALM.matches) { main.classList.remove('pg-r', 'pg-l'); void main.offsetWidth; main.classList.add(x.dx < 0 ? 'pg-r' : 'pg-l'); setTimeout(() => main.classList.remove('pg-r', 'pg-l'), 320); }
+    } else { main.style.transition = 'transform .24s cubic-bezier(.3,1.15,.45,1),opacity .2s'; rest(); setTimeout(() => { main.style.transition = ''; }, 260); }
+  };
+  main.addEventListener('touchend', end); main.addEventListener('touchcancel', end);
+})();
 /* long press (or right click) on a row, note or stamp card opens its menu */
 function lpOpen(el) { lpFired = true; if (swp && swp.on) return; swp = null; closeRow(); haptic(); sfx('open'); const [k, id] = el.dataset.lp.split(':'); if (k === 'stamp') { const [cid, i] = id.split('#'); A['stamp-info']({ dataset: { id: cid, i } }); return; } if (k === 'askd') { A['ask-info']({ dataset: { id } }); setTimeout(() => { const q = document.querySelector('.adq'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return; } longPress(k, id); }
 document.addEventListener('pointerdown', e => { lpFired = false; lpCancel(); const el = e.target.closest('[data-lp]'), bt = e.target.closest('button'); if (!el || (bt && bt !== el)) return; lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { lp = null; lpOpen(el); }, 480) }; }, true);
