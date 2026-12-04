@@ -688,6 +688,7 @@ function render() {
   if ($('pwrap')) $('pwrap').scrollTop = pst != null ? pst : planTop();
   if (tab !== lastTab) { main.classList.remove('enter-r', 'enter-l'); void main.offsetWidth; main.classList.add(TABS.indexOf(tab) > TABS.indexOf(lastTab) ? 'enter-r' : 'enter-l'); lastTab = tab; dock(true); document.documentElement.classList.remove('fs'); scrollTo(0, 0); } else scrollTo(0, y);
   fitMode();
+  requestAnimationFrame(navSlide);
   document.querySelectorAll('nav [data-tab]').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); const n = b.dataset.tab === 'today' && tab !== 'today' ? all('req').filter(r => r.to === ME).length + depTodo().length + agreeTodo().length : 0; const dd = b.querySelector('.dot'); if (dd) dd.remove(); if (n) b.insertAdjacentHTML('beforeend', '<span class="dot">' + n + '</span>'); });
   if (tab === 'us') fillPhotos();
   if ($('sheet').classList.contains('on') && $('shb') && $('shb').querySelector('.duesh')) { const st = $('shb').scrollTop; A['due-list'](); $('shb').scrollTop = st; }
@@ -709,6 +710,21 @@ function coach() {
 /* small motion touches after each paint: the selected pill of a segmented control glides to its new place, the progress ring sweeps from its old value, a changed count ticks over */
 const SEGP = new Map(), CALM = matchMedia('(prefers-reduced-motion: reduce)');
 let ringPrev = null, heroPrev = null;
+/* the pill stretches towards where it is going: the leading edge runs ahead, the trailing edge catches up */
+function glide(i, a, b) {
+  if (CALM.matches || !i.animate || (a.x === b.x && a.w === b.w)) return;
+  const fw = b.x > a.x, l = fw ? a.x + (b.x - a.x) * .45 : b.x, r = fw ? b.x + b.w : a.x + a.w + (b.x + b.w - a.x - a.w) * .45, T = (x, y) => 'translate(' + x + 'px,' + y + 'px)';
+  i.getAnimations().forEach(x => x.cancel());
+  i.animate([{ transform: T(a.x, b.y), width: a.w + 'px', easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: T(l, b.y), width: (r - l) + 'px', offset: .4, easing: 'cubic-bezier(.3,1.2,.45,1)' }, { transform: T(b.x, b.y), width: b.w + 'px' }], { duration: 420 });
+}
+function navSlide() {
+  const n = $('nav'), on = n && n.querySelector('button.on'); if (!n) return; let i = n.querySelector('.nav-i');
+  if (!on || !n.offsetWidth) { if (i) i.remove(); n.classList.remove('np'); return; }
+  const fresh = !i; if (fresh) { i = document.createElement('i'); i.className = 'nav-i'; n.prepend(i); n.classList.add('np'); }
+  const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, a = i._p;
+  i.style.transform = 'translate(' + to.x + 'px,' + to.y + 'px)'; i.style.width = to.w + 'px'; i.style.height = to.h + 'px';
+  if (a && a.y === to.y) glide(i, a, to); i._p = to;
+}
 function slide(root) {
   (root || document).querySelectorAll('.seg').forEach(g => {
     const on = g.querySelector('button.on'); let i = g.querySelector(':scope > .seg-i');
@@ -717,7 +733,7 @@ function slide(root) {
     if (fresh) { g.classList.remove('sl'); const cs = getComputedStyle(on); i = document.createElement('i'); i.className = 'seg-i'; i.style.background = cs.backgroundColor; i.style.borderRadius = cs.borderRadius; i.style.boxShadow = cs.boxShadow; g.prepend(i); g.classList.add('sl'); }
     const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, from = fresh && !g.closest('#sheet') ? SEGP.get(key) : null;
     const put = (r, anim) => { i.style.transition = anim ? '' : 'none'; i.style.transform = 'translate(' + r.x + 'px,' + r.y + 'px)'; i.style.width = r.w + 'px'; i.style.height = r.h + 'px'; };
-    if (from && !CALM.matches && (from.x !== to.x || from.w !== to.w) && from.y === to.y) { put(from, false); void i.offsetWidth; put(to, true); } else put(to, !fresh && !CALM.matches);
+    const a = fresh ? from : i._p; put(to, false); if (a && a.y === to.y && a.h === to.h) glide(i, a, to); i._p = to;
     SEGP.set(key, to);
   });
 }
@@ -732,7 +748,7 @@ function motion() {
 }
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#sheet')) requestAnimationFrame(() => slide($('sheet'))); });
 new MutationObserver(() => requestAnimationFrame(() => slide($('sheet')))).observe($('sheet'), { childList: true, subtree: false });
-addEventListener('resize', () => slide());
+addEventListener('resize', () => { slide(); navSlide(); });
 const URLS = new Map();
 async function fillPhotos() {
   if (!ONLINE) return;
@@ -760,13 +776,18 @@ function formify(root) {
   root.classList.add('isform');
 }
 function sheet(html) {
-  const s = $('sheet'), was = s.classList.contains('on'); s.style.transform = '';
+  const s = $('sheet'), was = s.classList.contains('on'), h0 = was ? s.offsetHeight : 0, t0 = was && s.querySelector('.sh-h h3') ? s.querySelector('.sh-h h3').textContent : null; s.style.transform = '';
   let title = ''; html = html.replace(/^<h3>([\s\S]*?)<\/h3>/, (m, t) => { title = t; return ''; });
   s.innerHTML = '<div class="sh-top"><div class="grab"></div><div class="sh-h"><h3>' + title + '</h3><button class="sh-x" data-act="close" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shp" aria-hidden="true"><i></i></div></div><div class="sh-body" id="shb">' + html + '</div>';
   formify($('shb'));
   const mb = [...s.querySelectorAll('.sh-body > .btns')].find(b => b.querySelector('.btn:not(.ghost):not(.soft)')); if (mb && !mb.nextElementSibling) mb.classList.add('stick');
   s.classList.add('on'); $('bg').classList.add('on'); document.documentElement.classList.add('lock');
   if (!was) { try { if (!(history.state && history.state.sheet)) history.pushState({ sheet: 1 }, ''); } catch (e) {} }
+  /* one sheet turning into another: the same panel grows to its new size and the new content comes into focus */
+  else if (!CALM.matches && s.animate && t0 !== s.querySelector('.sh-h h3').textContent) {
+    const dh = s.offsetHeight - h0; if (dh > 8) s.animate([{ transform: 'translate(-50%,' + dh + 'px)' }, { transform: 'translate(-50%,0)' }], { duration: 340, easing: 'cubic-bezier(.3,1.15,.45,1)' });
+    [s.querySelector('.sh-h h3'), $('shb')].forEach(el => el && el.animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 240, easing: 'ease-out' }));
+  }
 }
 function closeNow() { TKT_BACK = null; $('sheet').classList.remove('typing'); // a closed sheet never leaves a half-finished flow behind
   const s = $('sheet'); s.style.transform = ''; $('bg').style.opacity = ''; s.classList.remove('on', 'drag'); $('bg').classList.remove('on'); document.documentElement.classList.remove('lock'); if (document.activeElement && s.contains(document.activeElement)) document.activeElement.blur(); }

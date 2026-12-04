@@ -2067,3 +2067,9 @@ img,svg{-webkit-user-drag:none}
 #sheet.typing .viewnote .sticky .meta{display:none}
 #sheet.typing .viewnote{margin-bottom:10px}
 #sheet.typing .rpbox{position:sticky;bottom:0;background:var(--bg);padding:8px 0 10px;z-index:2}
+
+/* v137: the bottom bar's highlight slides and stretches between tabs instead of jumping */
+.nav-i{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:20px;border-radius:var(--r-p);background:color-mix(in srgb,var(--or) 10%,var(--card));will-change:transform,width}
+nav.np button{z-index:1}
+nav.np button.on{background:none!important}
+.seg-i{transition:none}
