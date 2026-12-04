@@ -422,7 +422,7 @@ function noteBoard() {
     '<div class="btns"><button class="btn" style="flex:1" data-act="new-note">貼一張給 ' + esc(NAME[other(ME)]) + '</button></div>');
 }
 const heartBtn = n => (n.to === ME ? '<button class="heart' + (n.heart ? ' on' : '') + '" data-act="heart" data-id="' + n.id + '" aria-label="回一個愛心">' + svg('heart') + '</button>' : '<span class="sub">' + (n.heart ? '收到愛心' : '已送出') + '</span>');
-function ringSvg(p) { const r = 40, C = 2 * Math.PI * r; return '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="' + r + '" fill="none" stroke="color-mix(in srgb,var(--or) 18%,var(--card))" stroke-width="10"/>' + (p > 0 ? '<circle cx="48" cy="48" r="' + r + '" fill="none" stroke="var(--or)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * p).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>'; }
+function ringSvg(p) { const r = 40, C = 2 * Math.PI * r; return '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="' + r + '" fill="none" stroke="color-mix(in srgb,var(--or) 12%,var(--card))" stroke-width="10"/>' + (p > 0 ? '<circle cx="48" cy="48" r="' + r + '" fill="none" stroke="var(--or)" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (C * p).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') + '</svg>'; }
 // stamps: say who did what from the reader's side. The stored reason is kept as written; only the display is rephrased.
 const whoP = u => u === ME ? '你' : u === 'us' ? '我們' : NAME[u];
 const stampWhy = (c, st) => {
