@@ -2073,3 +2073,13 @@ img,svg{-webkit-user-drag:none}
 nav.np button{z-index:1}
 nav.np button.on{background:none!important}
 .seg-i{transition:none}
+
+/* v138: rows of one section sit in a single card with hairlines between them, so more fits on a screen */
+main .list:has(>.swipe){gap:0;background:var(--card);border-radius:var(--r-l);overflow:hidden}
+main .list:has(>.swipe) .swipe{border-radius:0}
+main .list:has(>.swipe) .row{position:relative;min-height:68px;padding:13px 18px 13px 16px;gap:14px;border:0;border-radius:0;box-shadow:none;background:var(--card)}
+main .list:has(>.swipe) .swipe+.swipe .row::before{content:"";position:absolute;left:74px;right:0;top:0;height:1px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+main .grp + .grp{margin-top:20px}
+main .seg + .fchips{margin-top:12px}
+main .fchips + .vbar{margin-top:6px}
+main .vbar.chbar + div{margin-top:8px}
