@@ -2142,3 +2142,17 @@ main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-in
 .pck span{display:flex;flex-direction:column;gap:3px;min-width:0}
 .pck b{font-size:var(--fs-item);font-weight:600}
 .pck small{font-size:var(--fs-meta);color:var(--mut);line-height:1.5}
+
+/* v142: 常用 on top of the first screen, and a plain warning when this phone has notifications off */
+.qkrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px;padding:14px 8px;border-radius:var(--r-l);background:var(--card)}
+.qk{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0;border:0;background:none;font:inherit;color:var(--ink);min-width:0;cursor:pointer;transition:transform .14s ease}
+.qk b{font-size:var(--fs-micro);font-weight:600;white-space:nowrap}
+.qk-i{position:relative;display:grid;place-items:center}
+.qk-i>i{position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:var(--or);color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:1;box-shadow:0 0 0 2px var(--card)}
+.qk:active,.qkwarn:active{transform:scale(.95)}
+.qkwarn{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border:0;border-radius:var(--r-l);background:color-mix(in srgb,var(--or) 12%,var(--card));font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform .14s ease}
+.qkwarn span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.qkwarn b{font-size:var(--fs-item);font-weight:600}
+.qkwarn small{font-size:var(--fs-meta);color:var(--mut);line-height:1.45}
+.qkwarn>svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--or);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.invite + .qkrow{margin-top:14px}

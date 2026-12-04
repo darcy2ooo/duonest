@@ -468,11 +468,12 @@ const PAGES = {
     const tp = plans(t0).filter(p => !p.ok), tm = plans(addD(t0, 1)), nowM = new Date().getHours() * 60 + new Date().getMinutes(), np = tp.find(p => p.s + p.d > nowM) || tp[0];
     // 等你處理: everything that needs your tap, in one list — stamp asks, redeem asks, travel-fund deposits, shared tickets the other wants to use
     const todo = [...reqs.map(reqBox).filter(Boolean), ...depTodo(), ...agreeTodo()];
+    h += quickHtml();
     if (todo.length) h += '<h2 id="confirm" class="first"><span class="hd">等你處理<small class="cnt2">' + todo.length + '</small></span>' + (stampReqs().length > 1 ? '<button class="btn sm soft" data-act="stamp-all">' + svg('star') + '一次蓋完</button>' : '') + '</h2><div class="list">' + todo.join('') + '</div>';
     /* hero: the one block that says how today stands — chores left, what is next, and anything waiting on you */
     const headline = due.length ? '還有 <b>' + due.length + '</b> 件家事' : total ? '今天的家事都做完了' : '今天沒有排家事';
     const sub = due.length ? [mineC.length ? '你負責 ' + mineC.length + ' 件' : '', usC.length ? '一起做 ' + usC.length + ' 件' : '', freeC.length ? freeC.length + ' 件誰有空都能做' : '', hisC.length ? esc(NAME[other(ME)]) + ' 負責 ' + hisC.length + ' 件' : ''].filter(Boolean).join('<br>') : total ? '完成 ' + doneToday + ' 件，好好休息' : '可以排點想做的事';
-    const flags = [low.length ? ['supply', 'box', CAT.supply, '快用完', low.length] : null, bills[0] && bills[0]._l <= 3 ? ['bill', 'card', CAT.bill, esc(bills[0].t) + (bills[0]._l <= 0 ? ' 今天繳' : ' ' + bills[0]._l + ' 天後'), ''] : null, tkLive() ? ['tk', 'gift', CAT.stamp, '票券', tkLive()] : null, shopPlan() && diff(T0(), shopPlan().day) <= 1 ? ['shop', 'box', CAT.supply, '採買清單', shopItems(shopPlan()).length] : null, new Date().getDay() === 0 ? ['wk', 'house', CAT.chore, '本週回顧', ''] : null].filter(Boolean);
+    const flags = [low.length ? ['supply', 'box', CAT.supply, '快用完', low.length] : null, bills[0] && bills[0]._l <= 3 ? ['bill', 'card', CAT.bill, esc(bills[0].t) + (bills[0]._l <= 0 ? ' 今天繳' : ' ' + bills[0]._l + ' 天後'), ''] : null].filter(Boolean);
     h += '<section class="hero"><button class="hero-a" data-act="go-chores"><span class="hero-x"><span class="hero-h">' + headline + '</span>' + '' + '</span></span><span class="ring">' + ringSvg(p) + (total ? '<b>' + Math.round(p * 100) + '%</b>' : '<b class="rest">休息日</b>') + '</span></button>' +
       '<button class="hero-p" data-act="go-plan"><span class="pc-h">' + chip('cal', CAT.plan) + '<b>今天行程</b><em>' + (tp.length ? tp.length + ' 項' : '') + '</em><i>' + (tp.length ? '看全部' : '排行程') + svg('chev') + '</i></span>' + (tp.length ? '<span class="pc-l">' + tp.slice(0, 3).map(p => '<span class="' + (p === np ? 'nx' : '') + '"><u>' + pad(Math.floor(p.s / 60)) + ':' + pad(p.s % 60) + '</u><b>' + esc(p.t) + '</b></span>').join('') + '</span>' : '<span class="pc-e">' + (plans(t0).length ? '今天的行程都完成了' : '') + '</span>') + (tm.length ? '<span class="pc-tm"><u>明天</u><b>' + esc(tm.slice(0, 2).map(p => hm(p.s) + ' ' + p.t).join('　')) + (tm.length > 2 ? '　+' + (tm.length - 2) : '') + '</b></span>' : '') + '</button>' +
       (flags.length ? '<div class="hero-f">' + flags.map(f => '<button ' + (f[0] === 'tk' ? 'data-act="tk-all"' : f[0] === 'shop' ? 'data-act="shop-open"' : f[0] === 'wk' ? 'data-act="week-log"' : 'data-go="' + f[0] + '"') + ' style="--c:' + f[2] + '">' + svg(f[1]) + '<span>' + f[3] + '</span>' + (f[4] !== '' ? '<b>' + f[4] + '</b>' : '') + '</button>').join('') + '</div>' : '') + '</section>';
@@ -1858,9 +1859,12 @@ const A = {
     if (e) e.disabled = false;
   },
   /* shopping mode: the Sunday list in big type; either of us ticks, both phones follow */
-  'shop-open'(e) { const p = (e && e.dataset && e.dataset.id && one(e.dataset.id)) || shopPlan(); if (!p) { toast('還沒有採買清單，到「補貨」把快用完的加進去'); return; } SHOP = p.id; shopSheet(); },
+  'shop-open'(e) { const p = (e && e.dataset && e.dataset.id && one(e.dataset.id)) || shopPlan(); SHOP = p ? p.id : null; if (p) shopSheet(); else shopEmpty(); },
   async 'shop-tick'(e) { const p = await fresh(SHOP); if (!p) return; const n = e.dataset.k, got = new Set(p.got || []); got.has(n) ? got.delete(n) : got.add(n); p.got = [...got]; haptic(); sfx(got.has(n) ? 'done' : 'tap'); await put('plan', p); shopSheet(); },
-  async 'shop-more'() { const i = $('shop-in'), v = i ? i.value.trim() : ''; if (!v) return; const p = await fresh(SHOP); if (!p) return; const have = shopItems(p), add = v.split(/[、,，]\s*/).map(x => x.trim()).filter(x => x && !have.includes(x)); if (add.length) { p.buy = have.concat(add).join('、'); p.shop = true; await put('plan', p); } shopSheet(); const j = $('shop-in'); if (j) j.focus(); },
+  'shop-pick'(e) { e.classList.toggle('on'); haptic(); },
+  async 'shop-more'() { const i = $('shop-in'), v = i ? i.value.trim() : '';
+    if (!SHOP) { const names = [...document.querySelectorAll('#sheet .shoppick button.on')].map(b => b.dataset.k).concat(v.split(/[、,，]\s*/).map(x => x.trim()).filter(Boolean)).filter((x, k, a) => a.indexOf(x) === k); if (!names.length) { toast('先選或寫一樣要買的'); return; } const sun = nextSun(); SHOP = await put('plan', { t: '採買', type: 'out', day: sun, s: 14 * 60, d: 60, who: 'us', shop: true, buy: names.join('、'), by: ME }); render(); shopSheet(); return; }
+    if (!v) return; const p = await fresh(SHOP); if (!p) return; const have = shopItems(p), add = v.split(/[、,，]\s*/).map(x => x.trim()).filter(x => x && !have.includes(x)); if (add.length) { p.buy = have.concat(add).join('、'); p.shop = true; await put('plan', p); } shopSheet(); const j = $('shop-in'); if (j) j.focus(); },
   async 'shop-done'() {
     const p = await fresh(SHOP); if (!p) return; const got = (p.got || []).filter(n => shopItems(p).includes(n)), left = shopItems(p).filter(n => !got.includes(n)), s0 = snap(p.id), snaps = [];
     const sups = all('supply').filter(x => got.includes(x.t)); sups.forEach(x => { snaps.push(snap(x.id)); const t0 = T0(), dates = [...(x.dates || []), t0].slice(-6); put('supply', Object.assign(x, { lastAt: t0, dates })); });
@@ -2140,8 +2144,27 @@ const nextSun = () => { const d = new Date(); return addD(T0(), (7 - d.getDay())
 const clash = (p, day) => plans(day).find(q => q.id !== p.id && q.s < p.s + p.d && q.s + q.d > p.s && (q.who === 'us' || p.who === 'us' || q.who === p.who));
 const dayExtras = day => { const d = parse(day), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return { bills: all('bill').filter(b => Math.min(+b.day || 1, last) === d.getDate()), bigs: all('chore').filter(c => c.big && c.next === day) }; };
 let SHOP = null, SHOP_SIG = '';
+/* 常用: the things people look for, one tap from the first screen, each with its current state in plain words */
+const notifState = () => typeof Notification === 'undefined' || !('PushManager' in window) ? 'none' : Notification.permission === 'granted' ? 'on' : 'off';
+function quickHtml() {
+  const sp = shopPlan(), from = addD(T0(), -6), wk = all('hist').filter(x => x.type === 'chore' && x.day >= from), n = u => wk.filter(x => x.who === u).length, lv = tkLive(), ns = notifState();
+  const tile = (act, ic, col, t, badge) => '<button class="qk" data-act="' + act + '"><span class="qk-i">' + chip(ic, col) + (badge ? '<i>' + badge + '</i>' : '') + '</span><b>' + t + '</b></button>';
+  return '<div class="qkrow">' +
+    tile('shop-open', 'box', CAT.supply, '採買清單', sp ? shopItems(sp).length : '') +
+    tile('week-log', 'house', CAT.chore, '本週回顧', '') +
+    tile('tk-all', 'gift', CAT.stamp, '票券夾', lv || '') +
+    tile('push-check', 'bell', CAT.plan, '通知', ns === 'on' || !ONLINE ? '' : '!') + '</div>' +
+    (ns !== 'on' && ONLINE ? '<button class="qkwarn" data-act="' + (ns === 'off' ? 'push' : 'push-check') + '">' + svg('bell') + '<span><b>這支手機還沒開通知</b><small>現在收不到每日摘要和行程提醒，點這裡開啟</small></span>' + svg('chev') + '</button>' : '');
+}
 const shopItems = p => p && p.buy ? p.buy.split(/[、,，]\s*/).map(x => x.trim()).filter(Boolean) : [];
 const shopPlan = () => all('plan').filter(x => (x.shop || x.buy) && shopItems(x).length && !x.ok && (x.rp || x.day >= addD(T0(), -1))).sort((a, b) => (a.day < b.day ? -1 : 1))[0] || null;
+function shopEmpty() {
+  const low = all('supply').filter(x => supLeft(x) <= 3).map(x => x.t), sun = nextSun();
+  sheet('<h3>採買清單</h3><p class="sub" style="margin-top:-8px">還沒有清單。選好要買的，會排在 ' + md(sun) + ' 週日的採買</p>' +
+    (low.length ? '<label>快用完的</label><div class="chips wrap shoppick">' + low.map(x => '<button class="on" data-act="shop-pick" data-k="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' : '') +
+    '<label for="shop-in">其他要買的</label><input type="text" id="shop-in" maxlength="60" placeholder="例如：牛奶、雞蛋">' +
+    '<div class="btns"><button class="btn" style="flex:1" data-act="shop-more">建立採買清單</button></div>');
+}
 function shopSheet() {
   const p = SHOP && one(SHOP); if (!p) { SHOP = null; return; }
   const items = shopItems(p), got = new Set(p.got || []), n = items.filter(x => got.has(x)).length, ord = items.filter(x => !got.has(x)).concat(items.filter(x => got.has(x)));
