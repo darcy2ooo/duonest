@@ -2075,7 +2075,7 @@ nav.np button.on{background:none!important}
 .seg-i{transition:none}
 
 /* v138: rows of one section sit in a single card with hairlines between them, so more fits on a screen */
-main .list:has(>.swipe){gap:0;background:var(--card);border-radius:var(--r-l);overflow:hidden}
+main .list:has(>.swipe){gap:0;background:var(--card);border-radius:var(--r-m);overflow:hidden}
 main .list:has(>.swipe) .swipe{border-radius:0}
 main .list:has(>.swipe) .row{position:relative;min-height:68px;padding:13px 18px 13px 16px;gap:14px;border:0;border-radius:0;box-shadow:none;background:var(--card)}
 main .list:has(>.swipe) .swipe+.swipe .row::before{content:"";position:absolute;left:74px;right:0;top:0;height:1px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
@@ -2089,7 +2089,7 @@ main.pg-r{animation:pgR .3s cubic-bezier(.25,1,.4,1)}
 main.pg-l{animation:pgL .3s cubic-bezier(.25,1,.4,1)}
 @keyframes pgR{from{opacity:.2;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes pgL{from{opacity:.2;transform:translateX(-34px)}to{opacity:1;transform:none}}
-.tkbar{width:100%;display:flex;align-items:center;gap:14px;min-height:68px;padding:13px 16px;margin:0 0 16px;border:0;border-radius:var(--r-l);background:var(--card);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.tkbar{width:100%;display:flex;align-items:center;gap:14px;min-height:68px;padding:13px 16px;margin:0 0 16px;border:0;border-radius:var(--r-m);background:var(--card);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .tkbar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tkbar .t b{font-size:var(--fs-item);font-weight:600}
 .tkbar .t small{font-size:var(--fs-meta);color:var(--mut)}
@@ -2099,7 +2099,6 @@ main.pg-l{animation:pgL .3s cubic-bezier(.25,1,.4,1)}
 .tkbar:active{transform:scale(.98)}
 .list + .tkbar,h2 + .list + .tkbar{margin-top:20px}
 /* v139: make-up records are calmer: slimmer action, less air between the parts */
-main .mk .btns .btn:not(.sm){min-height:46px;font-size:var(--fs-item)}
 main .mk label{margin-top:14px}
 main .mk .btns{margin-top:10px}
 main .mk .mkskip{margin-top:6px;min-height:32px}
@@ -2111,7 +2110,7 @@ main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-in
 /* v141: shopping mode, weekly recap, notification check */
 .shopbar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;margin:14px 0 16px}
 .shopbar i{display:block;height:100%;border-radius:3px;background:var(--or);transition:width .3s cubic-bezier(.3,1.15,.45,1)}
-.shopl{display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-l);overflow:hidden}
+.shopl{display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-m);overflow:hidden}
 .shopl button{display:flex;align-items:center;gap:16px;min-height:66px;padding:12px 18px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;position:relative}
 .shopl button+button::before{content:"";position:absolute;left:64px;right:0;top:0;height:1px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .shopl button span{font-size:20px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere}
@@ -2124,7 +2123,7 @@ main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-in
 .shopadd input{flex:1;min-width:0}
 .shopadd .btn{flex:none}
 .recap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.rc{background:var(--card);border-radius:var(--r-l);padding:16px}
+.rc{background:var(--card);border-radius:var(--r-m);padding:16px}
 .rc-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta)}
 .rc-n{display:flex;align-items:baseline;gap:6px;margin-top:10px}
 .rc-n b{font-size:34px;font-weight:700;line-height:1;color:var(--or);font-variant-numeric:tabular-nums}
@@ -2144,13 +2143,13 @@ main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-in
 .pck small{font-size:var(--fs-meta);color:var(--mut);line-height:1.5}
 
 /* v142: 常用 on top of the first screen, and a plain warning when this phone has notifications off */
-.qkrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px;padding:14px 8px;border-radius:var(--r-l);background:var(--card)}
+.qkrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 4px;padding:14px 8px;border-radius:var(--r-m);background:var(--card)}
 .qk{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0;border:0;background:none;font:inherit;color:var(--ink);min-width:0;cursor:pointer;transition:transform .14s ease}
 .qk b{font-size:var(--fs-micro);font-weight:600;white-space:nowrap}
 .qk-i{position:relative;display:grid;place-items:center}
 .qk-i>i{position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;background:var(--or);color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:1;box-shadow:0 0 0 2px var(--card)}
 .qk:active,.qkwarn:active{transform:scale(.95)}
-.qkwarn{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border:0;border-radius:var(--r-l);background:color-mix(in srgb,var(--or) 12%,var(--card));font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform .14s ease}
+.qkwarn{width:100%;display:flex;align-items:center;gap:12px;margin-top:12px;padding:14px 16px;border:0;border-radius:var(--r-m);background:color-mix(in srgb,var(--or) 12%,var(--card));font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform .14s ease}
 .qkwarn span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .qkwarn b{font-size:var(--fs-item);font-weight:600}
 .qkwarn small{font-size:var(--fs-meta);color:var(--mut);line-height:1.45}
@@ -2158,10 +2157,33 @@ main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-in
 .invite + .qkrow{margin-top:14px}
 
 /* v143: weekly recap tidy-up */
-.recap-x{margin-top:12px;padding:16px 18px;border-radius:var(--r-l);background:var(--card);display:flex;flex-direction:column;gap:12px}
+.recap-x{margin-top:12px;padding:16px 18px;border-radius:var(--r-m);background:var(--card);display:flex;flex-direction:column;gap:12px}
 .recap-x p{margin:0!important;display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-meta)!important;line-height:1.5;color:var(--mut)}
 .recap-x p svg{flex:none;width:16px;height:16px;margin-top:2px}
 .rc-n b{font-weight:700!important;font-size:34px!important;letter-spacing:-.5px}
 .rc-s span{align-items:center}
 .rc-s svg{margin-top:0}
 .wkmore{display:block;width:100%;min-height:48px;border:0;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:none;font:inherit;font-size:var(--fs-meta);font-weight:600;color:var(--or);cursor:pointer}
+
+/* v144: one system everywhere.
+   Type: 11 micro (badges, counts, pills, timestamps) · 13 meta (secondary lines) · 15 body · 16 item · 17 title; weights 500 / 600 / 700 only.
+   Buttons: 54 main, 36 small. Cards: one radius (--r-m). Rhythm: 12 title→content, 16 control→control, 20 card→card, 36 section→section. */
+:root{--t-cap:13px}
+.gh small,.tag,i.tag,.pill,.seg button small,.chips button small,.fchips button small,.tkbar-n,.hist time,.wk-d,.tk-due,.chg-h,.cnt2,.sticky .by{font-size:var(--fs-micro)!important}
+.sc .owner,.tw-t small,#setbox small,.set small,.setrow small,p.demo,.lhint,.hist .two span,.sheet .group .two span{font-size:var(--fs-meta)!important}
+.sheet .seg button,.sheet .inline span,.sheet .inline,.cdef p,.sheet .seg button b,.tkadd{font-size:var(--fs-body)!important}
+.set small,#setbox small,.setrow small{font-weight:500!important}
+.btn.sm{min-height:36px!important}
+.recap{margin-top:12px}
+.recap + .recap-x{margin-top:12px}
+.recap-x + p.sub,.recap + p.sub{margin-top:28px!important}
+html body .sheet .set span small,html body .sheet .fq-h small.lhint{font-size:var(--fs-meta)!important;font-weight:500!important}
+html body .sheet .opt3 button b{font-size:var(--fs-body)!important}
+html body section.hero{border-radius:var(--r-m)}
+#sheet .set>span small,#sheet .setrow small,#sheet .tkcard small,#sheet .fq-h .lhint,#setbox .set>span small,#setbox .setrow small{font-size:var(--fs-meta)!important;font-weight:500!important;letter-spacing:0}
+/* sticky note header: the name is never cut; the time left takes the small size */
+html body .sticky .top .by{flex:none!important;overflow:visible;font-size:var(--fs-meta)!important}
+html body .sticky .top .by>span:last-child{overflow:visible}
+html body .sticky .top .state{font-size:var(--fs-micro)!important;flex:0 1 auto;min-width:0}
+html body .sticky .top .state{letter-spacing:0;overflow:visible}
+html body .sticky .top{gap:6px}

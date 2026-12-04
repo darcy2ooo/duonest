@@ -406,7 +406,7 @@ const noteOn = n => noteLeft(n) > 0;
 const fmtAt = n => { const d = new Date(n.at || n.day); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const fmtShort = n => { const d = new Date(n.at || n.day); return isoOf(d) === T0() ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : (d.getMonth() + 1) + '/' + d.getDate(); };
 const leftTxt = n => { const l = noteLeft(n); if (l === Infinity) return '一直貼著'; if (l <= 0) return '已收起'; const h = Math.ceil(l / 36e5); return h >= 24 ? '剩 ' + Math.ceil(h / 24) + ' 天' : '剩 ' + h + ' 小時'; };
-const leftIc = n => { const l = noteLeft(n); return (l === Infinity ? svg('pin') : l > 0 ? svg('clock') : '') + (l === Infinity ? '' : leftTxt(n)); };
+const leftIc = n => { const l = noteLeft(n); return (l === Infinity ? svg('pin') : '') + (l === Infinity ? '' : leftTxt(n)); };
 const tilt = id => { let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 7) - 3) * 0.7; };
 function sticky(n, big) {
   const c = NOTECOL[n.color || 0], on = noteOn(n);
