@@ -2104,3 +2104,6 @@ main .mk label{margin-top:14px}
 main .mk .btns{margin-top:10px}
 main .mk .mkskip{margin-top:6px;min-height:32px}
 main .mk + .mk{margin-top:14px}
+
+/* v140: while a long list scrolls, the name of the group you are in stays under the top bar */
+main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-index:3;margin:0;padding-top:4px;padding-bottom:8px;min-height:48px;background:var(--bg)}
