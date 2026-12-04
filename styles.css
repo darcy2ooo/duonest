@@ -2156,3 +2156,12 @@ main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-in
 .qkwarn small{font-size:var(--fs-meta);color:var(--mut);line-height:1.45}
 .qkwarn>svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--or);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .invite + .qkrow{margin-top:14px}
+
+/* v143: weekly recap tidy-up */
+.recap-x{margin-top:12px;padding:16px 18px;border-radius:var(--r-l);background:var(--card);display:flex;flex-direction:column;gap:12px}
+.recap-x p{margin:0!important;display:flex;align-items:flex-start;gap:10px;font-size:var(--fs-meta)!important;line-height:1.5;color:var(--mut)}
+.recap-x p svg{flex:none;width:16px;height:16px;margin-top:2px}
+.rc-n b{font-weight:700!important;font-size:34px!important;letter-spacing:-.5px}
+.rc-s span{align-items:center}
+.rc-s svg{margin-top:0}
+.wkmore{display:block;width:100%;min-height:48px;border:0;border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent);background:none;font:inherit;font-size:var(--fs-meta);font-weight:600;color:var(--or);cursor:pointer}

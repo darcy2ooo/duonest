@@ -210,7 +210,8 @@ const P = {
   note: '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5"/>', heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
   photo: '<rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-2h4l2 2"/>', talk: '<path d="M4 5h11v8H8l-4 3z"/><path d="M15 9h5v8l-3-2h-6v-2"/>',
   gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-1-3-5-5-6-3s3 3 6 3zM12 9c1-3 5-5 6-3s-3 3-6 3z"/>', check: '<path d="M5 12l5 5 9-10"/>',
-  star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>', bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  cart: '<path d="M3 4h2.5l2.2 10.5h9.8L19.5 7H7"/><circle cx="9.5" cy="18.5" r="1.4"/><circle cx="16" cy="18.5" r="1.4"/>', chart: '<path d="M5 20V11M12 20V5M19 20v-6"/><path d="M3.5 20h17"/>', ticket: '<path d="M4 8a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4z"/><path d="M14 6.5v2M14 11v2M14 15.5v2"/>', bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
   users: '<circle cx="8.5" cy="12" r="5.5"/><circle cx="15.5" cy="12" r="5.5"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
   chev: '<path d="M9 6l6 6-6 6"/>', share: '<path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/>'
 };
@@ -496,7 +497,7 @@ const PAGES = {
       h += choreTools() + '<div id="chList">' + choreList() + '</div><div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="chore">' + svg('plus') + '新增家事</button></div>' + '';
     } else if (homeSeg === 'supply') {
       const lowS = all('supply').filter(x => supLeft(x) <= 3);
-      { const sp = shopPlan(); if (sp) h += '<button class="tally shopb" data-act="shop-open">' + svg('box') + '<span style="flex:1">採買清單 · ' + shopItems(sp).length + ' 樣 · ' + dayLabel(sp.day) + '</span>' + svg('chev') + '</button>'; }
+      { const sp = shopPlan(); if (sp) h += '<button class="tally shopb" data-act="shop-open">' + svg('cart') + '<span style="flex:1">採買清單 · ' + shopItems(sp).length + ' 樣 · ' + dayLabel(sp.day) + '</span>' + svg('chev') + '</button>'; }
       if (lowS.length) h += '<button class="tally shopb" data-act="shop-low">' + svg('cal') + '<span style="flex:1">把快用完的 ' + lowS.length + ' 樣加進週日採買</span>' + svg('chev') + '</button>';
       h += listView('supply', supplyRow, '<div class="empty">' + empty('box', CAT.supply) + '還沒有補貨項目</div>') + '<div class="btns"><button class="btn add" style="flex:1" data-act="new-item" data-k="supply">' + svg('plus') + '新增補貨項目</button></div>' + packBtn('supply') + '<p class="hint">補過幾次後，天數會自動調整</p>';
     } else {
@@ -518,7 +519,7 @@ const PAGES = {
     if (myAsk.length) h += '<h2 class="first"><span class="hd">' + chip('clock', CAT.stamp) + '等 ' + esc(NAME[other(ME)]) + ' 蓋章<small class="cnt2">' + myAsk.length + '</small></span><small>共 ' + uSum(myAsk.map(reqU)) + '</small></h2><div class="list">' + myAsk.map(r => '<div class="row ask" data-act="ask-info" data-lp="askd:' + r.id + '" data-id="' + r.id + '">' + chip(look(r.text, 'star', '')[0], CAT.stamp) + '<div class="t"><b>' + esc(r.text) + '</b><span class="meta2"><i class="stn' + (reqU(r) < 12 ? ' pt' : '') + '">' + svg('star') + frac(reqU(r)) + '</i><i>' + ago(r.day || T0()) + '</i></span></div><div class="end"><button class="btn sm ghost" data-act="ask-undo" data-id="' + r.id + '">收回</button></div></div>').join('') + '</div>';
     // the page is already called 集點, so no second 集點卡 header; the add button sits under the cards like 新增家事 does
     if (cardF === null) cardF = ME;
-    { const lv = tkLive(), tot = all('enjoy').length; h += '<button class="tkbar' + (lv ? ' has' : '') + '" data-act="tk-all">' + chip('gift', CAT.stamp) + '<span class="t"><b>票券夾</b><small>' + (lv ? '有 ' + lv + ' 張可以用' : tot ? '目前沒有可以用的票券' : '集滿章兌換後，票券會收在這裡') + '</small></span>' + (lv ? '<i class="tkbar-n">' + lv + '</i>' : '') + svg('chev') + '</button>'; }
+    { const lv = tkLive(), tot = all('enjoy').length; h += '<button class="tkbar' + (lv ? ' has' : '') + '" data-act="tk-all">' + chip('ticket', CAT.stamp) + '<span class="t"><b>票券夾</b><small>' + (lv ? '有 ' + lv + ' 張可以用' : tot ? '目前沒有可以用的票券' : '集滿章兌換後，票券會收在這裡') + '</small></span>' + (lv ? '<i class="tkbar-n">' + lv + '</i>' : '') + svg('chev') + '</button>'; }
     h += '<div class="seg cseg">' + F2.map(([k2, l, n]) => '<button class="' + (cardF === k2 ? 'on' : '') + '" data-act="cardf" data-k="' + k2 + '">' + esc(l) + ' <small>' + n + '</small></button>').join('') + '</div>';
     const KORD = ['感謝卡', '家事幫手卡', '就愛卡'], kr = c => { const i = KORD.indexOf(c.t); return i < 0 ? 9 : i; };
     const cards = allCards.filter(c => cardF === 'all' || c.owner === cardF).sort((a, b) => kr(a) - kr(b) || rank(a) - rank(b));
@@ -1038,7 +1039,7 @@ function longPress(kind, id) {
   else if (kind === 'bill') menu(it.t, '每月 ' + it.day + ' 號 · $' + Number(it.amt).toLocaleString(), [['m-paid', 'check', '已繳', id], ed('bill'), rm]);
   else if (kind === 'note') menu('便利貼', it.text, [it.to === ME ? ['m-heart', 'heart', it.heart ? '收回愛心' : '回一個愛心', id] : null, it.from === ME ? ['repost', 'pin', noteOn(it) ? '再貼久一點' : '再貼一次', id] : null, ['view-note', 'note', '打開', id], ['del-note', 'trash', '撕掉', id, '', 1]]);
   else if (kind === 'card') { const st = it.stamps || [], last = st[st.length - 1]; menu(it.t, st.length + ' 枚章', [it.owner === ME && thxCard(it) ? null : ['slot', 'star', it.owner === ME && !it.self ? '請 ' + NAME[other(ME)] + ' 蓋一枚' : '蓋一枚章', id], ['open-card', 'clock', '蓋章紀錄', id], last && (last.by === ME || last.auto) ? ['unstamp', 'swap', '撤銷最後一枚', id, ' data-i="' + (st.length - 1) + '"'] : null, ['edit-card', 'tune', '編輯卡片', id], ['del', 'trash', '刪除卡片', id, '', 1]]); }
-  else if (kind === 'plan') { const dy = pday || it.day, okd = it.rp ? (it.oks || []).includes(dy) : it.ok, dd = ' data-day="' + dy + '"'; menu(it.t, dayLabel(dy) + ' · ' + hm(it.s) + ' – ' + hm(it.s + it.d) + (it.rp ? ' · ' + RP[it.rp] : ''), [shopItems(it).length && !okd ? ['shop-open', 'box', '採買模式', id] : null, ['plan-ok', 'check', okd ? '改回還沒完成' : '完成', id, ' data-menu="1"' + dd], ['plan-edit', 'tune', '編輯', id, dd], it.rp ? ['plan-del', 'trash', '只刪這一次', id, dd, 1] : null, ['plan-del', 'trash', it.rp ? '刪除整個重複行程' : '刪除', id, '', 1]]); }
+  else if (kind === 'plan') { const dy = pday || it.day, okd = it.rp ? (it.oks || []).includes(dy) : it.ok, dd = ' data-day="' + dy + '"'; menu(it.t, dayLabel(dy) + ' · ' + hm(it.s) + ' – ' + hm(it.s + it.d) + (it.rp ? ' · ' + RP[it.rp] : ''), [shopItems(it).length && !okd ? ['shop-open', 'cart', '採買模式', id] : null, ['plan-ok', 'check', okd ? '改回還沒完成' : '完成', id, ' data-menu="1"' + dd], ['plan-edit', 'tune', '編輯', id, dd], it.rp ? ['plan-del', 'trash', '只刪這一次', id, dd, 1] : null, ['plan-del', 'trash', it.rp ? '刪除整個重複行程' : '刪除', id, '', 1]]); }
   else if (kind === 'wish') menu(it.t, '待排清單', [['wish-use', 'cal', '排進行程', id], ['wish-edit', 'tune', '修改', id], rm]);
   else if (kind === 'ptpl') menu(it.t, '假日範本', [rm]);
   else if (kind === 'mk') menu(it.title || '和好紀錄', ago(it.day), [rm]);
@@ -1559,7 +1560,7 @@ const A = {
     const hot = tab === 'home' ? homeSeg : tab === 'cards' ? 'card' : tab === 'plan' ? 'plan' : '';
     const row = a => '<div class="acts c4">' + a.map(a => '<button class="act' + (a[5] === hot ? ' hot' : '') + '" style="--c:' + a[2] + '" data-act="' + a[0] + '"' + (a[4] ? ' data-k="' + a[4] + '"' : '') + '>' + chip(a[1], a[2]) + '<b>' + a[3] + '</b></button>').join('') + '</div>';
     sheet('<h3>新增</h3><div class="tglabel addl">家裡的事</div>' + row([['new-item', 'house', CAT.chore, '家事', 'chore', 'chore'], ['new-item', 'box', CAT.supply, '補貨', 'supply', 'supply'], ['new-item', 'card', CAT.bill, '帳單', 'bill', 'bill'], ['plan-add', 'cal', CAT.plan, '行程', '', 'plan']]) +
-      '<div class="tglabel addl">兩個人</div>' + row([['new-note', 'note', CAT.note, '便利貼', '', 'note'], ['edit-card', 'star', CAT.stamp, '集點卡', '', 'card'], ['tk-all', 'gift', CAT.stamp, '票券夾', '', 'tk'], ['new-mk', 'talk', CAT.talk, '和好紀錄', '', 'mk']]));
+      '<div class="tglabel addl">兩個人</div>' + row([['new-note', 'note', CAT.note, '便利貼', '', 'note'], ['edit-card', 'star', CAT.stamp, '集點卡', '', 'card'], ['gift-new', 'gift', 'var(--coral)', '送票券', '', 'tk'], ['new-mk', 'talk', CAT.talk, '和好紀錄', '', 'mk']]));
   },
   done(e) { e.classList.add('done'); e.innerHTML = svg('check'); haptic(); const r = e.closest('.swipe'); setTimeout(() => { if (r) r.classList.add('gone'); }, 200); setTimeout(() => completeChore(e.dataset.id), 420); },
   claim(e) { const c = one(e.dataset.id), s0 = snap(c.id); put('chore', Object.assign(c, { owner: ME, claimed: ME, next: T0() })); toast('認領了：' + c.t + (chRw(c) === 'st' ? '，做完可以拿 ' + chSt(c) + ' 枚章' : chRw(c) === 'pt' ? '，做完累積 1 件' : ''), () => unsnap(s0)); haptic(); },
@@ -1649,10 +1650,11 @@ const A = {
     const late = all('chore').filter(c => c.next && c.next < T0()).sort((a, b) => (a.next < b.next ? -1 : 1)).slice(0, 3);
     const top = Object.entries(wk.reduce((m, x) => { const k = x.text.replace(/（.*）$/, ''); m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0];
     const recap = '<div class="recap">' + ['d', 'b'].map(u => '<div class="rc"><div class="rc-h">' + avHtml(u, 'xs') + '<b>' + esc(NAME[u]) + '</b></div><div class="rc-n"><b>' + cnt(u) + '</b><small>件家事</small></div><div class="rc-s"><span>' + svg('star') + '拿到 ' + got(u) + ' 枚章</span><span>' + svg('heart') + '送出 ' + thx(u) + ' 枚感謝</span></div></div>').join('') + '</div>' +
-      (top || late.length ? '<div class="group pad recap-x">' + (top ? '<p>' + svg('check') + '<span>最常做：<b>' + esc(top[0]) + '</b> ' + top[1] + ' 次</span></p>' : '') + (late.length ? '<p>' + svg('clock') + '<span>還拖著：' + late.map(c => '<b>' + esc(c.t) + '</b> ' + Math.abs(left(c.next)) + ' 天').join('、') + '</span></p>' : '') + (stIn.filter(x => x.o === 'us').length ? '<p>' + svg('heart') + '<span>一起的卡多了 <b>' + stIn.filter(x => x.o === 'us').length + '</b> 枚章</span></p>' : '') + '</div>' : '');
+      (top || late.length || stIn.some(x => x.o === 'us') ? '<div class="recap-x">' + (top ? '<p>' + svg('check') + '<span>最常做：<b>' + esc(top[0]) + '</b> ' + top[1] + ' 次</span></p>' : '') + (late.length ? '<p>' + svg('clock') + '<span>還拖著：' + late.map(c => '<b>' + esc(c.t) + '</b> ' + Math.abs(left(c.next)) + ' 天').join('、') + '</span></p>' : '') + (stIn.filter(x => x.o === 'us').length ? '<p>' + svg('heart') + '<span>一起的卡多了 <b>' + stIn.filter(x => x.o === 'us').length + '</b> 枚章</span></p>' : '') + '</div>' : '');
     sheet('<h3>本週回顧</h3><p class="sub" style="margin-top:-8px">' + md(from) + ' – ' + md(T0()) + '</p>' + recap + '<p class="sub" style="margin:18px 4px 0">點一筆可以改日期或撤銷</p>' + order.map(u => { const xs = wk.filter(x => x.who === u);
-      return '<div class="glabel">' + avHtml(u, 'xs') + ' ' + esc(u === ME ? '我' : NAME[u]) + ' · ' + xs.length + ' 件</div><div class="group">' + (xs.map(x => '<button class="hist tap wkrow" data-act="wk-row" data-id="' + x.id + '">' + chip(x.ic || look(x.text, 'house', '')[0], CAT.chore) + '<p>' + esc(x.text) + '</p><small class="wk-d">' + day(x.day) + '</small>' + svg('chev') + '</button>').join('') || '<p class="sub" style="padding:14px 16px">這週還沒有</p>') + '</div>'; }).join(''));
+      return '<div class="glabel">' + avHtml(u, 'xs') + ' ' + esc(u === ME ? '我' : NAME[u]) + ' · ' + xs.length + ' 件</div><div class="group">' + (xs.slice(0, WK_ALL[u] ? 999 : 4).map(x => '<button class="hist tap wkrow" data-act="wk-row" data-id="' + x.id + '">' + chip(x.ic || look(x.text, 'house', '')[0], CAT.chore) + '<p>' + esc(x.text) + '</p><small class="wk-d">' + day(x.day) + '</small>' + svg('chev') + '</button>').join('') || '<p class="sub" style="padding:14px 16px">這週還沒有</p>') + (xs.length > 4 ? '<button class="wkmore" data-act="wk-more" data-k="' + u + '">' + (WK_ALL[u] ? '收起來' : '看全部 ' + xs.length + ' 筆') + '</button>' : '') + '</div>'; }).join(''));
   },
+  'wk-more'(e) { WK_ALL[e.dataset.k] = !WK_ALL[e.dataset.k]; const b = $('shb'), y = b ? b.scrollTop : 0; A['week-log'](); if ($('shb')) $('shb').scrollTop = y; },
   'wk-row'(e) {
     const h = one(e.dataset.id); if (!h) return;
     sheet('<h3>' + esc(h.text) + '</h3><p class="sub" style="margin-top:-8px">' + esc(NAME[h.who] || '') + ' · ' + md(h.day) + ' 週' + WD[parse(h.day).getDay()] + '</p><div class="menu">' +
@@ -2143,17 +2145,17 @@ const plans = day => all('plan').filter(p => occurs(p, day)).map(p => p.rp ? Obj
 const nextSun = () => { const d = new Date(); return addD(T0(), (7 - d.getDay()) % 7); };
 const clash = (p, day) => plans(day).find(q => q.id !== p.id && q.s < p.s + p.d && q.s + q.d > p.s && (q.who === 'us' || p.who === 'us' || q.who === p.who));
 const dayExtras = day => { const d = parse(day), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return { bills: all('bill').filter(b => Math.min(+b.day || 1, last) === d.getDate()), bigs: all('chore').filter(c => c.big && c.next === day) }; };
-let SHOP = null, SHOP_SIG = '';
+let SHOP = null, SHOP_SIG = '', WK_ALL = {};
 /* 常用: the things people look for, one tap from the first screen, each with its current state in plain words */
 const notifState = () => typeof Notification === 'undefined' || !('PushManager' in window) ? 'none' : Notification.permission === 'granted' ? 'on' : 'off';
 function quickHtml() {
   const sp = shopPlan(), from = addD(T0(), -6), wk = all('hist').filter(x => x.type === 'chore' && x.day >= from), n = u => wk.filter(x => x.who === u).length, lv = tkLive(), ns = notifState();
   const tile = (act, ic, col, t, badge) => '<button class="qk" data-act="' + act + '"><span class="qk-i">' + chip(ic, col) + (badge ? '<i>' + badge + '</i>' : '') + '</span><b>' + t + '</b></button>';
   return '<div class="qkrow">' +
-    tile('shop-open', 'box', CAT.supply, '採買清單', sp ? shopItems(sp).length : '') +
-    tile('week-log', 'house', CAT.chore, '本週回顧', '') +
-    tile('tk-all', 'gift', CAT.stamp, '票券夾', lv || '') +
-    tile('push-check', 'bell', CAT.plan, '通知', ns === 'on' || !ONLINE ? '' : '!') + '</div>' +
+    tile('shop-open', 'cart', CAT.supply, '採買清單', sp ? shopItems(sp).length : '') +
+    tile('week-log', 'chart', CAT.us, '本週回顧', '') +
+    tile('tk-all', 'ticket', CAT.stamp, '票券夾', lv || '') +
+    tile('push-check', 'bell', ns === 'on' ? 'var(--ok)' : 'var(--coral)', '通知', ns === 'on' || !ONLINE ? '' : '!') + '</div>' +
     (ns !== 'on' && ONLINE ? '<button class="qkwarn" data-act="' + (ns === 'off' ? 'push' : 'push-check') + '">' + svg('bell') + '<span><b>這支手機還沒開通知</b><small>現在收不到每日摘要和行程提醒，點這裡開啟</small></span>' + svg('chev') + '</button>' : '');
 }
 const shopItems = p => p && p.buy ? p.buy.split(/[、,，]\s*/).map(x => x.trim()).filter(Boolean) : [];
