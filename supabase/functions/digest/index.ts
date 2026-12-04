@@ -1,7 +1,7 @@
 // Called by pg_cron every 5 minutes.
 // 1. Plan reminders: a plan that starts in (lead, lead + 5] minutes (lead = 10 or 30, per plan) is pushed to both members once.
 // 2. Daily summary: for each home whose summary time (Asia/Taipei) has just passed, sends each member a summary of
-//    today's chores, low supplies, upcoming bills and tomorrow's plans. On Sundays it also sends the "say thanks" nudge.
+//    today's chores, low supplies, upcoming bills and tomorrow's plans. On Sundays it also sends the weekly recap and the "say thanks" nudge.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
@@ -69,6 +69,12 @@ Deno.serve(async (req) => {
     if (dup) continue; // already sent today
 
     await getMembers();
+    // Sunday: how many chores each of the two ticked off in the last 7 days, for the weekly recap
+    const week: Record<string, number> = {};
+    if (now.dow === 0) {
+      const { data: hist } = await admin.from("entities").select("data").eq("home_id", h.id).eq("deleted", false).eq("kind", "hist").gte("data->>day", isoOf(today - 6));
+      for (const x of hist || []) if (x.data?.type === "chore" && x.data?.who) week[x.data.who] = (week[x.data.who] || 0) + 1;
+    }
     const tomorrow = plansOn(plans, isoOf(today + 1));
     const chores = (ents || []).filter((e) => e.kind === "chore").map((e) => e.data);
     const supplies = (ents || []).filter((e) => e.kind === "supply").map((e) => e.data);
@@ -97,6 +103,9 @@ Deno.serve(async (req) => {
       if (!lines.length) lines.push("今天的事都處理好了，辛苦了");
       pushed += await send(admin, m.user_id, { title: "DuoNest 今日摘要", body: lines.join("\n"), tag: "digest" });
 
+      if (now.dow === 0 && prefs.chore !== false) {
+        pushed += await send(admin, m.user_id, { title: "本週回顧", body: `${(members || []).map((x) => `${x.name} ${week[x.slot] || 0} 件`).join("、")}\n打開 DuoNest 看這週誰做了什麼`, tag: "recap" });
+      }
       if (now.dow === 0 && prefs.thanks !== false) {
         const partner = (members || []).find((x) => x.slot !== m.slot);
         if (partner) pushed += await send(admin, m.user_id, { title: "這週想謝謝什麼？", body: `花 10 秒送 ${partner.name} 一枚感謝章吧`, tag: "thanks" });

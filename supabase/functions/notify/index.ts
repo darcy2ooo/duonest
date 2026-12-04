@@ -1,4 +1,5 @@
 // Sends a push notification to the caller's partner (the other member of the same home).
+// Also: { status: true } reports how many phones each of the two has notifications on for, and { self: true } sends a test to the caller.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
@@ -16,10 +17,22 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return new Response("unauthorized", { status: 401, headers: cors });
 
-    const { title, body, tag } = await req.json();
+    const { title, body, tag, self, status } = await req.json();
     const { data: me } = await admin.from("members").select("home_id,slot").eq("user_id", u.user.id).single();
     if (!me) return new Response("no home", { status: 400, headers: cors });
     const { data: partner } = await admin.from("members").select("user_id,slot").eq("home_id", me.home_id).neq("slot", me.slot).maybeSingle();
+    const json = (o: unknown) => new Response(JSON.stringify(o), { headers: { ...cors, "Content-Type": "application/json" } });
+    // how many phones each of the two has switched notifications on for (counts only, no endpoints)
+    if (status) {
+      const n = async (id?: string) => id ? ((await admin.from("push_subs").select("endpoint", { count: "exact", head: true }).eq("user_id", id)).count || 0) : 0;
+      return json({ me: await n(u.user.id), partner: await n(partner?.user_id) });
+    }
+    // a test notification to the caller's own phones, reporting what the push service answered
+    if (self) {
+      const errs: number[] = [];
+      const sent = await pushTo(admin, [u.user.id], { title: "DuoNest 測試通知", body: "看到這則，代表這支手機收得到提醒", tag: "test" }, errs);
+      return json({ sent, errs });
+    }
     if (!partner) return new Response(JSON.stringify({ sent: 0 }), { headers: { ...cors, "Content-Type": "application/json" } });
 
     // respect the partner's "對方的動作" setting
@@ -35,7 +48,7 @@ Deno.serve(async (req) => {
 });
 
 // deno-lint-ignore no-explicit-any
-async function pushTo(admin: any, userIds: string[], payload: Record<string, string>) {
+async function pushTo(admin: any, userIds: string[], payload: Record<string, string>, errs?: number[]) {
   const { data: keys } = await admin.from("app_secrets").select("k,v").in("k", ["vapid_public", "vapid_private", "vapid_subject"]);
   const kv = Object.fromEntries((keys || []).map((r: { k: string; v: string }) => [r.k, r.v]));
   webpush.setVapidDetails(kv.vapid_subject || "mailto:duonest@example.com", kv.vapid_public, kv.vapid_private);
@@ -48,6 +61,7 @@ async function pushTo(admin: any, userIds: string[], payload: Record<string, str
     } catch (err) {
       // deno-lint-ignore no-explicit-any
       const code = (err as any)?.statusCode;
+      if (errs) errs.push(Number(code) || 0);
       if (code === 404 || code === 410) await admin.from("push_subs").delete().eq("endpoint", s.endpoint);
     }
   }

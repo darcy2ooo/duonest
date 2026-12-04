@@ -2107,3 +2107,38 @@ main .mk + .mk{margin-top:14px}
 
 /* v140: while a long list scrolls, the name of the group you are in stays under the top bar */
 main .grp>.gh{position:sticky;top:calc(48px + env(safe-area-inset-top,0px));z-index:3;margin:0;padding-top:4px;padding-bottom:8px;min-height:48px;background:var(--bg)}
+
+/* v141: shopping mode, weekly recap, notification check */
+.shopbar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;margin:14px 0 16px}
+.shopbar i{display:block;height:100%;border-radius:3px;background:var(--or);transition:width .3s cubic-bezier(.3,1.15,.45,1)}
+.shopl{display:flex;flex-direction:column;background:var(--card);border-radius:var(--r-l);overflow:hidden}
+.shopl button{display:flex;align-items:center;gap:16px;min-height:66px;padding:12px 18px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;position:relative}
+.shopl button+button::before{content:"";position:absolute;left:64px;right:0;top:0;height:1px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.shopl button span{font-size:20px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.shopl .shopc{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);display:grid;place-items:center}
+.shopl .got .shopc{background:var(--or);border-color:var(--or)}
+.shopl .shopc svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.shopl .got span{color:var(--mut);text-decoration:line-through;font-weight:500}
+.shopl button:active{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.shopadd{display:flex;gap:10px;align-items:center;margin-top:14px}
+.shopadd input{flex:1;min-width:0}
+.shopadd .btn{flex:none}
+.recap{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.rc{background:var(--card);border-radius:var(--r-l);padding:16px}
+.rc-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-meta)}
+.rc-n{display:flex;align-items:baseline;gap:6px;margin-top:10px}
+.rc-n b{font-size:34px;font-weight:700;line-height:1;color:var(--or);font-variant-numeric:tabular-nums}
+.rc-n small{font-size:var(--fs-meta);color:var(--mut)}
+.rc-s{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:var(--fs-meta);color:var(--mut)}
+.rc-s span,.recap-x p{display:flex;align-items:flex-start;gap:8px}
+.rc-s svg,.recap-x svg{flex:none;width:15px;height:15px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.recap-x{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.recap-x p{margin:0;font-size:var(--fs-meta);line-height:1.5;color:var(--mut)}
+.recap-x p b{color:var(--ink);font-weight:600}
+.pck{display:flex;align-items:flex-start;gap:12px;padding:10px 0}
+.pck+.pck{border-top:1px solid color-mix(in srgb,var(--ink) 7%,transparent)}
+.pck>svg{flex:none;width:22px;height:22px;padding:4px;border-radius:50%;box-sizing:border-box;margin-top:2px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;background:var(--coral)}
+.pck.ok>svg{background:var(--ok)}
+.pck span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pck b{font-size:var(--fs-item);font-weight:600}
+.pck small{font-size:var(--fs-meta);color:var(--mut);line-height:1.5}
